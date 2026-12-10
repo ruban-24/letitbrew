@@ -1,4 +1,5 @@
 import AppKit
+import LetItBrewAppCore
 import LetItBrewCore
 
 /// Brings forward the app that hosts an agent session: the terminal, editor,
@@ -14,14 +15,48 @@ enum SessionHostActivator {
     ]
 
     /// Returns false when no hosting app could be found, for example under
-    /// tmux or screen, or when the agent has already exited.
+    /// tmux or screen, or when the agent has already exited. The app is
+    /// brought forward afterwards, asynchronously.
     @discardableResult
     static func activate(agentPID: Int32) -> Bool {
         guard let app = hostApp(of: agentPID) else { return false }
-        // Cooperative activation: the menu-bar popover makes Let It Brew the
-        // active app, which may hand activation to the session's app.
-        NSApp.yieldActivation(to: app)
-        return app.activate()
+        let bundleURL = app.bundleURL
+        Task {
+            // LaunchServices opens the running app as `open -a` does, which
+            // brings its windows in front of another app's. Let It Brew is
+            // not active when an alert is clicked, so it has no activation of
+            // its own to yield. Activation requests remain as fallbacks; all
+            // windows come forward, because the key window alone can stay
+            // behind another app's.
+            await SessionHostActivation.bringForward(hasBundleURL: bundleURL != nil) { route in
+                switch route {
+                case .launchServices:
+                    guard let bundleURL else { return false }
+                    return await openWithLaunchServices(bundleURL)
+                case .yielded:
+                    NSApp.yieldActivation(to: app)
+                    return app.activate(from: .current, options: .activateAllWindows)
+                case .direct:
+                    return app.activate(options: .activateAllWindows)
+                }
+            }
+        }
+        return true
+    }
+
+    /// Opens the already running app at `url`: `createsNewApplicationInstance`
+    /// stays false, so LaunchServices reuses the running instance. Errors are
+    /// returned rather than shown, so the caller can fall back.
+    private nonisolated static func openWithLaunchServices(_ url: URL) async -> Bool {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        configuration.addsToRecentItems = false
+        configuration.promptsUserIfNeeded = false
+        return await withCheckedContinuation { continuation in
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration) { @Sendable _, error in
+                continuation.resume(returning: error == nil)
+            }
+        }
     }
 
     /// The nearest regular app among the agent's ancestors, or the app that
