@@ -597,6 +597,25 @@ signed app. Check every step in light and dark appearance (**System Settings
    (no timer icon), with "Until <time>" below and +1h and End on the right.
    End returns to the buttons.
 
+### Night sky app icon (#96)
+
+`xcrun actool` proves the asset catalog compiles to `AppIcon.icns` with
+`CFBundleIconName`. It cannot show how the icon looks on screen. With the
+signed app, in light and dark appearance:
+
+1. Run `scripts/verify-artifact.sh` on the signed build. "CFBundleIconName is
+   set" and "compiled AppIcon.icns present" pass.
+2. In Finder, list view and icon view at the smallest size (16 pt), and in
+   column view (32 pt): the icon is the zoomed Nightcap head with its yellow
+   striped hat on navy. It reads as the robot, not a blur.
+3. In the Dock, at small and large Dock sizes, and in the app switcher
+   (Command-Tab): the full Night sky icon, with the stars and moon, sits on
+   the same grid as other app icons, with no white or grey fringe on its edge.
+4. In **System Settings → General → Login Items** and in a notification from
+   the app: the small icon is clear and matches the Dock icon.
+5. Get Info on the app shows the new icon. If an old brew icon still shows,
+   run `killall Dock Finder` once and check again.
+
 ## v1.0.1 release scope
 
 This release replaces the input check for Claude, Copilot, Gemini, and Qwen
