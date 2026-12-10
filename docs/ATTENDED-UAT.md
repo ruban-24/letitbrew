@@ -618,6 +618,46 @@ signed app, in light and dark appearance:
 5. Get Info on the app shows the new icon. If an old brew icon still shows,
    run `killall Dock Finder` once and check again.
 
+### Snoozy identity, release assets and install window (#97)
+
+The script tests cover names, asset layout and the update transaction with
+stand-ins. These need a person, a notary profile or the renamed repository.
+
+1. **Notarize and staple.** Build, create the DMG and notarize with a
+   `notarytool` Keychain profile (README in `scripts/`). The workspace holds
+   `Snoozy-<version>.dmg`, `Snoozy-<version>-SHA256SUMS`, `Snoozy.dmg` and
+   `LetItBrew.dmg`, and no `LetItBrew-<version>.dmg`. `xcrun stapler validate`
+   and `spctl -a -t open --context context:primary-signature -v` accept
+   `Snoozy-<version>.dmg`.
+2. **Install window.** Open the notarized DMG in Finder, once in light and once
+   in dark appearance. The window shows the Night sky art with the arrow,
+   "Drag Snoozy to Applications" and "Then open it from Applications to get
+   started." Snoozy sits left of the arrow and Applications right of it, on
+   the same row, with nothing cut off and no scroll bars. The picture is the
+   same in both appearances. Finder's black icon labels ("Snoozy",
+   "Applications") sit on the light pills in the art and are readable.
+3. **Install and identity.** Drag Snoozy to Applications and open it. Get Info
+   shows `/Applications/Snoozy.app`.
+   `defaults read /Applications/Snoozy.app/Contents/Info CFBundleIdentifier`
+   prints `com.ruban24.snoozy`. After first use, `~/Library/Application
+   Support/Snoozy` exists, `defaults read com.ruban24.snoozy` works, and
+   Keychain Access lists `com.ruban24.snoozy.ntfy` once phone alerts are set
+   up. No new `LetItBrew` folder, preferences or Keychain item appear.
+4. **Closed-lid service.** Turn on closed-lid support and approve Snoozy in
+   **System Settings → General → Login Items & Extensions**.
+   `sudo launchctl print system/com.ruban24.snoozy.daemon` reports
+   `state = running` and program `Contents/Library/LaunchServices/SnoozyDaemon`.
+   Close the lid with an agent working and confirm the Mac stays awake.
+5. **Alongside Let It Brew 1.0.x.** With Let It Brew 1.0.x still installed and
+   its closed-lid service registered, install and run Snoozy. Each app keeps
+   its own settings, and Let It Brew's **Check for Updates…** does not offer
+   Snoozy.
+6. **Live update after the repository rename.** Once the repository is
+   `ruban-24/snoozy` and a 2.0.x release is published, run 2.0.0 from
+   `/Applications/Snoozy.app` and choose **Check for Updates…**. It finds
+   2.0.x, installs it in place, relaunches, and the closed-lid service comes
+   back on the new build.
+
 ## v1.0.1 release scope
 
 This release replaces the input check for Claude, Copilot, Gemini, and Qwen
