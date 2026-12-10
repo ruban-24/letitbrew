@@ -204,3 +204,8 @@ private extension Array {
     #expect(!accepted)
     #expect(access == original)
 }
+
+@Test func theTestAlertSaysSnoozy() {
+    #expect(NtfyPublisher.testTitle == "Snoozy test")
+    #expect(NtfyPublisher.testBody == "Phone alerts are working.")
+}

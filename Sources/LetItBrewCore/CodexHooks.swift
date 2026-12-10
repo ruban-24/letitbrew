@@ -1,7 +1,7 @@
 import Foundation
 
 public enum CodexHooks {
-    public static let marker = "__letitbrew_codex_hook"
+    public static let marker = "__snoozy_codex_hook"
 
     public static let events = [
         "SessionStart", "UserPromptSubmit", "PreToolUse",
@@ -24,9 +24,9 @@ public enum CodexHooks {
     public static let fallbackCLIPath = ClaudeHooks.fallbackCLIPath
 
     public static let needsUserApprovalNote =
-        "Codex installs new hooks untrusted. Approve Let It Brew's hooks in Codex to activate them."
+        "Codex installs new hooks untrusted. Approve Snoozy's hooks in Codex to activate them."
 
-    private static let defaultDescription = "Let It Brew keep-awake hooks"
+    private static let defaultDescription = "Snoozy keep-awake hooks"
 
     public static func hooksURL(
         home: URL = FileManager.default.homeDirectoryForCurrentUser,

@@ -15,7 +15,7 @@ private enum LiveUpdateOperationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsafeInstalledApp:
-            "Run the signed Let It Brew app installed directly at /Applications/Snoozy.app."
+            "Run the signed Snoozy app installed directly at /Applications/Snoozy.app."
         case .unsafePath(let detail):
             "An update path was unsafe: \(detail)"
         case .filesystem(let detail):
@@ -27,7 +27,7 @@ private enum LiveUpdateOperationError: LocalizedError {
         case .invalidCandidate(let detail):
             "The update app was invalid: \(detail)"
         case .runnerExited:
-            "The detached updater stopped before Let It Brew could safely quit."
+            "The detached updater stopped before Snoozy could safely quit."
         }
     }
 }
@@ -461,7 +461,7 @@ final class LiveOneClickUpdateOperations:
             )
         case .invalidInventory:
             throw LiveUpdateOperationError.invalidDiskImage(
-                "payload inventory is not an accepted Let It Brew installer layout"
+                "payload inventory is not an accepted Snoozy installer layout"
             )
         case .invalidAppBundle:
             throw LiveUpdateOperationError.invalidDiskImage(

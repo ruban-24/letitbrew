@@ -136,7 +136,7 @@ private func makeExpectedBuild() throws -> LetItBrewDaemonBuildIdentity {
     )
 
     #expect(result == .reconciliationBlocked(
-        "The daemon could not reconcile its prior sleep state."
+        "The closed-lid service could not reconcile its prior sleep state."
     ))
 }
 

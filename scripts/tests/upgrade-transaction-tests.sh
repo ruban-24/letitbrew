@@ -217,7 +217,7 @@ make_fake_bundle() {
     for executable in \
         "$path/Contents/MacOS/Snoozy" \
         "$path/Contents/Library/LaunchServices/SnoozyDaemon" \
-        "$path/Contents/Helpers/letitbrew"; do
+        "$path/Contents/Helpers/snoozy"; do
         printf '#!/bin/sh\nexit 0\n' >"$executable"
         /bin/chmod +x "$executable"
     done

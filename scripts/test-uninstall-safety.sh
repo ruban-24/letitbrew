@@ -1,15 +1,15 @@
 #!/bin/bash
 set -uo pipefail
 
-CLI="${1:-/Applications/Snoozy Dev.app/Contents/Helpers/letitbrew}"
+CLI="${1:-/Applications/Snoozy Dev.app/Contents/Helpers/snoozy}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-power-baseline.sh
 source "$SCRIPT_DIR/lib-power-baseline.sh"
 
 [ -x "$CLI" ] || { echo "FATAL: $CLI not found or not executable." >&2; exit 1; }
 
-CLAUDE_MARKER="__letitbrew_hook"
-CODEX_MARKER="__letitbrew_codex_hook"
+CLAUDE_MARKER="__snoozy_hook"
+CODEX_MARKER="__snoozy_codex_hook"
 CLAUDE_MARKER_SUFFIX=": # ${CLAUDE_MARKER}\""
 CODEX_MARKER_SUFFIX=": # ${CODEX_MARKER}\""
 
@@ -61,11 +61,11 @@ user_claude_before="$(python3 -c '
 import json,sys
 doc=json.load(open(sys.argv[1]))
 groups=doc.get("hooks",{}).get("Stop",[])
-kept=[g for g in groups if not any(h.get("command","").endswith(": # __letitbrew_hook") for h in g.get("hooks",[]))]
+kept=[g for g in groups if not any(h.get("command","").endswith(": # __snoozy_hook") for h in g.get("hooks",[]))]
 print(json.dumps({"model":doc.get("model"),"kept":kept},sort_keys=True))
 ' "$TEST_HOME/.claude/settings.json")"
-printf '{"version":1,"hooks":{"foreign":[{"nested":["copilot",4]}]}}' > "$TEST_HOME/.copilot/hooks/letitbrew.json"
-copilot_foreign_before="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["foreign"],sort_keys=True))' "$TEST_HOME/.copilot/hooks/letitbrew.json")"
+printf '{"version":1,"hooks":{"foreign":[{"nested":["copilot",4]}]}}' > "$TEST_HOME/.copilot/hooks/snoozy.json"
+copilot_foreign_before="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["foreign"],sort_keys=True))' "$TEST_HOME/.copilot/hooks/snoozy.json")"
 
 install_status=0
 "$CLI" install >/dev/null 2>&1 || install_status=$?
@@ -74,41 +74,41 @@ if [ "$install_status" -ne 0 ]; then
     exit 1
 fi
 
-check "Let It Brew's Claude entries are present after install" \
+check "Snoozy's Claude entries are present after install" \
     grep -qF "$CLAUDE_MARKER_SUFFIX" "$TEST_HOME/.claude/settings.json"
-check "Let It Brew's Codex entries are present after install" \
+check "Snoozy's Codex entries are present after install" \
     grep -qF "$CODEX_MARKER_SUFFIX" "$TEST_HOME/.codex/hooks.json"
-check "Let It Brew's OpenCode plugin is present after install" grep -q '^// __letitbrew_opencode_plugin$' "$TEST_HOME/.config/opencode/plugins/letitbrew.js"
-check "Let It Brew's Copilot entries are present after install" grep -q '__letitbrew_copilot_hook' "$TEST_HOME/.copilot/hooks/letitbrew.json"
+check "Snoozy's OpenCode plugin is present after install" grep -q '^// __snoozy_opencode_plugin$' "$TEST_HOME/.config/opencode/plugins/snoozy.js"
+check "Snoozy's Copilot entries are present after install" grep -q '__snoozy_copilot_hook' "$TEST_HOME/.copilot/hooks/snoozy.json"
 
 uninstall_status=0
 "$CLI" uninstall >/dev/null 2>&1 || uninstall_status=$?
 check "uninstall exits 0" [ "$uninstall_status" -eq 0 ]
 
-check "Let It Brew's Claude entries are gone" \
+check "Snoozy's Claude entries are gone" \
     bash -c '! grep -qF "$1" "$0/.claude/settings.json"' "$TEST_HOME" "$CLAUDE_MARKER_SUFFIX"
 
 user_claude_after="$(python3 -c '
 import json,sys
 doc=json.load(open(sys.argv[1]))
 groups=doc.get("hooks",{}).get("Stop",[])
-kept=[g for g in groups if not any(h.get("command","").endswith(": # __letitbrew_hook") for h in g.get("hooks",[]))]
+kept=[g for g in groups if not any(h.get("command","").endswith(": # __snoozy_hook") for h in g.get("hooks",[]))]
 print(json.dumps({"model":doc.get("model"),"kept":kept},sort_keys=True))
 ' "$TEST_HOME/.claude/settings.json")"
 check "the user's own Claude configuration survived unchanged" \
     [ "$user_claude_before" = "$user_claude_after" ]
 
-check "Let It Brew's Codex entries are gone" \
+check "Snoozy's Codex entries are gone" \
     bash -c '! grep -qF "$1" "$0/.codex/hooks.json" 2>/dev/null' "$TEST_HOME" "$CODEX_MARKER_SUFFIX"
-check "Let It Brew's OpenCode plugin is gone" test ! -e "$TEST_HOME/.config/opencode/plugins/letitbrew.js"
-check "Let It Brew's Copilot entries are gone" bash -c '! grep -q __letitbrew_copilot_hook "$0/.copilot/hooks/letitbrew.json"' "$TEST_HOME"
-copilot_foreign_after="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["foreign"],sort_keys=True))' "$TEST_HOME/.copilot/hooks/letitbrew.json")"
+check "Snoozy's OpenCode plugin is gone" test ! -e "$TEST_HOME/.config/opencode/plugins/snoozy.js"
+check "Snoozy's Copilot entries are gone" bash -c '! grep -q __snoozy_copilot_hook "$0/.copilot/hooks/snoozy.json"' "$TEST_HOME"
+copilot_foreign_after="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["foreign"],sort_keys=True))' "$TEST_HOME/.copilot/hooks/snoozy.json")"
 check "Copilot's complete foreign subtree survived unchanged" [ "$copilot_foreign_before" = "$copilot_foreign_after" ]
 
 for malformed in \
     "claude:$TEST_HOME/.claude/settings.json" \
     "codex:$TEST_HOME/.codex/hooks.json" \
-    "copilot:$TEST_HOME/.copilot/hooks/letitbrew.json"; do
+    "copilot:$TEST_HOME/.copilot/hooks/snoozy.json"; do
     agent="${malformed%%:*}"
     target="${malformed#*:}"
     before="$TEST_HOME/${agent}-malformed-before.json"
@@ -120,7 +120,7 @@ for malformed in \
     check "a malformed $agent file was left byte-identical" cmp -s "$before" "$target"
 done
 
-OPENCODE_PLUGIN="$TEST_HOME/.config/opencode/plugins/letitbrew.js"
+OPENCODE_PLUGIN="$TEST_HOME/.config/opencode/plugins/snoozy.js"
 printf '// user plugin\n' > "$OPENCODE_PLUGIN"
 cp "$OPENCODE_PLUGIN" "$TEST_HOME/opencode-foreign-before.js"
 uninstall_status=0
@@ -136,10 +136,10 @@ check "an OpenCode symlink destination was left byte-identical" cmp -s "$TEST_HO
 
 BOUNDARY_HOME="$(mktemp -d /tmp/letitbrew-uninstall-boundary.XXXXXX)"
 mkdir -p "$BOUNDARY_HOME/.copilot/hooks"
-printf '{"version":1,"hooks":{"foreign":[1]}}' > "$BOUNDARY_HOME/.copilot/hooks/letitbrew.json"
+printf '{"version":1,"hooks":{"foreign":[1]}}' > "$BOUNDARY_HOME/.copilot/hooks/snoozy.json"
 env LETITBREW_TEST_HOME="$BOUNDARY_HOME" "$CLI" install copilot >/dev/null
 boundary_registry="$BOUNDARY_HOME/Library/Application Support/Snoozy/agent-hook-targets.json"
-boundary_target="$BOUNDARY_HOME/.copilot/hooks/letitbrew.json"
+boundary_target="$BOUNDARY_HOME/.copilot/hooks/snoozy.json"
 uninstall_status=0
 env LETITBREW_TEST_HOME="$BOUNDARY_HOME" LETITBREW_TEST_FAULT=registry-clear "$CLI" uninstall copilot >/dev/null 2>&1 || uninstall_status=$?
 check "registry clear failure is reported" [ "$uninstall_status" -eq 1 ]
@@ -155,7 +155,7 @@ rm -rf "$BOUNDARY_HOME"
 REPLACEMENT_HOME="$(mktemp -d /tmp/letitbrew-uninstall-replacement.XXXXXX)"
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" "$CLI" install opencode >/dev/null
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" LETITBREW_TEST_FAULT=active-replacement "$CLI" uninstall opencode >/dev/null
-check "an active OpenCode replacement survives its predecessor's removal" test "$(cat "$REPLACEMENT_HOME/.config/opencode/plugins/letitbrew.js")" = "foreign replacement after quarantine"
+check "an active OpenCode replacement survives its predecessor's removal" test "$(cat "$REPLACEMENT_HOME/.config/opencode/plugins/snoozy.js")" = "foreign replacement after quarantine"
 rm -rf "$REPLACEMENT_HOME"
 
 exit_baseline="$(baseline_read_sleepdisabled)" || {

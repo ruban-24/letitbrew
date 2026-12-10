@@ -79,7 +79,7 @@ embedded_plist_string() {
 
 MAIN="$APP/Contents/MacOS/Snoozy"
 DAEMON="$APP/Contents/Library/LaunchServices/SnoozyDaemon"
-HELPER="$APP/Contents/Helpers/letitbrew"
+HELPER="$APP/Contents/Helpers/snoozy"
 INFO_PLIST="$APP/Contents/Info.plist"
 PLISTS_DIR="$APP/Contents/Library/LaunchDaemons"
 FRAMEWORKS_DIR="$APP/Contents/Frameworks"

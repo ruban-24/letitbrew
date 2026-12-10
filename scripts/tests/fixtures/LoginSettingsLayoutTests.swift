@@ -78,7 +78,7 @@ private enum LoginSettingsLayoutTests {
                 contentRect: NSRect(x: 100, y: 100, width: 540, height: 330),
                 styleMask: [.titled], backing: .buffered, defer: false
             )
-            window.title = "Let It Brew — isolated layout test"
+            window.title = "Snoozy — isolated layout test"
             window.contentView = host
             window.orderFront(nil)
             defer { window.orderOut(nil) }

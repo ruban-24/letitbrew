@@ -35,7 +35,7 @@ daemon after signing. It is not a source or Info.plist version string.
 
 An installed pre-identity candidate is supported only as the *old* side of the
 first migration: its exact legacy authenticated
-`Let It Brew daemon protocol vN ready.` probe may establish preflight and rollback
+`Snoozy daemon protocol vN ready.` probe may establish preflight and rollback
 health for that restored old bundle. Legacy output can never validate the new
 candidate.
 
@@ -341,8 +341,8 @@ installed.
 ## `check-approval-hold.py <claude|copilot|gemini|qwen> [cli]`
 
 Runs a real, signed-in agent in a hidden tmux window in a new temporary folder
-and checks the approval hold with `letitbrew status --json` (default
-`.build/debug/letitbrew`): an unanswered approval holds nothing, an approved
+and checks the approval hold with `snoozy status --json` (default
+`.build/debug/snoozy`): an unanswered approval holds nothing, an approved
 `ping` holds while it runs, and a denied one holds nothing. The agent must be
 connected in Settings → Agents. Each run costs three short model turns. Re-run it
 when an agent updates, because the hold depends on the agent starting approved

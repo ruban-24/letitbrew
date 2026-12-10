@@ -1,7 +1,7 @@
 import Foundation
 
 public enum PiExtension {
-    public static let marker = "__letitbrew_pi_extension"
+    public static let marker = "__snoozy_pi_extension"
     private static let reportKey = "extension"
 
     public static func extensionURL(
@@ -20,7 +20,7 @@ public enum PiExtension {
         } else {
             directory = home.appendingPathComponent(".pi/agent", isDirectory: true)
         }
-        return directory.appendingPathComponent("extensions/letitbrew.ts")
+        return directory.appendingPathComponent("extensions/snoozy.ts")
     }
 
     public struct RelativeCLIPath: Error, Equatable {

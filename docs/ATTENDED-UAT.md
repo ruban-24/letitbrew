@@ -743,6 +743,41 @@ stand-ins. These need a person, a notary profile or the renamed repository.
    2.0.x, installs it in place, relaunches, and the closed-lid service comes
    back on the new build.
 
+### snoozy command, hook markers and Snoozy copy (#98)
+
+`swift test` and the hook scripts cover the command name, the `__snoozy_*`
+markers, the hook file names and the copy. These need a signed app, real agent
+configurations or a phone.
+
+1. **Install the command.** In **Settings → General**, choose **Install…**
+   next to the `snoozy` command and enter your password.
+   `readlink /usr/local/bin/snoozy` prints
+   `/Applications/Snoozy.app/Contents/Helpers/snoozy`. In a new terminal,
+   `snoozy hold -- sleep 5` keeps the Mac awake for five seconds, and
+   `snoozy` with no arguments prints usage that says `snoozy` throughout.
+   `which letitbrew` finds nothing new. **Remove…** deletes only the link.
+2. **Connect agents.** Connect every installed agent from Settings. Their
+   configurations hold `__snoozy_*` entries, and the hook files, plugins and
+   extensions are named `snoozy` (`~/.copilot/hooks/snoozy.json`,
+   `~/.config/opencode/plugins/snoozy.js`, `~/.pi/agent/extensions/snoozy.ts`).
+   A session in each agent shows up in the menu.
+3. **Codex trust.** After connecting Codex, its `/hooks` list shows the
+   Snoozy hooks, and Snoozy's guidance says "In Codex, type /hooks and approve
+   Snoozy." Approve them and confirm Codex shows as connected.
+4. **Alongside Let It Brew 1.0.x.** With Let It Brew 1.0.x connected to the
+   same agents, connect, then disconnect Snoozy. Let It Brew's
+   `__letitbrew_*` entries, its `letitbrew` files and `/usr/local/bin/letitbrew`
+   are untouched.
+5. **Uninstall.** Choose **Settings → About → Uninstall Snoozy…**. Every
+   `__snoozy_*` entry and every `snoozy` hook file is gone from every agent,
+   and other entries are unchanged.
+6. **Phone test.** Set up phone alerts and choose **Send Test**. The phone
+   gets an alert titled "Snoozy test".
+7. **Copy pass.** Open the menu, every Settings pane, About, the uninstall
+   confirmation and an update prompt. Each one says Snoozy, never "Let It
+   Brew", "helper" or "daemon". The closed-lid row in Settings reads
+   "Closed-lid service", with a **Repair Service** button when it needs one.
+
 ## v1.0.1 release scope
 
 This release replaces the input check for Claude, Copilot, Gemini, and Qwen

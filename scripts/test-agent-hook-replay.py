@@ -22,7 +22,7 @@ kimi = tomllib.load(open(f"{home}/.kimi-code/config.toml","rb"))
 assert kimi["default_model"]=="k" and kimi["loop_control"]["max_steps"]==5
 kimi_by_event = {t["event"]:t["command"] for t in kimi["hooks"]}
 def cmd(agent, event):
-    if agent=="cursor": return next(e["command"] for e in cursor[event] if "letitbrew" in e["command"])
+    if agent=="cursor": return next(e["command"] for e in cursor[event] if "__snoozy_cursor_hook" in e["command"])
     if agent=="kimi": return kimi_by_event[event]
     h = gemini if agent=="gemini" else qwen
     return h[event][0]["hooks"][0]["command"]

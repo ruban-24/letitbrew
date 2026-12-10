@@ -543,7 +543,7 @@ final class LetItBrewAppModel: ObservableObject {
             && !defaults.bool(forKey: Keys.launchAtLoginOnboardingDismissed)
         let initialLaunch = Self.initialLaunchDecision(
             defaults: defaults,
-            helperPath: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/letitbrew").path,
+            helperPath: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/snoozy").path,
             home: FileManager.default.homeDirectoryForCurrentUser,
             environment: ProcessInfo.processInfo.environment
         )
@@ -623,7 +623,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     var menuBarAccessibilityLabel: String {
-        "Let It Brew, \(menuBarToolTip)"
+        "Snoozy, \(menuBarToolTip)"
     }
 
     var isHolding: Bool {
@@ -698,7 +698,7 @@ final class LetItBrewAppModel: ObservableObject {
                 )
             if shouldReplaceConnection, daemonAvailable {
                 markDaemonUnavailable(
-                    "The background helper did not confirm the sleep-hold change in time."
+                    "The closed-lid service did not confirm the sleep-hold change in time."
                 )
             }
             allowMacToSleep()
@@ -844,7 +844,7 @@ final class LetItBrewAppModel: ObservableObject {
             updateState = .failed(
                 OneClickUpdateFailure(
                     kind: .discovery,
-                    message: "Let It Brew couldn't identify its installed version. Nothing was changed.",
+                    message: "Snoozy couldn't identify its installed version. Nothing was changed.",
                     diagnostic: "CFBundleShortVersionString is missing or is not canonical major.minor.patch"
                 ),
                 retry: .check
@@ -1333,7 +1333,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     var helperURL: URL {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/letitbrew")
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/snoozy")
     }
 
     private func persistConnectedAgentIDs(_ ids: Set<String>) {
@@ -1351,7 +1351,7 @@ final class LetItBrewAppModel: ObservableObject {
                 id: health.id,
                 name: health.name,
                 state: .actionNeeded,
-                details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                 disposition: .intentionallyDisconnected
             )
         }
@@ -1433,7 +1433,7 @@ final class LetItBrewAppModel: ObservableObject {
                         id: health.id,
                         name: health.name,
                         state: .actionNeeded,
-                        details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                        details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                         disposition: .intentionallyDisconnected
                     )
                 case .showFailure(let result):
@@ -1476,7 +1476,7 @@ final class LetItBrewAppModel: ObservableObject {
         guard FileManager.default.isExecutableFile(atPath: path) else {
             return HelperRunResult(
                 status: -1,
-                output: "The embedded Let It Brew helper is missing.",
+                output: "Snoozy’s built-in command is missing.",
                 timedOut: false
             )
         }
@@ -1487,7 +1487,7 @@ final class LetItBrewAppModel: ObservableObject {
             timeout: 5
         )
         let output = result.timedOut
-            ? "Let It Brew’s agent helper timed out. Choose Check Again."
+            ? "Snoozy timed out checking this agent. Choose Check Again."
             : result.launchError ?? String(decoding: result.output, as: UTF8.self)
         return HelperRunResult(
             status: result.status,
@@ -1770,7 +1770,7 @@ final class LetItBrewAppModel: ObservableObject {
                 id: id,
                 name: name,
                 state: .actionNeeded,
-                details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                 disposition: .intentionallyDisconnected
             )
         case .healthy, .needsConnection:
@@ -1779,8 +1779,8 @@ final class LetItBrewAppModel: ObservableObject {
                 name: name,
                 state: .couldNotConnect,
                 details: [
-                    "Let It Brew’s hooks are still present, so disconnect did not finish.",
-                    "Let It Brew will not repair or reinstall them. Choose Disconnect again to retry, or Connect to keep using this agent.",
+                    "Snoozy’s hooks are still present, so disconnect did not finish.",
+                    "Snoozy will not repair or reinstall them. Choose Disconnect again to retry, or Connect to keep using this agent.",
                 ] + (mutationGuidance ?? []),
                 disposition: .disconnectFailed
             )
@@ -1790,7 +1790,7 @@ final class LetItBrewAppModel: ObservableObject {
                 name: name,
                 state: .actionNeeded,
                 details: details + [
-                    "Let It Brew will not repair or reinstall this connection. Fix the file, then choose Disconnect again, or choose Connect to keep using this agent."
+                    "Snoozy will not repair or reinstall this connection. Fix the file, then choose Disconnect again, or choose Connect to keep using this agent."
                 ] + (mutationGuidance ?? []),
                 disposition: .disconnectFailed
             )
@@ -1850,14 +1850,14 @@ final class LetItBrewAppModel: ObservableObject {
                         id: "claude", name: "Claude Code", state: .couldNotConnect,
                         details: connectionFailureDetails(
                             mutation,
-                            fallback: ["Let It Brew could not add its Claude Code hooks."]
+                            fallback: ["Snoozy could not add its Claude Code hooks."]
                         )
                     ))
                 case .healthy:
                     if !presentation.isConnected {
                         health.append(AgentHookHealth(
                             id: "claude", name: "Claude Code", state: .couldNotConnect,
-                            details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its Claude Code connection."])
+                            details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its Claude Code connection."])
                         ))
                     } else {
                         if presentation.changedVendorBytes { changedAgents.append("Claude Code") }
@@ -1915,14 +1915,14 @@ final class LetItBrewAppModel: ObservableObject {
                         id: "codex", name: "Codex", state: .couldNotConnect,
                         details: connectionFailureDetails(
                             mutation,
-                            fallback: ["Let It Brew could not add its Codex hooks."]
+                            fallback: ["Snoozy could not add its Codex hooks."]
                         )
                     ))
                 case .healthy:
                     if !presentation.isConnected {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .couldNotConnect,
-                            details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its Codex connection."])
+                            details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its Codex connection."])
                         ))
                     } else {
                     if presentation.changedVendorBytes { changedAgents.append("Codex") }
@@ -1948,7 +1948,7 @@ final class LetItBrewAppModel: ObservableObject {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .actionNeeded,
                             details: [
-                                "In Codex, type /hooks and approve Let It Brew.",
+                                "In Codex, type /hooks and approve Snoozy.",
                                 "Then restart Codex sessions that were already open.",
                             ]
                         ))
@@ -1956,7 +1956,7 @@ final class LetItBrewAppModel: ObservableObject {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .couldNotConnect,
                             details: [
-                                "Let It Brew added its hooks but couldn’t verify Codex approval.",
+                                "Snoozy added its hooks but couldn’t verify Codex approval.",
                                 "Open Codex, then try again.",
                             ]
                         ))
@@ -1983,7 +1983,7 @@ final class LetItBrewAppModel: ObservableObject {
 
         for agent in [AgentID.opencode, .copilot, .pi, .cursor, .gemini, .qwen, .kimi] where agentIDs.contains(agent.rawValue) {
             if disconnected.contains(agent.rawValue) {
-                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .actionNeeded, details: ["Disconnected. Choose Connect to use this agent with Let It Brew."], disposition: .intentionallyDisconnected))
+                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .actionNeeded, details: ["Disconnected. Choose Connect to use this agent with Snoozy."], disposition: .intentionallyDisconnected))
                 continue
             }
             if mutationGuidance != nil {
@@ -1997,7 +1997,7 @@ final class LetItBrewAppModel: ObservableObject {
                 if presentation.changedVendorBytes { changedAgents.append(agent.displayName) }
                 health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .connected, details: []))
             } else {
-                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .couldNotConnect, details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its \(agent.displayName) connection."])))
+                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .couldNotConnect, details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its \(agent.displayName) connection."])))
             }
         }
 
@@ -2285,7 +2285,7 @@ final class LetItBrewAppModel: ObservableObject {
             timeout: 2
         ) {
             markDaemonUnavailable(
-                "The background helper did not confirm the sleep-hold change in time."
+                "The closed-lid service did not confirm the sleep-hold change in time."
             )
         }
 
@@ -2569,7 +2569,7 @@ final class LetItBrewAppModel: ObservableObject {
             lowPowerSwitchRefused = false
         }
         if lowPowerRequestState.expireRequestIfTimedOut(at: now, timeout: 5) {
-            Self.logger.error("The background helper did not confirm the Low Power Mode change in time.")
+            Self.logger.error("The closed-lid service did not confirm the Low Power Mode change in time.")
         }
         synchronizeLowPowerHold(now: now)
     }
@@ -2664,7 +2664,7 @@ final class LetItBrewAppModel: ObservableObject {
             && daemonHoldRequestState.releaseConfirmationRequired
             && !daemonHoldRequestState.isReleaseConfirmed
         if !systemReleased || !displayReleased || daemonReleaseUnconfirmed {
-            holdReleaseFailure = "Let It Brew could not confirm that every sleep hold was released. Try again or quit Let It Brew."
+            holdReleaseFailure = "Snoozy could not confirm that every sleep hold was released. Try again or quit Snoozy."
         } else {
             holdReleaseFailure = nil
         }

@@ -8,7 +8,7 @@ let package = Package(
         .target(name: "LetItBrewAppCore", dependencies: ["LetItBrewCore"]),
         .target(name: "LetItBrewCore"),
         .target(name: "LetItBrewDaemonCore", dependencies: ["LetItBrewCore"]),
-        .executableTarget(name: "letitbrew", dependencies: ["LetItBrewCore"]),
+        .executableTarget(name: "snoozy", dependencies: ["LetItBrewCore"], path: "Sources/letitbrew"),
         .testTarget(
             name: "LetItBrewAppCoreTests",
             dependencies: ["LetItBrewAppCore"]
@@ -16,7 +16,7 @@ let package = Package(
         .testTarget(name: "LetItBrewCoreTests", dependencies: ["LetItBrewCore"]),
         .testTarget(
             name: "LetItBrewIntegrationTests",
-            dependencies: ["LetItBrewCore", "LetItBrewAppCore", "letitbrew"]
+            dependencies: ["LetItBrewCore", "LetItBrewAppCore", "snoozy"]
         ),
         .testTarget(
             name: "LetItBrewDaemonCoreTests",

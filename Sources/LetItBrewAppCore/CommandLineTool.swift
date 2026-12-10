@@ -10,9 +10,9 @@ public struct CommandLineToolLocations: Equatable, Sendable {
     public init(bundledCLI: String, root: String = "/") {
         let root = root as NSString
         self.bundledCLI = bundledCLI
-        link = root.appendingPathComponent("usr/local/bin/letitbrew")
-        intelCaskroom = root.appendingPathComponent("usr/local/Caskroom/letitbrew")
-        appleSiliconHomebrewLink = root.appendingPathComponent("opt/homebrew/bin/letitbrew")
+        link = root.appendingPathComponent("usr/local/bin/snoozy")
+        intelCaskroom = root.appendingPathComponent("usr/local/Caskroom/snoozy")
+        appleSiliconHomebrewLink = root.appendingPathComponent("opt/homebrew/bin/snoozy")
     }
 }
 
@@ -26,13 +26,13 @@ public enum CommandLineToolState: Equatable, Sendable {
 public enum CommandLineTool {
     public static func state(at locations: CommandLineToolLocations) -> CommandLineToolState {
         switch occupant(of: locations.link, locations: locations) {
-        case .letItBrew:
+        case .snoozy:
             return exists(locations.intelCaskroom) ? .installedByHomebrew : .installed
         case .caskroom:
             return .installedByHomebrew
         case .nothing, .other:
             switch occupant(of: locations.appleSiliconHomebrewLink, locations: locations) {
-            case .letItBrew, .caskroom:
+            case .snoozy, .caskroom:
                 return .installedByHomebrew
             case .nothing, .other:
                 break
@@ -50,7 +50,7 @@ public enum CommandLineTool {
 
     public static func removeCommand(at locations: CommandLineToolLocations) -> String? {
         guard state(at: locations) == .installed,
-              case .letItBrew(let destination) = occupant(of: locations.link, locations: locations)
+              case .snoozy(let destination) = occupant(of: locations.link, locations: locations)
         else { return nil }
         let link = shellQuoted(locations.link)
         return "[ -L \(link) ] && [ \"$(/usr/bin/readlink \(link))\" = \(shellQuoted(destination)) ] && /bin/rm \(link)"
@@ -65,7 +65,7 @@ public enum CommandLineTool {
 
     private enum Occupant: Equatable {
         case nothing
-        case letItBrew(destination: String)
+        case snoozy(destination: String)
         case caskroom
         case other
     }
@@ -78,10 +78,10 @@ public enum CommandLineTool {
             ? destination
             : ((path as NSString).deletingLastPathComponent as NSString).appendingPathComponent(destination)
         let target = (absolute as NSString).standardizingPath
-        if target.contains("/Caskroom/letitbrew/") { return .caskroom }
+        if target.contains("/Caskroom/snoozy/") { return .caskroom }
         if target == (locations.bundledCLI as NSString).standardizingPath
-            || target.hasSuffix("/Let It Brew.app/Contents/Helpers/letitbrew") {
-            return .letItBrew(destination: destination)
+            || target.hasSuffix("/Snoozy.app/Contents/Helpers/snoozy") {
+            return .snoozy(destination: destination)
         }
         return .other
     }
@@ -135,7 +135,7 @@ public struct CommandLineToolPresentation: Equatable, Sendable {
             detail = "Not installed"
             showsInstalledDot = false
             action = .install
-            footer = "Lets you run `letitbrew hold` in any terminal. Adds a link in /usr/local/bin and asks for your password."
+            footer = "Lets you run `snoozy hold` in any terminal. Adds a link in /usr/local/bin and asks for your password."
         case .installed:
             detail = "Installed in /usr/local/bin"
             showsInstalledDot = true
@@ -147,7 +147,7 @@ public struct CommandLineToolPresentation: Equatable, Sendable {
             action = nil
             footer = nil
         case .blocked:
-            detail = "/usr/local/bin/letitbrew belongs to another app. Let It Brew won't replace it."
+            detail = "/usr/local/bin/snoozy belongs to another app. Snoozy won't replace it."
             showsInstalledDot = false
             action = nil
             footer = nil

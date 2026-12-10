@@ -8,7 +8,7 @@ export async function testInstalledPi(packageDir, extension, emissions) {
   const root = path.dirname(extension)
   const agentDir = path.join(root, 'pi')
   await fs.mkdir(path.join(agentDir, 'extensions'), { recursive: true })
-  await fs.copyFile(extension, path.join(agentDir, 'extensions', 'letitbrew.ts'))
+  await fs.copyFile(extension, path.join(agentDir, 'extensions', 'snoozy.ts'))
   const previousAgentDir = process.env.PI_CODING_AGENT_DIR
   process.env.PI_CODING_AGENT_DIR = agentDir
   const originalFetch = globalThis.fetch

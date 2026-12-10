@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ClaudeHooks {
-    public static let marker = "__letitbrew_hook"
+    public static let marker = "__snoozy_hook"
 
     public static let events = [
         "SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse",
@@ -11,7 +11,7 @@ public enum ClaudeHooks {
 
     static let matcherEvents: Set<String> = ["PreToolUse", "PostToolUse"]
 
-    public static let fallbackCLIPath = "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+    public static let fallbackCLIPath = "/Applications/Snoozy.app/Contents/Helpers/snoozy"
 
     public static func settingsURL(
         home: URL = FileManager.default.homeDirectoryForCurrentUser

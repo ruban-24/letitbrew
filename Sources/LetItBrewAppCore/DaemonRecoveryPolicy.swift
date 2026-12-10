@@ -421,7 +421,7 @@ public enum DaemonRecoveryPolicy {
             if case .blocked(let message) = evidence.reconciliation {
                 return .reconciliationBlocked(message: message)
             }
-            return .handshakeFailed(message: "The daemon handshake was incomplete.")
+            return .handshakeFailed(message: "The closed-lid service handshake was incomplete.")
         case .approvalRequired(let message):
             return .handshakeFailed(message: message)
         case .failed(let message):
