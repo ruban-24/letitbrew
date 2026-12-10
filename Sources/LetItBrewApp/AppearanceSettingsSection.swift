@@ -4,6 +4,8 @@ import SwiftUI
 
 struct AppearanceSettingsSection: View {
     @Binding var selection: SnoozyLook
+    @Binding var home: SnoozyHome
+    let notchAvailable: Bool
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
 
@@ -24,6 +26,21 @@ struct AppearanceSettingsSection: View {
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel("Robot")
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Picker("Show Snoozy in", selection: $home) {
+                    ForEach(SnoozyHome.allCases, id: \.self) { home in
+                        Text(home.displayName).tag(home)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .disabled(!notchAvailable && home == .menuBar)
+                if !notchAvailable {
+                    Text("Only on a Mac with a notch, while its built-in screen is on.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
             }
         }
     }
