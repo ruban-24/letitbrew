@@ -1,20 +1,34 @@
 import Testing
 @testable import LetItBrewAppCore
 
-@Test func asksAsTheAppLetItBrewYieldedToFirst() {
-    var requests: [Bool] = []
+@MainActor
+@Test func opensTheHostAppThroughLaunchServicesFirst() async {
+    var requests: [SessionHostActivation.Route] = []
 
-    #expect(SessionHostActivation.bringForward { requests.append($0); return true })
-    #expect(requests == [true])
+    #expect(await SessionHostActivation.bringForward(hasBundleURL: true) { requests.append($0); return true })
+    #expect(requests == [.launchServices])
 }
 
-@Test func asksDirectlyWhenMacOSRefusesTheYieldedActivation() {
-    var requests: [Bool] = []
+@MainActor
+@Test func fallsBackToActivationRequestsWhenLaunchServicesFails() async {
+    var requests: [SessionHostActivation.Route] = []
 
-    #expect(SessionHostActivation.bringForward { requests.append($0); return !$0 })
-    #expect(requests == [true, false])
+    #expect(await SessionHostActivation.bringForward(hasBundleURL: true) {
+        requests.append($0)
+        return $0 == .direct
+    })
+    #expect(requests == [.launchServices, .yielded, .direct])
 }
 
-@Test func reportsFailureWhenMacOSRefusesEveryRequest() {
-    #expect(!SessionHostActivation.bringForward { _ in false })
+@MainActor
+@Test func skipsLaunchServicesWhenTheHostAppHasNoBundle() async {
+    var requests: [SessionHostActivation.Route] = []
+
+    #expect(await SessionHostActivation.bringForward(hasBundleURL: false) { requests.append($0); return true })
+    #expect(requests == [.yielded])
+}
+
+@MainActor
+@Test func reportsFailureWhenEveryRouteFails() async {
+    #expect(!(await SessionHostActivation.bringForward(hasBundleURL: true) { _ in false }))
 }
