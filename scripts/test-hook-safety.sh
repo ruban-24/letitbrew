@@ -145,7 +145,6 @@ python3 - "$TEST_HOME/.claude/settings.json" <<'PY'
 import json, sys
 path = sys.argv[1]
 doc = json.load(open(path))
-# Drop Snoozy's PreToolUse entry, leaving the user's alongside it.
 groups = doc["hooks"].get("PreToolUse", [])
 doc["hooks"]["PreToolUse"] = [
     g for g in groups
