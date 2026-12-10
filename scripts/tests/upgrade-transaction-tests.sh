@@ -280,7 +280,7 @@ setup_transaction() {
     UPGRADE_RELAUNCH=0
     UPGRADE_RELAUNCHED=0
     UPGRADE_PHASE=pre-swap
-    UPGRADE_OLD_PROBE_MODE=legacy
+    UPGRADE_OLD_PROBE_MODE=strict
     UPGRADE_OLD_SERVICE_STATE=registered
     TEST_FAIL_POINT=""
     TEST_EVENTS=""

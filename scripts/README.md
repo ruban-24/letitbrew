@@ -33,11 +33,8 @@ The upgrade and acceptance scripts expect the app to provide:
 The expected identity is obtained from `codesign -dvvv` on the verified embedded
 daemon after signing. It is not a source or Info.plist version string.
 
-An installed pre-identity candidate is supported only as the *old* side of the
-first migration: its exact legacy authenticated
-`Snoozy daemon protocol vN ready.` probe may establish preflight and rollback
-health for that restored old bundle. Legacy output can never validate the new
-candidate.
+The installed old bundle must also answer the strict JSON probe. Every Snoozy
+build does, so there is no protocol-only fallback for the old side.
 
 ## `lib-power-baseline.sh`
 
