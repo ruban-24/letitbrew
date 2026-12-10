@@ -47,6 +47,52 @@ dark one (change the wallpaper or **System Settings → Appearance**):
 7. With VoiceOver on, focus the status item: it reads the app name, then the
    tooltip text.
 
+### Snoozy beside the notch (#100)
+
+`swift test` proves the placement rule for every combination of the setting,
+a notch, the built-in screen being on and main, and a full-screen space, and
+that the setting starts on Menu bar. It cannot see the notch, the panel or
+real displays. With the signed app on a MacBook with a notch, then on a Mac
+without one:
+
+1. On a fresh install, confirm Settings → General → Appearance shows "Show
+   Snoozy in: Menu bar / Notch" with Menu bar selected and Snoozy in the menu
+   bar.
+2. Choose Notch. Snoozy leaves the menu bar at once and appears in a small
+   black extension on the right side of the notch, white on black, joined to
+   the notch with no gap or seam, at menu-bar size. It is never in both places.
+3. Run through the moods there (asleep, awake with an agent Working, needs you
+   with an unanswered approval, paused). Each is legible white on black; the
+   needs-you orange dot shows in its cleared ring; the hover tooltip matches the
+   menu-bar one.
+4. Click Snoozy at the notch. The usual menu opens below the notch, its buttons
+   respond to the first click, Settings… opens Settings, and clicking outside
+   closes the menu.
+5. Switch an app to full screen on the built-in screen. Snoozy is hidden there,
+   and comes back on its own when you leave that space, without switching
+   apps. Repeat with a menu-bar utility running that draws at menu-bar level
+   (such as a notch or menu-bar manager): Snoozy still hides in full screen.
+   Then set the menu bar and Dock to hide automatically and zoom an ordinary
+   window to fill the screen: Snoozy must stay at the notch, since that is
+   not full screen.
+6. Connect an external display and make it the main display (or close the lid
+   with it connected). Snoozy moves to the menu bar; Settings still says Notch.
+   Make the built-in screen main again (or open the lid): Snoozy returns to the
+   notch.
+7. Choose Menu bar again: the notch extension disappears and the status item
+   returns, in the same place among the other menu-bar items (if you had
+   dragged it elsewhere, note whether that position is kept). Quit and
+   relaunch: the choice is kept.
+8. With a crowded menu bar, note whether the extension covers any menu-bar
+   item to the right of the notch.
+9. With VoiceOver on, focus Snoozy at the notch: it reads the app name, then
+   the tooltip text.
+10. On a Mac without a notch (or a Mac mini), confirm the "Show Snoozy in"
+    control is greyed out on Menu bar with the line "Only on a Mac with a
+    notch, while its built-in screen is on." On a notched MacBook launched
+    with the lid closed, the control is also greyed out until the lid opens
+    (the app has not seen the notch yet); confirm it enables once it does.
+
 ### Needs-you desktop alerts (#63)
 
 `AlertPolicy` tests cover the 30-second rule, one alert per Waiting episode,

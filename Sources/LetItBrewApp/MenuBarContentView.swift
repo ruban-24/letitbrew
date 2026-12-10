@@ -7,6 +7,7 @@ struct MenuBarStatusIcon: View {
     let look: SnoozyLook
     let mood: SnoozyMood
     let toolTip: String
+    var onBlack = false
     private static let size: CGFloat = 18
 
     @State private var frame = 0
@@ -22,7 +23,8 @@ struct MenuBarStatusIcon: View {
             look: look,
             mood: mood,
             frame: frameCount > 1 ? frame % frameCount : 0,
-            side: Self.size
+            side: Self.size,
+            onBlack: onBlack
         ))
         .task(id: frameCount) {
             frame = 0
@@ -55,6 +57,7 @@ enum SnoozyImages {
         let frame: Int
         let side: CGFloat
         let colour: Bool
+        let onBlack: Bool
     }
 
     private static var cache: [Key: NSImage] = [:]
@@ -64,12 +67,13 @@ enum SnoozyImages {
         mood: SnoozyMood,
         frame: Int,
         side: CGFloat,
-        colour: Bool = false
+        colour: Bool = false,
+        onBlack: Bool = false
     ) -> NSImage {
-        let key = Key(look: look, mood: mood, frame: frame, side: side, colour: colour)
+        let key = Key(look: look, mood: mood, frame: frame, side: side, colour: colour, onBlack: onBlack)
         if let image = cache[key] { return image }
 
-        let isTemplate = !colour && mood != .needsYou
+        let isTemplate = !colour && !onBlack && mood != .needsYou
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let dot = NSColor.systemOrange.cgColor
@@ -80,7 +84,8 @@ enum SnoozyImages {
                 scale: min(rect.width, rect.height) / SnoozyLook.canvas,
                 style: colour
                     ? .colour(dot: dot)
-                    : .template(ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor, dot: dot)
+                    : .template(ink: onBlack ? NSColor.white.cgColor
+                        : isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor, dot: dot)
             )
             return true
         }
