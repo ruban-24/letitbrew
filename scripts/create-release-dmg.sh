@@ -1,5 +1,4 @@
 #!/bin/bash
-# Create and verify the exact Let It Brew DMG. This does not notarize or publish it.
 set -uo pipefail
 
 RELEASE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"

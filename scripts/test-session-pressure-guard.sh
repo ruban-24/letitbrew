@@ -1,6 +1,4 @@
 #!/bin/bash
-# Verifies that the pressure wrapper rejects an unsafe mktemp result before
-# constructing cache paths or invoking Swift.
 set -euo pipefail
 
 TARGET="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-session-pressure.sh}"

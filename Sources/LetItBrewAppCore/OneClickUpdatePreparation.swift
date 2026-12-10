@@ -111,8 +111,6 @@ public enum OneClickUpdatePreparationStage: String, Equatable, Sendable {
     }
 }
 
-/// Side effects stay behind this boundary so the ordered safety transaction is
-/// exercised by SwiftPM even though the live macOS adapter belongs to the app.
 public protocol OneClickUpdatePreparationOperations: AnyObject, Sendable {
     func createPrivateWorkspace(for release: StableUpdateRelease) throws
         -> OneClickUpdateWorkspace
@@ -217,8 +215,6 @@ public struct OneClickUpdatePreparationWorkflow: Sendable {
                 at: created.diskImage,
                 mountPoint: created.mountPoint
             )
-            // Record the successful attachment before validating its reported
-            // location so even a surprising mount is detached on refusal.
             mountedImage = mounted
             guard mounted.mountPoint.standardizedFileURL == created.mountPoint.standardizedFileURL
             else {

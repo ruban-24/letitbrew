@@ -3,8 +3,6 @@ import Foundation
 import LetItBrewCore
 import Testing
 
-/// `letitbrew status` against the built binary, with Application Support
-/// redirected to a temporary home so the live app never sees the session.
 @Suite(.serialized)
 struct StatusManualSessionTests {
     @Test func jsonReportsATimedSessionWithItsDeadlineAndTimeLeft() throws {
@@ -72,7 +70,6 @@ private struct StatusTestError: Error, CustomStringConvertible {
     let description: String
 }
 
-/// Any symbol in this test image, to find where the image lives.
 private let imageAnchor: @convention(c) () -> Void = {}
 
 private final class TemporaryHome {
@@ -113,7 +110,6 @@ private final class TemporaryHome {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The `letitbrew` executable SwiftPM built beside this test bundle.
     private static func binary() throws -> String {
         var info = Dl_info()
         guard dladdr(unsafeBitCast(imageAnchor, to: UnsafeRawPointer.self), &info) != 0,

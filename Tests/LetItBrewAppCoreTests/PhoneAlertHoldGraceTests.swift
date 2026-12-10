@@ -8,7 +8,6 @@ private let start = Date(timeIntervalSince1970: 1_000_000)
 private let held = Hold(system: true, lidClosed: true)
 private let released = Hold(system: false, lidClosed: false)
 
-/// `#expect` cannot take a mutating call.
 private func poll(
     _ grace: inout PhoneAlertHoldGrace,
     wanted: Hold,

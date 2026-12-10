@@ -12,10 +12,6 @@ public enum SessionStorageMutationError: Error, Equatable, Sendable {
     case posix(operation: String, code: Int32)
 }
 
-/// One crash-consistent value at either the active session path or its hidden
-/// per-ID terminal path. A terminal event first replaces the visible active
-/// record with `.terminal`, then moves that committed entry below `.locks` so
-/// completed sessions never accumulate in the one-second scan namespace.
 private enum SessionStorageEntry: Codable {
     case active(SessionRecord)
     case terminal(id: String, observedAt: TimeInterval)
@@ -104,62 +100,24 @@ public enum WorkingActivity: String, Codable, Equatable, Sendable {
     case silent
 }
 
-/// One agent session, as written by the hook CLI and read by the watcher.
 public struct SessionRecord: Codable, Equatable, Sendable {
     public var id: String
-    /// The agent binary name, "claude" or "codex".
     public var tool: String
     public var state: SessionState
-    /// Semantic activity token, never English prose.
     public var detail: String?
     public var cwd: String
-    /// The agent process, found by walking the hook's parents past shell
-    /// wrappers. Brings the agent's app forward from the menu and names the
-    /// app whose input can answer an approval that sends no hook; it never
-    /// affects eviction. Nil when the walk failed.
     public var pid: Int32?
     public var updatedAt: Date
-    /// Unix seconds captured at the same hook edge as `updatedAt`, retaining
-    /// sub-second ordering that JSONEncoder's ISO-8601 strategy otherwise
-    /// rounds away. Optional for records written before Build 8.
     public var eventObservedAt: TimeInterval?
-    /// Precise Unix seconds at a Claude parent's explicit reopen after an
-    /// observed SessionEnd. Nil for legacy records and an initial session:
-    /// first seeing a parent does not invalidate children already working.
     public var reopenedAt: TimeInterval?
-    /// Precise Unix seconds at this session's latest `UserPromptSubmit`, the
-    /// start of its current turn. `stateChangedAt` cannot mark that boundary:
-    /// it keeps an earlier turn's start when that turn ended without a hook.
-    /// Nil for legacy records and sessions not yet prompted.
     public var promptObservedAt: TimeInterval?
-    /// Precise Unix seconds recorded by a Codex parent's `Stop`: its children
-    /// last heard before this sent nothing for a whole turn and are finished.
-    /// Reads honor it, so an interrupted cleanup cannot leave them Working.
     public var staleChildCutoff: TimeInterval?
-    /// Precise Unix seconds of the latest `SubagentStop` from one of this
-    /// parent's subagents. That child's record is deleted, so the parent keeps
-    /// its edge for the family's `MonitoringLease`. Nil when none was heard.
     public var familyEdgeAt: TimeInterval?
-    /// Copilot's configuration home as seen by the hook process. The GUI may
-    /// not inherit the terminal's COPILOT_HOME environment override.
     public var copilotHome: String?
-    /// When this agent session began. Optional so records written by older
-    /// Let It Brew versions continue to decode. Consumers should use
-    /// `effectiveStartedAt` when presenting elapsed session time.
     public var startedAt: Date?
-    /// Completed working intervals accumulated before `updatedAt`. Optional
-    /// so records written by older Let It Brew versions continue to decode.
-    /// A currently-working interval is added at presentation time.
     public var accumulatedWorkingTime: TimeInterval?
-    /// Exact hook event that produced this snapshot. Optional so records from
-    /// older Let It Brew versions continue to decode safely.
     public var lastEvent: String?
-    /// When the session most recently entered its current state. Optional so
-    /// records written by older Let It Brew versions remain valid.
     public var stateChangedAt: Date?
-    /// Stable identity for the current state edge. Repeated hooks that leave
-    /// the state unchanged retain this value, which lets consumers dedupe
-    /// effects without tying them to the hook polling cadence.
     public var stateTransitionID: String?
     enum CodingKeys: String, CodingKey {
         case id, tool, state, detail, cwd, pid
@@ -260,40 +218,28 @@ public struct SessionRecord: Codable, Equatable, Sendable {
         try container.encodeIfPresent(stateTransitionID, forKey: .stateTransitionID)
     }
 
-    /// The parent's latest proof that older child observations are finished:
-    /// an explicit reopen, or a Codex Stop's stale-child cutoff.
     var childCutoff: TimeInterval? {
         [reopenedAt, staleChildCutoff].compactMap { $0 }.max()
     }
 
-    /// What the board shows: the directory name people actually think in.
     public var repoName: String {
         URL(fileURLWithPath: cwd).lastPathComponent
     }
 
-    /// Stable grouping identity for sessions launched from the same working
-    /// directory. The full path prevents same-named folders from collapsing.
     public var repositoryID: String {
         URL(fileURLWithPath: cwd).standardizedFileURL.path
     }
 
-    /// Best available session-start estimate for backward-compatible records.
-    /// `stateChangedAt` predates `updatedAt` when old data contains both.
     public var effectiveStartedAt: Date {
         startedAt ?? min(stateChangedAt ?? updatedAt, updatedAt)
     }
 
-    /// Accumulated active work through `now`. Completed intervals live in the
-    /// record; the current interval advances locally between hook events.
     public func activeWorkingTime(at now: Date) -> TimeInterval {
         let accumulated = max(0, accumulatedWorkingTime ?? 0)
         guard state == .working else { return accumulated }
         return accumulated + max(0, now.timeIntervalSince(updatedAt))
     }
 
-    /// Evidence-based working presentation. A recent unmatched PreToolUse is
-    /// active; every other working snapshot is silent. This never changes the
-    /// hold decision—long legitimate work remains protected.
     public func workingActivity(
         at now: Date,
         silentAfter: TimeInterval
@@ -307,9 +253,6 @@ public struct SessionRecord: Codable, Equatable, Sendable {
     }
 }
 
-/// Resolves a durable state edge from a previous record and a new snapshot.
-/// The hook CLI uses this before replacing a record so repeated state events
-/// share one identity while a leave-and-re-enter cycle receives a new one.
 public struct SessionStateTransition: Equatable, Sendable {
     public var changedAt: Date
     public var id: String
@@ -336,17 +279,11 @@ public struct SessionStateTransition: Equatable, Sendable {
     }
 }
 
-/// Resolves a session's durable start across hook updates. Keeping this
-/// separate from state transitions prevents a new tool call or input wait
-/// from resetting the elapsed session time shown in the menu.
 public enum SessionTimeline {
     public static func startedAt(previous: SessionRecord?, now: Date) -> Date {
         previous?.effectiveStartedAt ?? now
     }
 
-    /// Carries completed working time into the next hook snapshot. Only the
-    /// interval after a working record's last event is active time; idle
-    /// intervals leave the accumulator unchanged.
     public static func accumulatedWorkingTime(
         previous: SessionRecord?,
         now: Date
@@ -359,24 +296,11 @@ public enum SessionTimeline {
 
 }
 
-/// Reads and writes session records as one file each.
-///
-/// Deliberately files and not a socket: a hook sits in the critical path of
-/// the user's own work, so it must never require another process to be
-/// running. Writes are atomic, and same-session read/modify/write mutations
-/// use a bounded per-ID lock. `loadAll()` and `delete(id:)` swallow their
-/// failures internally; throwing operations must be suppressed deliberately
-/// at the hook boundary so storage can never break an agent session.
 public struct SessionStorage: Sendable {
     private let directory: URL
 
-    /// The longest sanitized filename stem (excluding ".json") this type
-    /// ever produces or accepts.
     private static let maxStemLength = 128
-    /// FNV-1a 64-bit renders as exactly 16 lowercase hex digits.
     private static let digestHexLength = 16
-    /// Constant suffix outside the sanitized stem. The full hidden filename is
-    /// therefore bounded by the 128-character stem, ".json", and this suffix.
     private static let tombstoneSuffix = ".tombstone"
 
     public init(directory: URL = SessionStorage.sessionsDirectory) {
@@ -398,29 +322,12 @@ public struct SessionStorage: Sendable {
         applicationSupportDirectory.appendingPathComponent("sessions", isDirectory: true)
     }
 
-    /// Maps a session id to a filename that cannot escape the directory.
-    /// `session_id` comes from another tool and is untrusted input.
-    ///
-    /// ASCII-only allowlist on purpose: `CharacterSet.alphanumerics` admits
-    /// non-ASCII letters and digits (Cyrillic homoglyphs and the like), and
-    /// APFS normalizes Unicode on write, so a name generated from one of
-    /// those can be *stored* under a different byte sequence than the one
-    /// generated here — silently breaking `delete(id:)` and any later
-    /// lookup by the same id. Any changed, empty, or truncated ID receives a
-    /// digest of the original UTF-8 bytes so distinct untrusted IDs cannot
-    /// collapse onto one record or lock. This intentionally does not guess at
-    /// ambiguous filenames written by the pre-digest format: there were no
-    /// users to migrate, and a collision cannot be attributed safely.
     public static func safeFilename(for id: String) -> String {
         let cleaned = String(id.unicodeScalars.map { isAllowedScalar($0) ? Character($0) : "_" })
         let base = cleaned.isEmpty ? "unnamed" : cleaned
         let needsDigest = id.isEmpty || cleaned != id || cleaned.count > maxStemLength
         let stem: String
         if needsDigest {
-            // Must be deterministic across processes (the hook CLI writes, a
-            // separate watcher process reads), so no seeded Hasher/hashValue.
-            // Hash the original ID, not the lossy cleaned value: `a/b` and
-            // `a?b` must retain distinct identities after sanitization.
             let digest = fnv1a64Hex(id)
             let suffix = "-" + digest
             let keep = maxStemLength - suffix.count
@@ -431,9 +338,6 @@ public struct SessionStorage: Sendable {
         return stem + ".json"
     }
 
-    /// The exact alphabet `safeFilename(for:)` ever emits: ASCII letters,
-    /// digits, `-`, and `_`. Shared with `loadAll()`'s grammar check so both
-    /// sides of the boundary agree on what a legitimate filename looks like.
     private static func isAllowedScalar(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar {
         case "A"..."Z", "a"..."z", "0"..."9", "-", "_":
@@ -443,10 +347,6 @@ public struct SessionStorage: Sendable {
         }
     }
 
-    /// Deterministic 64-bit FNV-1a over the UTF-8 bytes of `string`,
-    /// rendered as 16 lowercase hex digits. Deliberately not `Hasher`: Swift
-    /// seeds its hashing per process, so the hook CLI and the watcher would
-    /// compute different digests for the same id.
     private static func fnv1a64Hex(_ string: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
         for byte in string.utf8 {
@@ -463,9 +363,6 @@ public struct SessionStorage: Sendable {
         return String(chars)
     }
 
-    /// True for exactly the filenames `safeFilename(for:)` can produce:
-    /// a non-empty, bounded, allowlisted stem plus ".json". `loadAll()`
-    /// checks this before ever opening a directory entry.
     private static func isValidFilename(_ name: String) -> Bool {
         guard name.hasSuffix(".json") else { return false }
         let stem = name.dropLast(5)
@@ -495,9 +392,6 @@ public struct SessionStorage: Sendable {
         try? FileManager.default.removeItem(at: url(for: id))
     }
 
-    /// Serialize a Claude parent's lifecycle with all of its child hooks.
-    /// Always acquire this before per-record locks; different families remain
-    /// independent. The prefix cannot collide with a canonical hook record ID.
     func withHookFamilyLock<Result>(
         parentID: String,
         _ body: () throws -> Result
@@ -507,8 +401,6 @@ public struct SessionStorage: Sendable {
         }
     }
 
-    /// Called while holding the family lock. Keep tombstone decoding strict so
-    /// a corrupt terminal marker cannot be mistaken for a new active session.
     func terminalObservation(id: String) throws -> TimeInterval? {
         try withSessionLock(id: id, timeout: 0.25) { _ in
             guard case .terminal(_, let observedAt) = try loadOrderedEntry(id: id) else {
@@ -528,11 +420,6 @@ public struct SessionStorage: Sendable {
         }
     }
 
-    /// Hook-only ordered mutation. A crash-intermediate terminal may remain at
-    /// the active path; normal completion moves it below `.locks`. Both paths
-    /// are read strictly under the same per-ID lock. On equal timestamps the
-    /// active path wins, preserving the existing equal-arrival replacement
-    /// rule after a crash during hidden-tombstone cleanup.
     func mutate(
         id: String,
         observedAt: TimeInterval,
@@ -845,19 +732,10 @@ public struct SessionStorage: Sendable {
         return descriptor
     }
 
-    /// Loads one record without following symlinks or trusting the decoded id.
-    /// The same filename and record checks as `loadAll()` apply.
     public func load(id: String) -> SessionRecord? {
         try? loadEntry(id: id)?.activeRecord
     }
 
-    /// Every eligible readable record. A corrupt or half-written file is skipped, never
-    /// fatal: one bad file must not blind the watcher to every other session.
-    ///
-    /// Three checks guard against a hostile or tampered directory entry:
-    /// the filename must match the exact grammar this type generates, the
-    /// entry must not be a symlink (never followed), and the decoded
-    /// record's id must sanitize back to the filename it was read from.
     public func loadAll() -> [SessionRecord] {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: directory.path)
         else { return [] }
@@ -865,9 +743,6 @@ public struct SessionStorage: Sendable {
             guard Self.isValidFilename(name) else { return nil }
             return load(filename: name)
         }
-        // A parent terminal is authoritative even if its process stopped midway
-        // through sweeping children. Read each parent only once. Missing or
-        // unreadable parent state is not evidence that a child finished.
         let parentIDs = Set(records.compactMap { record -> String? in
             guard let child = HookRecordID(encoded: record.id),
                   child.agent.tracksSubagentFamilies, child.childID != nil else { return nil }
@@ -960,9 +835,6 @@ public struct SessionStorage: Sendable {
 
         let entry: SessionStorageEntry
         do {
-            // A present `kind` commits the file to strict tagged decoding;
-            // malformed tombstones must never fall back to looking active.
-            // Only untagged direct SessionRecord JSON uses legacy decoding.
             entry = try SessionStorageEntry.decodeCompatible(from: data, using: decoder)
         } catch {
             throw SessionStorageMutationError.posix(

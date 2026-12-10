@@ -1,19 +1,8 @@
 import CoreGraphics
 import Foundation
 
-/// The beer mug, coffee cup, kettle and cauldron, ported from the approved
-/// mockup's drawing onto the same 24×24 y-down canvas as `FlaskGeometry`, with
-/// its round 1.8-unit stroke. Everything is drawn in `ink` except the
-/// needs-you dot.
-///
-/// Each vessel draws one state from two facts: whether it is `filled` (awake
-/// or needs-you) and, only while awake, the animation `step`. Needs-you is
-/// filled and still, without the steam, puffs or bubbles that awake adds.
 enum VesselIcons {
-    /// Steps in one rise of steam, fizz or bubbles.
     static let awakeFrameCount = 8
-    /// The kettle's two puffs are half a rise apart, so its loop repeats after
-    /// half the steps.
     static let kettleAwakeFrameCount = awakeFrameCount / 2
 
     typealias Vessel = (_ context: CGContext, _ filled: Bool, _ step: Int?) -> Void
@@ -49,11 +38,6 @@ enum VesselIcons {
         }
     }
 
-    // MARK: Vessels
-
-    /// A straight mug with a rounded base and a handle on the right. Filled,
-    /// it carries a half-tone head of foam; awake, fizz rises through the beer
-    /// and the foam bobs.
     static func beerMug(_ context: CGContext, filled: Bool, step: Int?) {
         let side = CGMutablePath()
         side.move(to: CGPoint(x: 4, y: 7.5))
@@ -74,7 +58,6 @@ enum VesselIcons {
                 }
             }
 
-            // One layer, so overlapping foam stays an even half tone.
             context.saveGState()
             context.setAlpha(0.5)
             context.beginTransparencyLayer(auxiliaryInfo: nil)
@@ -101,7 +84,6 @@ enum VesselIcons {
         context.strokePath()
     }
 
-    /// A cup on a saucer. Awake, three wisps of steam rise and fade above it.
     static func coffee(_ context: CGContext, filled: Bool, step: Int?) {
         let cup = CGMutablePath()
         cup.move(to: CGPoint(x: 4, y: 10))
@@ -146,8 +128,6 @@ enum VesselIcons {
         strokeLine(in: context, from: CGPoint(x: 2.5, y: 22.2), to: CGPoint(x: 19.5, y: 22.2))
     }
 
-    /// A tall oval kettle with a lid knob, a high arched handle and a spout on
-    /// the left. Awake, two puffs drift up from the spout.
     static func kettle(_ context: CGContext, filled: Bool, step: Int?) {
         let body = CGMutablePath()
         body.move(to: CGPoint(x: 5, y: 20.6))
@@ -186,8 +166,6 @@ enum VesselIcons {
         strokeLine(in: context, from: CGPoint(x: 4.5, y: 15.4), to: CGPoint(x: 1.8, y: 11.6))
     }
 
-    /// A pot-bellied cauldron with a rim and three legs. Awake, bubbles rise
-    /// through the brew and pop above it.
     static func cauldron(_ context: CGContext, filled: Bool, step: Int?) {
         let body = CGMutablePath()
         body.move(to: CGPoint(x: 6.4, y: 9))
@@ -229,14 +207,10 @@ enum VesselIcons {
         strokeLine(in: context, from: CGPoint(x: 16.6, y: 20.2), to: CGPoint(x: 17.4, y: 22.4))
     }
 
-    // MARK: Shared marks
-
     private static let slashStart = CGPoint(x: 3.2, y: 2.6)
     private static let slashEnd = CGPoint(x: 20.8, y: 21.4)
     private static let dotCenter = CGPoint(x: 19.6, y: 4.6)
 
-    /// Paused: a slash with a clear channel either side so it reads against
-    /// the outline.
     private static func drawSlash(in context: CGContext) {
         context.saveGState()
         context.setBlendMode(.clear)
@@ -246,23 +220,16 @@ enum VesselIcons {
         strokeLine(in: context, from: slashStart, to: slashEnd)
     }
 
-    /// Needs-you: the orange dot in a cleared ring at the top right.
     private static func drawDot(in context: CGContext, color: CGColor) {
         clearCircle(in: context, x: dotCenter.x, y: dotCenter.y, radius: 4.8)
         context.setFillColor(color)
         context.fillEllipse(in: circle(x: dotCenter.x, y: dotCenter.y, radius: 3.3))
     }
 
-    // MARK: Helpers
-
-    /// Where a looping element is in its rise, 0 up to (not including) 1, for
-    /// an element `offset` steps ahead of the first.
     private static func phase(_ step: Int, _ offset: Int) -> CGFloat {
         CGFloat((step + offset) % awakeFrameCount) / CGFloat(awakeFrameCount)
     }
 
-    /// Fill `vessel` with liquid from `surface` down, then run `inside` while
-    /// still clipped to the vessel, so fizz cut from the liquid stays in it.
     private static func fill(
         _ vessel: CGPath,
         from surface: CGFloat,

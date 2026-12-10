@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import LetItBrewAppCore
 
-/// A disposable stand-in for `/`: `usr/local/bin`, `opt/homebrew` and an app
-/// bundle whose path contains spaces, like `/Applications/Let It Brew.app`.
 private struct FakeMac {
     let root: URL
     let locations: CommandLineToolLocations
@@ -60,7 +58,6 @@ private struct FakeMac {
         (try? FileManager.default.attributesOfItem(atPath: path(relative))) != nil
     }
 
-    /// Runs a generated privileged command as this user, against the fake root.
     @discardableResult
     func run(_ command: String?) throws -> Int32 {
         let command = try #require(command)
@@ -74,8 +71,6 @@ private struct FakeMac {
 
     func remove() { try? FileManager.default.removeItem(at: root) }
 }
-
-// MARK: State
 
 @Test func nothingAtEitherLinkIsNotInstalled() throws {
     let mac = try FakeMac()
@@ -114,7 +109,6 @@ private struct FakeMac {
 @Test func appleSiliconHomebrewLinkIsInstalledByHomebrew() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    // The cask's `binary` links straight at the app bundle.
     try mac.link(
         "opt/homebrew/bin/letitbrew",
         to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
@@ -196,8 +190,6 @@ private struct FakeMac {
 
     #expect(mac.state == .notInstalled)
 }
-
-// MARK: Install and remove
 
 @Test func installLinksUsrLocalBinToTheBundledCLI() throws {
     let mac = try FakeMac()
@@ -286,8 +278,6 @@ private struct FakeMac {
     #expect(mac.destination("usr/local/bin/letitbrew") == "/opt/other/bin/letitbrew")
 }
 
-// MARK: Administrator prompt
-
 @Test func privilegedCommandRunsThroughAnAdministratorAppleScript() {
     #expect(
         CommandLineTool.administratorAppleScript(running: #"/bin/rm '/a "b"\c'"#)
@@ -308,8 +298,6 @@ private struct FakeMac {
         ) == .failed("ln: /usr/local/bin/letitbrew: File exists (1)")
     )
 }
-
-// MARK: Settings wording
 
 @Test func settingsWordingForEachState() {
     let notInstalled = CommandLineToolPresentation(state: .notInstalled)

@@ -1,9 +1,5 @@
 import Foundation
 
-/// Collision-safe identity for one hook-backed parent or child session.
-///
-/// The wire format is versioned and length-prefixed in UTF-8 bytes so vendor
-/// identifiers may contain the same separators used by the envelope.
 public struct HookRecordID: Equatable, Sendable {
     public let agent: AgentID
     public let parentID: String

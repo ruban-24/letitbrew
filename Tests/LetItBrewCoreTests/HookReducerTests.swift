@@ -30,8 +30,6 @@ private func reduce(
 }
 
 @Test func sessionStartIsIdleNotWorking() {
-    // A REPL opened and never prompted emits no further events. Marking it
-    // working would hold the Mac awake for the life of the process.
     for source in ["startup", "resume", "clear"] {
         #expect(reduce("SessionStart", source: source) == .set(.idle, detail: nil))
     }
@@ -39,8 +37,6 @@ private func reduce(
 }
 
 @Test func claudeSessionStartFromAnUnknownSourceChangesNothing() {
-    // A compaction restart, or a source Claude adds later, may fire inside a
-    // running turn; releasing the hold there would let the Mac sleep mid-work.
     #expect(reduce("SessionStart") == nil)
     #expect(reduce("SessionStart", source: "some-future-source") == nil)
 }
@@ -62,9 +58,6 @@ private func reduce(
 
 @Test func permissionWaitEventsAreScopedToProvenPrompts() {
     let approval = HookEffect.set(.waiting, detail: SessionWaitDetail.approval)
-    // Claude, Codex, and Copilot run PermissionRequest before another hook,
-    // auto mode, an allow rule, or Codex's auto-reviewer decides, so it keeps
-    // the prior state. Copilot's question tool still blocks on the person.
     #expect(reduce("PermissionRequest", agent: .claude) == nil)
     #expect(reduce("PermissionRequest", agent: .codex) == nil)
     #expect(reduce("PermissionRequest", agent: .copilot) == nil)
@@ -74,7 +67,6 @@ private func reduce(
     #expect(reduce("PermissionRequest", agent: .opencode) == approval)
     #expect(reduce("PermissionRequest", agent: .pi) == nil)
 
-    // Claude sends permission_prompt only for a prompt left on screen.
     #expect(reduce(
         "Notification", agent: .claude, notificationType: "permission_prompt"
     ) == approval)
@@ -110,7 +102,6 @@ private func reduce(
         == .set(.working, detail: "tool:request_user_input"))
     #expect(reduce("PreToolUse", agent: .copilot, toolName: "bash")
         == .set(.working, detail: "tool:bash"))
-    // The answer's PostToolUse resumes the turn.
     #expect(reduce("PostToolUse", agent: .claude, toolName: "AskUserQuestion")
         == .set(.working, detail: nil))
 }
@@ -137,14 +128,11 @@ private func reduce(
 }
 
 @Test func unknownEventIsANoOp() {
-    // Both tools add event names over time. A new one must change nothing.
     #expect(reduce("SomeFutureEvent") == nil)
     #expect(reduce("") == nil)
 }
 
 @Test func claudeCompactionKeepsTheExistingState() {
-    // Claude also compacts at an idle prompt, and an aborted compact emits
-    // PreCompact alone. Neither is followed by Stop.
     #expect(reduce("SessionStart", source: "compact") == nil)
     for trigger in [nil, "manual", "auto"] {
         #expect(reduce("PreCompact", trigger: trigger) == nil)
@@ -154,7 +142,6 @@ private func reduce(
 }
 
 @Test func claudeManualCompactCompletionIsIdle() {
-    // A manual compact runs only at the idle prompt, so no turn is running.
     #expect(reduce("PostCompact", trigger: "manual") == .set(.idle, detail: nil))
 }
 
@@ -183,7 +170,6 @@ private func reduce(
 }
 
 @Test func copilotToolFailureReturnsToWork() {
-    // A failed or cancelled tool, including the question tool, resumes the turn.
     #expect(reduce("PostToolUseFailure", agent: .copilot) == .set(.working, detail: nil))
     #expect(reduce("PostToolUseFailure", agent: .claude) == nil)
     #expect(reduce("PostToolUseFailure", agent: .codex) == nil)

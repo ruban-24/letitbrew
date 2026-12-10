@@ -1,7 +1,4 @@
 #!/bin/bash
-# Isolated tests for update-homebrew-tap.sh. A local bare repository seeded with
-# a copy of the real cask stands in for ruban-24/homebrew-tap, and a stand-in
-# for gh serves a fake release. Nothing here contacts GitHub.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && /bin/pwd -P)"
@@ -14,7 +11,6 @@ trap '/bin/rm -rf "$TEST_ROOT"' EXIT
 TESTS=0
 FAILURES=0
 
-# Keep the developer's git config (signing, hooks) out of the fixture commits.
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export GIT_AUTHOR_NAME="Tap Test" GIT_AUTHOR_EMAIL="tap-test@example.invalid"
 export GIT_COMMITTER_NAME="Tap Test" GIT_COMMITTER_EMAIL="tap-test@example.invalid"
@@ -31,7 +27,6 @@ expect_contains() {
     if /usr/bin/grep -Fq -- "$text" "$file"; then printf 'ok: %s\n' "$label"; else record_failure "$label (missing '$text')"; /bin/cat "$file" >&2; fi
 }
 
-# Stand-in release served by homebrew_tap_gh.
 FAKE_DRAFT=false
 FAKE_PRERELEASE=false
 FAKE_ASSETS=""
@@ -56,7 +51,6 @@ homebrew_tap_gh() {
     esac
 }
 
-# Fresh bare tap seeded with the real cask, and a fresh published release.
 setup() {
     local name="$1" seed="$TEST_ROOT/$1/seed"
     TAP_REMOTE="$TEST_ROOT/$name/homebrew-tap.git"
@@ -87,8 +81,6 @@ run_update() {
 
 remote_cask() { git -C "$TAP_REMOTE" show main:Casks/letitbrew.rb; }
 remote_head() { git -C "$TAP_REMOTE" rev-parse main; }
-
-# --- tests ---
 
 setup push
 expect_equal "$(run_update 2.0.0)" 0 "update succeeds against a published release"

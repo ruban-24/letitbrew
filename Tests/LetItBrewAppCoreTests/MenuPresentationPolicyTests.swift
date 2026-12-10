@@ -277,7 +277,6 @@ import LetItBrewCore
 
     record.detail = SessionWaitDetail.question
     #expect(resolve([]) == .waitingForAnswer)
-    // A question's answer sends a hook, so a running command never answers it.
     #expect(resolve([command]) == .waitingForAnswer)
     record.detail = nil
     #expect(resolve([]) == .waitingForAnswer)
@@ -339,8 +338,6 @@ import LetItBrewCore
     let start = Date(timeIntervalSince1970: 1_000.999)
     var clock = start
     let snapshot = MenuSessionSnapshot.read(loadRecords: {
-        // Deterministically model a hook crossing the second boundary while
-        // the directory is being read. No wall-clock sleep or timing lottery.
         clock = Date(timeIntervalSince1970: 1_001.001)
         return [
             SessionRecord(id: "v1|6:claude|4:live|0:", tool: "claude", state: .working,
@@ -355,7 +352,6 @@ import LetItBrewCore
     #expect(snapshot.sessions.map(\.id) == ["v1|6:claude|4:live|0:"])
     #expect(snapshot.readStartedAt == start)
     #expect(snapshot.now == Date(timeIntervalSince1970: 1_001.001))
-    // Completion time must not become the stale-result ordering key.
     #expect(!MenuSnapshotOrderPolicy.shouldApply(
         candidateObservedAt: snapshot.readStartedAt,
         latestAppliedAt: Date(timeIntervalSince1970: 1_001)
@@ -714,12 +710,9 @@ import LetItBrewCore
     ])
     #expect(items[1].isGroupedSession == false)
     #expect(items[4].isGroupedSession)
-    // The lifted wait still shares its folder with a and b, so VoiceOver
-    // keeps its short ID; d is alone in its folder.
     #expect(items[1].shortSessionID == "c")
     #expect(items[6].shortSessionID == nil)
     #expect(groups.first?.sessionCountText == "2 working")
-    // Two section headers, a folder header with two rows, and two sessions on their own.
     #expect(MenuActivityViewportMetrics.height(for: items) == 250)
 }
 
@@ -797,12 +790,10 @@ import LetItBrewCore
         == .leaseEnded)
     #expect(MenuSessionState.resolve(plain, runningApprovals: approvals, now: now, monitoringHoldLimit: limit)
         == .working)
-    // A newer edge in the same family renews the lease, as in decide().
     let edges = MonitoringLease.latestEdges([ended]).mapValues { _ in now }
     #expect(MenuSessionState.resolve(
         ended, runningApprovals: approvals, now: now, familyEdges: edges, monitoringHoldLimit: limit
     ) == .monitoring)
-    // Without a clock the lease is never treated as ended.
     #expect(MenuSessionState.resolve(ended, runningApprovals: approvals) == .monitoring)
 
     let rows = MenuSessionPresentationPolicy.rows(from: [

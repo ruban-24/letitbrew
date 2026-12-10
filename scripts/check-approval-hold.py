@@ -26,7 +26,6 @@ import tempfile
 import time
 
 AGENTS = {
-    # launch command, folder-trust prompt and its keys, ready, approval prompt, approve keys
     "claude": ("claude --permission-mode default", r"trust this folder", ["Down", "Enter"],
                r"manual mode|for shortcuts", r"Do you want to proceed", ["1"]),
     "copilot": ("copilot", r"Do you trust the files", ["1"],
@@ -36,7 +35,6 @@ AGENTS = {
     "qwen": ("qwen --approval-mode default", r"Do you trust the files", ["Enter"],
              r"Type your message", r"Allow execution", ["Enter"]),
 }
-# API keys an agent may show while signing in never reach the output.
 SECRET = re.compile(r"AQ\.[A-Za-z0-9_\-]{12,}|AIza[0-9A-Za-z_\-]{20,}|sk-[A-Za-z0-9_\-]{16,}")
 
 
@@ -93,13 +91,13 @@ def main():
                f"ping -c {count} 127.0.0.1")
         if not wait_for(rf"ping -c {count}(.|\n)*({approval})", 120):
             raise RuntimeError("no approval prompt appeared:\n" + screen())
-        time.sleep(8)  # past Claude's six-second permission notification
+        time.sleep(8)
 
     try:
         tmux("new-session", "-d", "-s", window, "-x", "200", "-y", "50", "-c", folder)
         keys(launch, "Enter")
         if wait_for(trust, 30):
-            time.sleep(1.5)  # the dialog ignores keys until it has drawn
+            time.sleep(1.5)
             keys(*trust_keys)
         if not wait_for(ready, 60):
             raise RuntimeError("the agent never became ready:\n" + screen())
@@ -119,7 +117,7 @@ def main():
               json.dumps(running))
         if running and running["state"] == "working":
             print("      note: the agent's own hook already reported Working")
-        time.sleep(16)  # let ping finish
+        time.sleep(16)
 
         ask(16)
         keys("Escape")

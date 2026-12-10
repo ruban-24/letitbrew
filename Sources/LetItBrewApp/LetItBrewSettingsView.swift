@@ -7,7 +7,6 @@ struct LetItBrewSettingsView: View {
     @State private var selectedPane: SettingsPane
     @State private var presentedRecovery: RecoveryGuidance?
     @State private var uninstallHovered = false
-    /// The footer's text as of the last finished connection change.
     @State private var settledHookMessage: String?
     @State private var connectionCheckIsSlow = false
 
@@ -16,8 +15,6 @@ struct LetItBrewSettingsView: View {
     }
 
     var body: some View {
-        // A TabView at the root of the Settings scene gives the standard
-        // toolbar tabs; the window resizes to each pane and takes its title.
         TabView(selection: $selectedPane) {
             general
                 .settingsPane(.general)
@@ -58,8 +55,6 @@ struct LetItBrewSettingsView: View {
             Text("This disconnects all connected agent integrations, stops Let It Brew's background service, removes its settings and session records, and moves Let It Brew to the Trash.")
         }
     }
-
-    // MARK: General
 
     private var general: some View {
         Form {
@@ -145,8 +140,6 @@ struct LetItBrewSettingsView: View {
         }
     }
 
-    // MARK: Agents
-
     private var agents: some View {
         Form {
             Section {
@@ -199,8 +192,6 @@ struct LetItBrewSettingsView: View {
             settledHookMessage = displayedHookMessage
             model.refreshCodexTrustIfNeeded()
         }
-        // The footer changes only between finished operations, so a change in
-        // progress never shows its interim text.
         .onChange(of: displayedHookMessage) { _, message in
             if !model.hookActionInProgress { settledHookMessage = message }
         }
@@ -214,8 +205,6 @@ struct LetItBrewSettingsView: View {
             if !Task.isCancelled { connectionCheckIsSlow = true }
         }
     }
-
-    // MARK: Power
 
     private var power: some View {
         Form {
@@ -255,7 +244,6 @@ struct LetItBrewSettingsView: View {
         .formStyle(.grouped)
     }
 
-    /// The battery floor in the five-point steps it is stored in.
     private static let batteryFloorChoices = Array(stride(from: 5, through: 50, by: 5))
 
     private var batteryFloorPercent: Binding<Int> {
@@ -264,8 +252,6 @@ struct LetItBrewSettingsView: View {
             set: { model.batteryFloor = Double($0) }
         )
     }
-
-    // MARK: Alerts
 
     private var alerts: some View {
         Form {
@@ -336,8 +322,6 @@ struct LetItBrewSettingsView: View {
         .formStyle(.grouped)
         .onAppear { model.refreshDesktopAlertAuthorization() }
     }
-
-    // MARK: Closed Lid
 
     private var closedLid: some View {
         let helper = BackgroundHelperPresentationPolicy.resolve(
@@ -448,8 +432,6 @@ struct LetItBrewSettingsView: View {
         }
     }
 
-    // MARK: About
-
     private var about: some View {
         ScrollView {
             VStack(spacing: 0) {
@@ -484,8 +466,6 @@ struct LetItBrewSettingsView: View {
                     Link("Privacy", destination: ProductLinks.privacy)
                         .accessibilityHint("Open the Let It Brew privacy notice")
                 }
-                // Link paints itself with NSColor.linkColor, so the app
-                // accent has to be applied explicitly here.
                 .foregroundStyle(Color.accentColor)
                 .padding(.top, 20)
 
@@ -656,9 +636,6 @@ struct LetItBrewSettingsView: View {
                 else { return false }
                 return true
             },
-            // SwiftUI also writes false after the Install button. The model
-            // marks that operation in progress synchronously, so only a real
-            // dismissal reaches cancelUpdate().
             set: { presented in
                 if !presented && !model.updateInProgress {
                     model.cancelUpdate(from: .settings)
@@ -686,11 +663,6 @@ struct LetItBrewSettingsView: View {
                     inProgress: model.uninstallInProgress
                 )
             },
-            // SwiftUI writes `false` here for EVERY button in the dialog,
-            // including the destructive one, so a bare `!presented` check
-            // would cancel the very run the user just confirmed. The
-            // in-progress flag is set synchronously by confirmUninstall()
-            // before this write lands, which is what tells the two apart.
             set: { presented in
                 if UninstallConfirmationPresentationPolicy.shouldCancel(
                     presented: presented,
@@ -839,8 +811,6 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Fixed per pane: the Settings window animates between them. Tall
-    /// failure text scrolls inside the pane instead of growing the window.
     var height: CGFloat {
         switch self {
         case .general: 576
@@ -862,8 +832,6 @@ private extension View {
     }
 }
 
-/// Connection changes usually finish in a moment. Progress appears only for one
-/// slow enough to notice, so a quick change never flashes interim state.
 private let slowConnectionCheckDelay: Duration = .milliseconds(500)
 
 private struct WatchedAgentRow: View {
@@ -872,7 +840,6 @@ private struct WatchedAgentRow: View {
     let isWorking: Bool
     let setWatched: (Bool) -> Void
 
-    /// What the row showed before the current check began.
     @State private var settledStatus: Status?
     @State private var checkIsSlow = false
 
@@ -955,7 +922,6 @@ private struct WatchedAgentRow: View {
         liveStatus.tone == .progress
     }
 
-    /// A quick check keeps the row's previous status until its result arrives.
     private var displayedStatus: Status {
         guard isChecking, !checkIsSlow, let settledStatus else { return liveStatus }
         return settledStatus

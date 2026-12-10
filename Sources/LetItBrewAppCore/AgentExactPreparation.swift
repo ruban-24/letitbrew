@@ -1,9 +1,6 @@
 import Foundation
 import LetItBrewCore
 
-/// Pure app-side selection and handoff policy.  The app supplies its
-/// read-only descriptor snapshot and executes the returned request; this type
-/// never opens vendor configuration or launches a process.
 public enum AgentExactPreparation {
     public enum Inspection: Sendable, Equatable { case absent, healthyOwned, repairableOwned, invalid }
     public struct Decision: Sendable {
@@ -12,8 +9,6 @@ public enum AgentExactPreparation {
         public init(input: Data?, changesVendorBytes: Bool) { self.input = input; self.changesVendorBytes = changesVendorBytes }
     }
 
-    /// Presentation is derived from both the request's pure state and the
-    /// helper result.  A failed helper must never cause a restart prompt.
     public struct Completion: Sendable, Equatable {
         public let changedVendorBytes: Bool
         public var shouldRestartSessions: Bool { changedVendorBytes }

@@ -18,7 +18,6 @@ private func compactDuration(_ seconds: Int) -> String {
     return "\(seconds)s"
 }
 
-/// `letitbrew status`: one-shot board.
 func runStatus(json: Bool) -> Int32 {
     let settings = Settings()
     let now = Date()
@@ -106,11 +105,6 @@ func runStatus(json: Bool) -> Int32 {
     return decision.holdSystem ? 0 : 1
 }
 
-/// Message for `watch --lid-closed` refusing to start over a lease left by a
-/// provably dead watchdog loop (the fail-closed lease repair path: see
-/// `SleepWatchdogDebtCheck` — an owner that dies right after acquiring the
-/// lease must never silently block every future engagement, but it must also
-/// never be treated as clean without a human running `letitbrew repair`).
 private func leaseRefusalMessage(for status: SleepWatchdogDebtStatus) -> String? {
     switch status {
     case .orphaned(let debt):
@@ -120,9 +114,6 @@ private func leaseRefusalMessage(for status: SleepWatchdogDebtStatus) -> String?
         Run `letitbrew repair` to restore it and clear the lease, then try again.
         """
     case .unreadable:
-        // Surfaced, never treated as clean: the debt record could not be
-        // read, so the prior value it owes a restore to is unknown. Refuse
-        // rather than guess.
         return """
         Refusing to start lid-closed mode: a sleep-watchdog lease exists but its record could \
         not be read, so it's unknown whether disablesleep still needs restoring. \
@@ -133,7 +124,6 @@ private func leaseRefusalMessage(for status: SleepWatchdogDebtStatus) -> String?
     }
 }
 
-/// `letitbrew watch`: tick once a second, applying the decision.
 func runWatch(lidClosed: Bool) -> Int32 {
     let settings = Settings()
     let storage = SessionStorage()
@@ -142,9 +132,6 @@ func runWatch(lidClosed: Bool) -> Int32 {
     let watchdog = OsascriptSleepWatchdog()
     let sleepSetting = PMSetSleepControl()
 
-    // Prompt eagerly, at startup, rather than the first time agents get busy:
-    // a lazy prompt would fire unattended in the middle of an overnight run
-    // and block the very work it exists to protect.
     if lidClosed {
         let leaseStatus = SleepWatchdogDebtCheck.status(at: OsascriptSleepWatchdog.defaultLeaseURL)
         if let refusal = leaseRefusalMessage(for: leaseStatus) {
@@ -168,11 +155,6 @@ func runWatch(lidClosed: Bool) -> Int32 {
     var lastLoggedReason: String?
     var lastLoggedAt = Date.distantPast
 
-    // No exit handler on purpose. Power assertions are owned by the kernel and
-    // released when the process dies by any route, and the watchdog clears its
-    // own flag when it sees this pid disappear. An atexit or signal handler
-    // would add a path that cannot run on SIGKILL anyway, so the two mechanisms
-    // that do survive a kill are the only ones worth relying on.
     print("Watching for agent sessions. Ctrl-C to stop.")
     let agentChildren = AgentChildProcesses()
 
@@ -192,22 +174,11 @@ func runWatch(lidClosed: Bool) -> Int32 {
 
         if lidClosed {
             let wanted = decision.holdSystem && decision.holdLidClosed
-            // Never coerce nil: `isSleepDisabled()` returning nil means the
-            // flag was UNREADABLE this tick, not "enabled" or "disabled".
-            // Guessing a boolean here could take or release a hold on false
-            // information, so this tick's lid decision is skipped entirely
-            // and retried on the next one.
             if let systemDisabled = sleepSetting.isSleepDisabled() {
                 switch LidHold.next(desired: wanted, systemDisabled: systemDisabled, weOwn: weOwnLidHold) {
                 case .take:
                     if watchdog.createFlag() { weOwnLidHold = true }
                 case .release:
-                    // Only forget ownership once the flag is CONFIRMED gone.
-                    // If removal failed and the file is still on disk, the
-                    // root loop stays engaged, but a `weOwn = false` here
-                    // would make `LidHold.next` return `.none` forever —
-                    // nothing would ever retry the removal. Leaving
-                    // `weOwnLidHold` true lets the very next tick try again.
                     if watchdog.removeFlag() {
                         weOwnLidHold = false
                     }
@@ -229,21 +200,6 @@ func runWatch(lidClosed: Bool) -> Int32 {
     }
 }
 
-/// `letitbrew repair`: clears a lease whose owning watchdog loop is provably
-/// dead, so `watch --lid-closed` can engage again. Never touches a `.held`
-/// lease — that one has a live owner. See the fail-closed lease design on
-/// `SleepWatchdogDebtCheck`.
-///
-/// `status` and `live` are both read UNPRIVILEGED before `SleepWatchdogRepair
-/// .run` ever decides anything — that decision, and the wiring around it
-/// (never prompt on a refusal; try the free unprivileged delete before ever
-/// escalating; escalate whenever a write is owed or that free delete
-/// fails), is `SleepWatchdogRepair`'s job precisely so it's testable
-/// without a real lease, `pmset`, or administrator prompt. The privileged
-/// escalation itself, when it happens, re-derives everything again from
-/// scratch — see `OsascriptSleepWatchdog.repairCommand`'s doc comment for
-/// why that re-derivation, not this unprivileged read, is the actual
-/// authority.
 func runRepair() -> Int32 {
     let watchdog = OsascriptSleepWatchdog()
     let status = SleepWatchdogDebtCheck.status(at: OsascriptSleepWatchdog.defaultLeaseURL)
@@ -269,14 +225,6 @@ func runRepair() -> Int32 {
     }
 }
 
-/// Removes the lease WITHOUT privilege, if that's even possible. This is an
-/// ACTION, never a decision: a plain `rm -rf` can in fact remove even a
-/// root-owned lease directory, because deleting a directory entry needs
-/// write permission on its PARENT (`Let It Brew/`, created and owned by this
-/// user), not ownership of the entry itself — so this must only ever run
-/// once `SleepWatchdogRepair.run` has already decided nothing is owed.
-/// Running it unconditionally, before that decision, is exactly what used
-/// to strand `disablesleep=1` with no debt record.
 private func clearLeaseUnprivileged() -> Bool {
     let lease = OsascriptSleepWatchdog.defaultLeaseURL
     try? FileManager.default.removeItem(at: lease)

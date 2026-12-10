@@ -1,7 +1,5 @@
 import Foundation
 
-/// Owns one global Pi extension. Requires Pi 0.87.1 or later for final
-/// settlement and blocking UI prompt events. No Pi settings are rewritten.
 public enum PiExtension {
     public static let marker = "__letitbrew_pi_extension"
     private static let reportKey = "extension"
@@ -125,8 +123,6 @@ public enum PiExtension {
         return Data(source.utf8)
     }
 
-    /// An owned file starts with exactly the marker line, rather than merely
-    /// mentioning the marker somewhere in its contents.
     private static func isOwned(_ data: Data) -> Bool {
         guard let source = String(data: data, encoding: .utf8) else { return false }
         let firstLine: Substring
@@ -138,25 +134,16 @@ public enum PiExtension {
         return firstLine == "// \(marker)"
     }
 
-    /// `nil` means the target does not yet exist. A present file must carry
-    /// the exact first-line marker before it can be replaced.
     public static func install(into data: Data?, cliPath: String) throws -> Data {
         if let data, !isOwned(data) { throw UnownedExistingFile() }
         return try generatedExtension(cliPath: cliPath)
     }
 
-    /// A extension target is a whole file rather than a mergeable config tree.
-    /// Returning `nil` authorizes the caller to remove it, but only after its
-    /// ownership has been established.
     public static func remove(from data: Data?) throws -> Data? {
         guard let data, isOwned(data) else { throw UnownedExistingFile() }
         return nil
     }
 
-    /// A missing or foreign file is absent from Let It Brew's perspective. An
-    /// owned file is healthy only when its bytes exactly match this build's
-    /// generated source; all other owned content is stale. One file cannot
-    /// contain duplicate or orphaned extensions, so those fields stay empty.
     public static func report(for data: Data?, cliPath: String) -> HookInstallReport {
         guard let data, isOwned(data) else { return HookInstallReport() }
         guard let expected = try? generatedExtension(cliPath: cliPath), data == expected else {

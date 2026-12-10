@@ -5,7 +5,6 @@ import LetItBrewCore
 
 private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-/// Stands in for the locale's short time, so the copy is deterministic.
 private func clock(_ date: Date) -> String {
     date == now.addingTimeInterval(6_120) ? "3:56 PM" : "other"
 }
@@ -94,7 +93,6 @@ private func agentRows(_ states: [MenuSessionState]) -> [MenuSessionPresentation
     #expect(detail(session(deadlineIn: nil), awake: false, heldBack: true)
             == "Your keep-awake session is held back")
 
-    // Without a running session the existing header copy applies.
     #expect(detail(nil) == nil)
     #expect(detail(session(deadlineIn: nil), awake: false) == nil)
     #expect(detail(session(deadlineIn: -1)) == nil)

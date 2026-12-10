@@ -1,5 +1,4 @@
 #!/bin/bash
-# Five-agent contract: all writes are contained below one explicit test home.
 set -euo pipefail
 CLI_INPUT="${1:?usage: test-agent-hook-contracts.sh /absolute/path/to/letitbrew}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,13 +10,7 @@ source "$SCRIPT_DIR/lib-power-baseline.sh"
 # shellcheck source=lib-agent-hook-test-baseline.sh
 source "$SCRIPT_DIR/lib-agent-hook-test-baseline.sh"
 ENTRY_SLEEP_DISABLED="$(agent_hook_test_read_sleepdisabled)" || { echo "FATAL: could not read SleepDisabled baseline" >&2; exit 1; }
-# Registry selection/persistence is deliberately descriptor-only.  Keep this
-# source gate beside the black-box contract so a future convenience reopen
-# cannot quietly reintroduce Foundation path I/O after target selection.
 INSTALL_SOURCE="$SCRIPT_DIR/../Sources/letitbrew/InstallCommand.swift"
-# This is intentionally a source gate as well as behavioral coverage: agent
-# installation must not regress to fd pseudo-path transport, Foundation path
-# mutation, or URL AtomicFile compatibility overloads after target selection.
 python3 "$SCRIPT_DIR/check-agent-install-transport.py" "$INSTALL_SOURCE"
 for fixture in "$SCRIPT_DIR"/fixtures/agent-install-transport-multiline-*.swift; do
   if python3 "$SCRIPT_DIR/check-agent-install-transport.py" "$fixture" >/dev/null 2>&1; then
@@ -52,9 +45,6 @@ for agent in claude codex opencode copilot pi cursor gemini qwen kimi; do "$CLI"
 REGISTRY="$TEST_HOME/Library/Application Support/LetItBrew/agent-hook-targets.json"
 test "$(stat -f '%Lp' "$REGISTRY")" = "600"
 
-# Every adapter accepts a genuinely missing target.  Three JSON adapters were
-# already exercised above with existing files; exercise the OpenCode existing
-# case separately because it is an exact standalone plugin file.
 for agent in claude codex opencode copilot pi cursor gemini qwen kimi; do
   MISSING_HOME="$(mktemp -d /tmp/letitbrew-agent-missing.XXXXXX)"
   env LETITBREW_TEST_HOME="$MISSING_HOME" "$CLI" install "$agent" >/dev/null
@@ -68,7 +58,6 @@ env LETITBREW_TEST_HOME="$OPENCODE_EXISTING_HOME" "$CLI" install opencode >/dev/
 grep -q '__letitbrew_opencode_plugin' "$OPENCODE_EXISTING_HOME/.config/opencode/plugins/letitbrew.js"
 rm -rf "$OPENCODE_EXISTING_HOME"
 
-# Pi owns exactly one extension, never settings.json or another extension.
 PI_HOME="$(mktemp -d /tmp/letitbrew-pi-install.XXXXXX)"
 PI_TARGET="$PI_HOME/.pi/agent/extensions/letitbrew.ts"
 PI_REGISTRY="$PI_HOME/Library/Application Support/LetItBrew/agent-hook-targets.json"
@@ -98,8 +87,6 @@ test "$(readlink "$PI_TARGET")" = 'other.ts'
 test "$(cat "$PI_HOME/.pi/agent/extensions/other.ts")" = '// foreign extension'
 rm -rf "$PI_HOME"
 
-# First-connect JSON resolves exactly one anchored final path and records that
-# final path; a final OpenCode symlink is never followed.
 SYMLINK_CONNECT_HOME="$(mktemp -d /tmp/letitbrew-json-connect.XXXXXX)"
 mkdir -p "$SYMLINK_CONNECT_HOME/.claude" "$SYMLINK_CONNECT_HOME/managed"
 printf '{}' > "$SYMLINK_CONNECT_HOME/managed/settings.json"
@@ -109,8 +96,6 @@ python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["targets"]["cla
 test "$(readlink "$SYMLINK_CONNECT_HOME/.claude/settings.json")" = '../managed/settings.json'
 rm -rf "$SYMLINK_CONNECT_HOME"
 
-# Preflight refusal is before registry persistence: malformed JSON and an
-# unowned/symlinked OpenCode plugin leave both vendor and registry untouched.
 REFUSAL_HOME="$(mktemp -d /tmp/letitbrew-install-refusal.XXXXXX)"
 mkdir -p "$REFUSAL_HOME/.claude" "$REFUSAL_HOME/.codex" "$REFUSAL_HOME/.copilot/hooks" "$REFUSAL_HOME/.config/opencode/plugins"
 for refusal in \
@@ -130,9 +115,6 @@ test "$(cat "$REFUSAL_HOME/foreign.js")" = '// foreign plugin'
 ! test -e "$REFUSAL_HOME/Library/Application Support/LetItBrew/agent-hook-targets.json"
 rm -rf "$REFUSAL_HOME"
 "$CLI" doctor >/dev/null
-# `prepare-exact` accepts only the exact agent/snapshot inspection.  A
-# healthy target updates its registry evidence without rewriting vendor bytes
-# (including inode and nanosecond mtime).
 PREP_TARGET="$TEST_HOME/.copilot/hooks/letitbrew.json"
 PREP_INPUT="$TEST_HOME/prepare-copilot.json"
 python3 -c 'import hashlib,json,os,sys; p=sys.argv[1]; a=sys.argv[2]; s=os.stat(p); print(json.dumps({"version":1,"agent":a,"snapshot":{"path":p,"exists":True,"deviceID":s.st_dev,"inode":s.st_ino,"byteCount":s.st_size,"modificationSeconds":s.st_mtime_ns//1_000_000_000,"modificationNanoseconds":s.st_mtime_ns%1_000_000_000,"sha256":hashlib.sha256(open(p,"rb").read()).hexdigest()},"expectedState":"healthyOwned"}))' "$PREP_TARGET" copilot > "$PREP_INPUT"
@@ -146,8 +128,6 @@ grep -q '__letitbrew_hook' "$TEST_HOME/.claude/settings.json"
 grep -q '__letitbrew_codex_hook' "$TEST_HOME/.codex/hooks.json"
 grep -q '^// __letitbrew_opencode_plugin$' "$TEST_HOME/.config/opencode/plugins/letitbrew.js"
 grep -q '__letitbrew_copilot_hook' "$TEST_HOME/.copilot/hooks/letitbrew.json"
-# The fixtures start with no ownership marker.  Require the complete current
-# lifecycle surface, rather than accepting one marker or an arbitrary grep.
 node -e '
 const fs=require("fs");
 const cases=[[process.argv[1],"__letitbrew_hook",13],[process.argv[2],"__letitbrew_codex_hook",12],[process.argv[3],"__letitbrew_copilot_hook",10]];
@@ -161,17 +141,12 @@ test "$(node "$SCRIPT_DIR/test-opencode-plugin.mjs" "$CLI" "$TEST_HOME/.config/o
 grep -q '__letitbrew_hook' "$TEST_HOME/.claude/settings.json"
 grep -q '__letitbrew_codex_hook' "$TEST_HOME/.codex/hooks.json"
 node -e 'const fs=require("fs"); const [claude,codex,copilot]=process.argv.slice(1).map(f=>JSON.parse(fs.readFileSync(f))); const actual=[claude.foreign,codex.hooks.foreign,copilot.hooks.foreign].map(JSON.stringify); const expected=[{"claude":{"nested":[1,{"kept":true}]}},[{"nested":["codex",2]}],[{"nested":["copilot",4]}]].map(JSON.stringify); if(actual.some((value,index)=>value!==expected[index])) process.exit(1)' "$TEST_HOME/.claude/settings.json" "$TEST_HOME/.codex/hooks.json" "$TEST_HOME/.copilot/hooks/letitbrew.json"
-# Exact grammar: unscoped and each agent's scoped form are accepted; every
-# malformed/extra form is rejected without relying on shell word splitting.
 for agent in claude codex opencode copilot pi cursor gemini qwen kimi; do "$CLI" install "$agent" >/dev/null; done
 for agent in claude codex opencode copilot pi cursor gemini qwen kimi; do "$CLI" uninstall "$agent" >/dev/null; done
 "$CLI" install >/dev/null
 "$CLI" uninstall >/dev/null
 ! "$CLI" >/dev/null 2>&1
 for command in "install claude extra" "uninstall nope" "uninstall claude extra" "install nope" "prepare-exact nope" "prepare-exact"; do ! "$CLI" $command >/dev/null 2>&1; done
-# In a fresh home, an absent exact preparation creates only the requested
-# owned target.  A stale owned target is then repaired using a new exact
-# capture; neither case relies on an ambient vendor-home variable.
 PREP_HOME="$(mktemp -d /tmp/letitbrew-prepare.XXXXXX)"
 mkdir -p "$PREP_HOME/.claude"
 PREP_CLAUDE="$PREP_HOME/.claude/settings.json"
@@ -185,8 +160,6 @@ python3 -c 'import hashlib,json,os,sys; p=sys.argv[1]; s=os.stat(p); print(json.
 env LETITBREW_TEST_HOME="$PREP_HOME" "$CLI" prepare-exact claude < "$PREP_REPAIR" >/dev/null
 grep -q '__letitbrew_hook' "$PREP_CLAUDE"
 ! grep -qF '/private/tmp/letitbrew-stale' "$PREP_CLAUDE"
-# A later prepare cannot retarget a recorded agent, nor escape its explicit
-# test root even when the supplied snapshot is otherwise valid and absent.
 PREP_CONFLICT="$PREP_HOME/prepare-conflict.json"
 python3 -c 'import json,sys; print(json.dumps({"version":1,"agent":"claude","snapshot":{"path":sys.argv[1],"exists":False},"expectedState":"absent"}))' "$PREP_HOME/.claude/other.json" > "$PREP_CONFLICT"
 ! env LETITBREW_TEST_HOME="$PREP_HOME" "$CLI" prepare-exact claude < "$PREP_CONFLICT" >/dev/null 2>&1
@@ -195,9 +168,6 @@ PREP_OUTSIDE="$PREP_OUTSIDE_DIR/outside.json"
 python3 -c 'import json,sys; print(json.dumps({"version":1,"agent":"claude","snapshot":{"path":sys.argv[1],"exists":False},"expectedState":"absent"}))' "$PREP_OUTSIDE" > "$PREP_HOME/prepare-outside.json"
 ! env LETITBREW_TEST_HOME="$PREP_HOME" "$CLI" prepare-exact claude < "$PREP_HOME/prepare-outside.json" >/dev/null 2>&1
 ! test -e "$PREP_OUTSIDE"
-# Once recorded, both whole-file adapters keep using their exact A target even
-# if a caller supplies a different ambient B home.  Test-home mode purposely
-# ignores ambient variables, so this also proves they cannot redirect writes.
 AB_HOME="$(mktemp -d /tmp/letitbrew-recorded-target.XXXXXX)"
 mkdir -p "$AB_HOME/custom" "$AB_HOME/ambient-copilot/hooks" "$AB_HOME/ambient-opencode/plugins"
 AB_COPILOT="$AB_HOME/custom/copilot.json"
@@ -213,9 +183,6 @@ grep -q '^// __letitbrew_opencode_plugin$' "$AB_OPENCODE"
 ! test -e "$AB_HOME/ambient-copilot/hooks/letitbrew.json"
 ! test -e "$AB_HOME/ambient-opencode/plugins/letitbrew.js"
 
-# Every recorded A target wins over a configured/ambient B target across the
-# complete install, doctor, uninstall lifecycle.  B is deliberately valid but
-# foreign, so touching it would be observable even when an operation succeeds.
 ALL_AB_HOME="$(mktemp -d /tmp/letitbrew-recorded-all.XXXXXX)"
 mkdir -p "$ALL_AB_HOME/custom" "$ALL_AB_HOME/.claude" "$ALL_AB_HOME/.codex" "$ALL_AB_HOME/.copilot/hooks" "$ALL_AB_HOME/.config/opencode/plugins" "$ALL_AB_HOME/Library/Application Support/LetItBrew"
 printf '{"foreign":{"a":"claude"}}' > "$ALL_AB_HOME/custom/claude.json"
@@ -234,11 +201,6 @@ for agent in claude codex copilot opencode; do env LETITBREW_TEST_HOME="$ALL_AB_
 for B in "$ALL_AB_HOME/.claude/settings.json" "$ALL_AB_HOME/.codex/hooks.json" "$ALL_AB_HOME/.copilot/hooks/letitbrew.json" "$ALL_AB_HOME/.config/opencode/plugins/letitbrew.js"; do cmp -s "$B.before" "$B"; done
 rm -rf "$ALL_AB_HOME"
 
-# The real command ordering is exercised under fault injection, not only in
-# pure transaction closures.  A preflight/persist fault leaves the vendor
-# byte-for-byte untouched; a vendor fault leaves the exact target recorded.
-# Removal and clear boundaries deliberately retain a stale record until a
-# later retry proves the already-clean target and clears without rewriting it.
 target_for_agent() {
   case "$1" in
     claude) printf '%s/.claude/settings.json' "$2";;
@@ -262,7 +224,7 @@ seed_agent_target() {
     copilot|cursor) printf '{"version":1,"hooks":{"keep":[]}}\n' > "$target";;
     gemini|qwen) printf '{"foreign":{"keep":1}}\n' > "$target";;
     kimi) printf 'default_model = "keep"\n' > "$target";;
-    opencode|pi) : ;; # its missing file is a valid install input
+    opencode|pi) : ;;
   esac
 }
 for agent in claude codex copilot opencode pi cursor gemini qwen kimi; do
@@ -296,16 +258,11 @@ for agent in claude codex copilot opencode pi cursor gemini qwen kimi; do
   rm -rf "$FAULT_HOME"
 done
 
-# A replacement that appears after OpenCode's quarantine validation is not
-# removed by the actual CLI; the registry can clear while the foreign active
-# file survives exactly as the next owner's file.
 REPLACEMENT_HOME="$(mktemp -d /tmp/letitbrew-active-replacement.XXXXXX)"
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" "$CLI" install opencode >/dev/null
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" LETITBREW_TEST_FAULT=active-replacement "$CLI" uninstall opencode >/dev/null
 test "$(cat "$REPLACEMENT_HOME/.config/opencode/plugins/letitbrew.js")" = 'foreign replacement after quarantine'
 rm -rf "$REPLACEMENT_HOME"
-# Doctor always prints each requested configuration state and still performs
-# its independent watchdog check when another adapter is invalid.
 DOCTOR_HOME="$(mktemp -d /tmp/letitbrew-doctor.XXXXXX)"
 mkdir -p "$DOCTOR_HOME/.claude" "$DOCTOR_HOME/.codex" "$DOCTOR_HOME/.copilot/hooks"
 printf '{ malformed' > "$DOCTOR_HOME/.claude/settings.json"
@@ -318,9 +275,6 @@ grep -q '^Codex: healthy$' <<< "$DOCTOR_OUTPUT"
 grep -q '^OpenCode: not installed$' <<< "$DOCTOR_OUTPUT"
 grep -q '^GitHub Copilot CLI: needs repair$' <<< "$DOCTOR_OUTPUT"
 grep -q '^Lid-closed watchdog:' <<< "$DOCTOR_OUTPUT"
-# Registry decoding is strict at the top level. An unknown member means every
-# requested agent is configuration-invalid, but doctor still runs its wholly
-# independent watchdog check.
 python3 -c 'import json,sys; p=sys.argv[1]; d=json.load(open(p)); d["extra"]=1; json.dump(d,open(p,"w"))' "$DOCTOR_HOME/Library/Application Support/LetItBrew/agent-hook-targets.json"
 STRICT_REGISTRY_OUTPUT="$(env LETITBREW_TEST_HOME="$DOCTOR_HOME" "$CLI" doctor || true)"
 grep -q '^Claude Code: configuration invalid$' <<< "$STRICT_REGISTRY_OUTPUT"
@@ -328,9 +282,6 @@ grep -q '^Codex: configuration invalid$' <<< "$STRICT_REGISTRY_OUTPUT"
 grep -q '^OpenCode: configuration invalid$' <<< "$STRICT_REGISTRY_OUTPUT"
 grep -q '^GitHub Copilot CLI: configuration invalid$' <<< "$STRICT_REGISTRY_OUTPUT"
 grep -q '^Lid-closed watchdog:' <<< "$STRICT_REGISTRY_OUTPUT"
-# Registry parent symlinks are unsafe even with a non-symlink final name: a
-# test-home operation must fail before either vendor config or registry bytes
-# can escape through the parent.
 SYMLINK_HOME="$(mktemp -d /tmp/letitbrew-registry-link.XXXXXX)"
 OUTSIDE_HOME="$(mktemp -d /tmp/letitbrew-registry-outside.XXXXXX)"
 trap 'rm -rf "$TEST_HOME" "$SYMLINK_HOME" "$OUTSIDE_HOME" "$PREP_HOME" "$PREP_OUTSIDE_DIR" "$AB_HOME" "$DOCTOR_HOME"' EXIT

@@ -20,9 +20,6 @@ enum DaemonRegistrationFailure: LocalizedError {
     }
 }
 
-/// The only place in the codebase allowed to construct an `SMAppService`.
-/// Do not add a status query here: Background Task Management treats even a
-/// read as contact from this app copy and may repoint its persistent record.
 enum DaemonRegistration {
     static func register(
         bundleURL: URL = Bundle.main.bundleURL,
@@ -46,10 +43,6 @@ enum DaemonRegistration {
         try service.unregister()
     }
 
-    /// Waits for Service Management's completion callback, which is delivered
-    /// only after a running daemon has been killed. The synchronous API returns
-    /// before the process is reaped and is therefore insufficient before a
-    /// re-registration or bundle replacement.
     static func unregisterAndWait(
         bundleURL: URL = Bundle.main.bundleURL,
         bundleIdentifier: String? = Bundle.main.bundleIdentifier
@@ -70,9 +63,6 @@ enum DaemonRegistration {
         }
     }
 
-    /// One serialized refresh transaction for a proven app-build migration.
-    /// An absent old job is safe to continue from; every other unregister
-    /// failure remains a refusal.
     static func refresh(
         bundleURL: URL = Bundle.main.bundleURL,
         bundleIdentifier: String? = Bundle.main.bundleIdentifier
@@ -83,7 +73,6 @@ enum DaemonRegistration {
                 bundleIdentifier: bundleIdentifier
             )
         } catch where disposition(of: error) == .alreadyUnregistered {
-            // The intended postcondition is already true.
         }
         try register(bundleURL: bundleURL, bundleIdentifier: bundleIdentifier)
     }
@@ -122,8 +111,6 @@ enum DaemonRegistration {
             throw DaemonRegistrationFailure.missingBundleIdentifier
         }
 
-        // This construction happens only after the location/identity guard.
-        // The matching plist is embedded at Contents/Library/LaunchDaemons.
         return SMAppService.daemon(
             plistName: bundleIdentifier + ".daemon.plist"
         )

@@ -88,8 +88,6 @@ private func launchSnapshot(_ id: String) -> ExactFileSnapshot { try! ExactFileS
     let exactTarget = try! anchor.target(atAbsoluteURL: aURL)
     let captured = try! exactTarget.capture()
 
-    // Swap the lexical component after A's retained descriptor captured its
-    // identity.  The new A name is an unrelated foreign B inode.
     let original = root.appendingPathComponent("original-component")
     try! FileManager.default.moveItem(at: component, to: original)
     try! FileManager.default.createDirectory(at: component, withIntermediateDirectories: true)

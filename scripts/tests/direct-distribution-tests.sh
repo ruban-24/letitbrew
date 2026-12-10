@@ -1,7 +1,4 @@
 #!/bin/bash
-# Isolated command-adapter tests. These never invoke real xcodebuild, codesign,
-# hdiutil, notarytool, stapler, or spctl. The verifier's legal-only fixture
-# mode validates copied static legal resources without inspecting signatures.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && /bin/pwd -P)"
@@ -219,8 +216,6 @@ verifier_transcript() {
     "$SCRIPT_DIR/verify-artifact.sh" "$app" "$@" >"$transcript" 2>&1 || true
 }
 
-# A real Mach-O that links UserNotifications, so the linkage scan has
-# something to find without building the app.
 notifications_linker="$TEST_ROOT/links-user-notifications"
 printf 'int main(void) { return 0; }\n' |
     /usr/bin/clang -x c - -framework UserNotifications -o "$notifications_linker" || {
@@ -239,8 +234,6 @@ for component in LetItBrew LetItBrewDaemon letitbrew; do
         "verifier keeps the 1.0.x $component UserNotifications check"
 done
 
-# Rollback verifies the restored old bundle, which is pre-framework when
-# the old install is 1.0.x.
 fixture="$TEST_ROOT/restored-no-framework/Let It Brew.app"
 make_fake_app "$fixture"
 transcript="$TEST_ROOT/restored-no-framework-transcript"
@@ -752,7 +745,6 @@ bad_log="$TEST_ROOT/bad-log.json"
 good_log="$TEST_ROOT/good-log.json"
 printf '{"status":"Accepted","issues":null}\n' >"$good_log"
 printf '{"status":"Accepted","issues":[{"severity":"error"}]}\n' >"$bad_log"
-# Exercise the real parser after the adapter-based transaction.
 unset -f release_notary_log_has_no_issues
 release_notary_log_has_no_issues() {
     /usr/bin/python3 - "$1" <<'PY'

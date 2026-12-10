@@ -1,6 +1,4 @@
 #!/bin/bash
-# Deterministic tests for the agent-hook contract's CI-only power baseline.
-# No command in this file invokes real pmset.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && /bin/pwd -P)"

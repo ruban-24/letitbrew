@@ -5,9 +5,6 @@ import Foundation
 import LetItBrewAppCore
 import Security
 
-/// Phone alerts through ntfy: the setup Settings shows, and delivery of the
-/// alerts `AlertPolicy` sends to the phone. Nothing is sent until the person
-/// has set up ntfy; a send that fails is retried once and then dropped.
 @MainActor
 final class PhoneAlerts: ObservableObject {
     enum TestState: Equatable {
@@ -16,18 +13,12 @@ final class PhoneAlerts: ObservableObject {
         case failed
     }
 
-    /// Nil until Set Up generates one.
     @Published private(set) var topic: String?
     @Published private(set) var server: URL
     @Published private(set) var token: String?
-    /// When the server last accepted a Send Test. The Mac cannot see the
-    /// phone, so a 2xx response is all "sent" can mean.
     @Published private(set) var testSentAt: Date?
     @Published private(set) var testState: TestState = .idle
-    /// Set Up turns this on and Turn Off turns it off, keeping the setup.
     @Published private(set) var isOn: Bool
-    /// A test has been sent since Set Up made this topic. Until then Cancel
-    /// forgets the setup; afterwards Cancel is Turn Off and keeps it.
     @Published private(set) var hasSentTest: Bool
     @Published var alwaysSendToPhone: Bool {
         didSet { defaults.set(alwaysSendToPhone, forKey: Keys.alwaysSendToPhone) }
@@ -55,20 +46,15 @@ final class PhoneAlerts: ObservableObject {
         alwaysSendToPhone = defaults.bool(forKey: Keys.alwaysSendToPhone)
         isOn = defaults.bool(forKey: Keys.isOn)
         hasSentTest = defaults.bool(forKey: Keys.hasSentTest)
-        // Read once while unlocked, so alerts sent with the screen locked
-        // never need the Keychain.
         token = topic == nil ? nil : keychain.read()
     }
 
-    /// On, set up, and a test has reached the server.
     var isWorking: Bool { isOn && topic != nil && testSentAt != nil }
 
     var configuration: NtfyConfiguration? {
         topic.map { NtfyConfiguration(server: server, topic: $0, token: token) }
     }
 
-    /// Turns phone alerts on. A kept setup is reused, so the phone needs no
-    /// new scan; otherwise this generates a private topic. Sends nothing.
     func setUp() {
         if topic == nil {
             let topic = NtfyTopic.generate()
@@ -79,14 +65,10 @@ final class PhoneAlerts: ObservableObject {
         setOn(true)
     }
 
-    /// Stops phone alerts and keeps every phone setting for turning them
-    /// back on.
     func turnOff() {
         setOn(false)
     }
 
-    /// Cancel before any test has been sent forgets the topic, server, token
-    /// and Always send to phone. Once a test has been sent it is Turn Off.
     func cancel() {
         turnOff()
         guard !hasSentTest else { return }
@@ -100,8 +82,6 @@ final class PhoneAlerts: ObservableObject {
         setTestSent(nil)
     }
 
-    /// False, changing nothing, unless `text` is an https URL. A new server
-    /// needs a new test, and drops the token: it was the old server's.
     @discardableResult
     func setServer(_ text: String) -> Bool {
         var access = NtfyServerAccess(server: server, token: token)
@@ -117,7 +97,6 @@ final class PhoneAlerts: ObservableObject {
         return true
     }
 
-    /// An empty token removes it. A new token needs a new test.
     func setToken(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let newToken = trimmed.isEmpty ? nil : trimmed
@@ -136,16 +115,12 @@ final class PhoneAlerts: ObservableObject {
                 body: NtfyPublisher.testBody
             )
             guard let self else { return }
-            // A test of a server or token since replaced proves nothing.
             let current = self.configuration == configuration
             self.testState = sent || !current ? .idle : .failed
             if sent, current { self.setTestSent(Date()) }
         }
     }
 
-    /// Starts the phone sends among `alerts`, or returns nil when none go
-    /// to the phone. The task ends once each is sent or dropped; cancelling
-    /// it drops any still going.
     func deliver(_ alerts: [Alert]) -> Task<Void, Never>? {
         guard isWorking, let configuration else { return nil }
         let messages = alerts
@@ -168,7 +143,6 @@ final class PhoneAlerts: ObservableObject {
         NtfyPublisher(configuration: configuration, transport: urlSession)
     }
 
-    /// A short timeout, no cookies, no cache.
     private static let urlSession: NtfyTransport = { request in
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 10
@@ -197,7 +171,6 @@ final class PhoneAlerts: ObservableObject {
     }
 }
 
-/// The optional ntfy access token, in the login Keychain.
 struct NtfyTokenKeychain {
     private let service = (Bundle.main.bundleIdentifier ?? "com.ruban24.letitbrew") + ".ntfy"
     private let account = "access-token"
@@ -235,7 +208,6 @@ struct NtfyTokenKeychain {
 }
 
 enum NtfyQRCode {
-    /// A crisp QR code of `url`, or nil if CoreImage can't make one.
     static func image(for url: URL) -> NSImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(url.absoluteString.utf8)

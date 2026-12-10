@@ -80,8 +80,6 @@ import Testing
     #expect(events.suffix(3) == ["persist:[]", "refresh:[]", "remove:[\"opencode\"]"])
     retained?([.init(agentID: "opencode", status: 0, output: "", timedOut: false)])
     #expect(cycle.failedAgentIDs.isEmpty)
-    // Every async removal runs the real empty-selection refresh first; the
-    // coordinator has no install launch parameter or positive selection.
     #expect(events.filter { $0 == "refresh:[]" }.count == 2)
 
     cycle.beginPositiveIntent()

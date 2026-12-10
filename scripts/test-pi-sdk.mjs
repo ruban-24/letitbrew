@@ -1,4 +1,3 @@
-// Optional installed-Pi integration. The caller owns the disposable fixture root.
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -100,8 +99,6 @@ export async function testInstalledPi(packageDir, extension, emissions) {
     finishRequest()
     await request
     assert.equal(await lastEvent(), 'Stop', 'real Pi settlement releases the run')
-    // Failure and abort must settle through the real agent loop, not manually
-    // dispatched lifecycle events. This stream replaces only the provider.
     const message = (stopReason, errorMessage) => ({
       role: 'assistant', content: stopReason === 'stop' ? [{ type: 'text', text: 'Fixture answer' }] : [],
       api: model.api, provider: model.provider, model: model.id, stopReason, errorMessage, timestamp: Date.now(),
@@ -147,7 +144,6 @@ export async function testInstalledPi(packageDir, extension, emissions) {
     assert.equal(retryEvents.at(-1), 'Stop')
     assert.equal(retryEvents.filter(x => x === 'Stop').length, 1, 'retry never releases early')
     session.setAutoRetryEnabled(false)
-    // A real compaction command uses local extension-provided summary content.
     compactMode = 'cancel'
     const compactStart = (await emissions()).length
     await assert.rejects(session.compact(), /cancelled/)

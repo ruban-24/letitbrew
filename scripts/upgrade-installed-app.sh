@@ -1,7 +1,4 @@
 #!/bin/bash
-# Release-grade staged upgrade for the production app. The ordinary app must
-# already be stopped. Service changes are performed only by the signed app
-# installed directly at /Applications/Let It Brew.app.
 set -uo pipefail
 
 UPGRADE_DEST="/Applications/Let It Brew.app"
@@ -89,8 +86,6 @@ upgrade_run_bounded() {
             /bin/kill -TERM "$pid" 2>/dev/null || true
             /bin/sleep 2
             if /bin/kill -0 "$pid" 2>/dev/null; then
-                # This PID is the precisely identified command-mode process
-                # launched above, never the ordinary menu-bar app.
                 /bin/kill -KILL "$pid" 2>/dev/null || true
             fi
             wait "$pid" 2>/dev/null || true
@@ -170,9 +165,6 @@ upgrade_probe_new_strict() {
     upgrade_note "ok: authenticated daemon identity matches native CDHash $expected_cdhash"
 }
 
-# Sets UPGRADE_PREPARED_BASELINE and UPGRADE_OLD_PROBE_MODE.
-# A successful but non-JSON probe is accepted only for the legacy old bundle;
-# this path is never used to validate the newly installed candidate.
 upgrade_prepare_old() {
     local app_bin="$1"
     local expected_version="$2"
@@ -223,10 +215,6 @@ upgrade_prepare_old() {
     UPGRADE_PREPARED_BASELINE="$first"
 }
 
-# Updater-only preparation contract. Unlike the legacy/manual path above, this
-# records actual service presence and refuses every ambiguous first-connect
-# failure. The signed app owns the XPC domain/code absence classifier; shell
-# never infers presence from UserDefaults or launchctl text.
 upgrade_prepare_old_preserving_daemon_state() {
     local app_bin="$1"
     local expected_version="$2"
@@ -488,7 +476,6 @@ upgrade_rollback() {
         return 1
     fi
 
-    # The restored bundle may predate the notifications framework (1.0.x).
     upgrade_verify_artifact "$UPGRADE_DEST" --restored || rollback_ok=0
     upgrade_establish_old_daemon_state \
         "$old_version" "$old_build" "$old_cdhash" || rollback_ok=0
@@ -640,7 +627,6 @@ upgrade_transaction() {
         upgrade_relaunch_exactly_one || upgrade_after_swap_failure "exactly-one app relaunch failed" "$old_version" "$old_build" "$old_cdhash" || return 1
     fi
 
-    # This is the only successful path that deletes the old bundle.
     UPGRADE_PHASE="committed"
     if ! /bin/rm -rf "$UPGRADE_BACKUP"; then
         UPGRADE_PHASE="success-backup-retained"

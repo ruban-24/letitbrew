@@ -3,19 +3,12 @@ import LetItBrewCore
 
 public enum MenuSessionState: Equatable, Sendable {
     case working
-    /// The turn ended, but background work or scheduled crons it left keep
-    /// the session Working, bounded by `MonitoringLease`.
     case monitoring
-    /// Held only under `MonitoringLease`, and past its limit: listed, not holding.
     case leaseEnded
     case waitingForAnswer
     case waitingForApproval
     case idle
 
-    /// Maps a record's state for presentation. A wait whose approved command
-    /// is running holds as Working, so it is shown as Working too. Without
-    /// `now`, a lease is never treated as ended. `decide()` judges the lease
-    /// with the same family edges and limit.
     public static func resolve(
         _ record: SessionRecord,
         runningApprovals: RunningApprovals,
@@ -51,7 +44,6 @@ public enum MenuSessionState: Equatable, Sendable {
         self == .waitingForAnswer || self == .waitingForApproval
     }
 
-    /// Keeps the Mac awake unless a power limit applies.
     public var isWorking: Bool {
         self == .working || self == .monitoring
     }
@@ -94,8 +86,6 @@ public struct MenuSessionSnapshot: Sendable {
     ) -> MenuSessionSnapshot {
         let startedAt = now()
         let records = loadRecords()
-        // A hook may be written after the read starts. Judge freshness after
-        // loading, while retaining the start time to reject stale async reads.
         let completedAt = now()
         return MenuSessionSnapshot(
             sessions: SessionStore.recent(records: records, now: completedAt, ttl: ttl),
@@ -146,11 +136,8 @@ public struct MenuSessionPresentation: Identifiable, Equatable, Sendable {
     public let activeTimeText: String
     public let updatedAt: Date
     public let isWaiting: Bool
-    /// See `MenuSessionState.isWorking`.
     public let isWorking: Bool
-    /// Working only in the monitoring sub-state; also counted in `isWorking`.
     public let isMonitoring: Bool
-    /// The agent process, for bringing its app forward. Nil when unknown.
     public let agentPID: Int32?
 
     public var accessibilityState: String {
@@ -173,8 +160,6 @@ public struct MenuRepositoryPresentation: Identifiable, Equatable, Sendable {
     public let sessions: [MenuRepositorySessionPresentation]
 }
 
-/// The menu board's two sections. Only shown while something is waiting, so
-/// the sessions that need the person come first.
 public enum MenuBoardSection: String, Equatable, Sendable {
     case needsYou = "Needs You"
     case working = "Working"
@@ -192,11 +177,7 @@ public enum MenuRepositoryLayoutItem: Identifiable, Equatable, Sendable {
 
     case section(MenuBoardSection)
     case header(MenuRepositoryPresentation)
-    /// A `letitbrew hold`, listed after the agent sessions.
     case hold(MenuHoldPresentation)
-    /// `displaysShortID` marks a session that shares its folder with others,
-    /// so its short ID tells them apart. `isGrouped` is only the styling: a
-    /// row under its folder's header rather than on its own.
     case session(MenuRepositorySessionPresentation, displaysShortID: Bool, isGrouped: Bool)
 
     public var id: ID {
@@ -229,7 +210,6 @@ public enum MenuRepositoryLayoutItem: Identifiable, Equatable, Sendable {
         return false
     }
 
-    /// A session listed under its folder's header, rather than on its own.
     public var isGroupedSession: Bool {
         if case .session(_, _, isGrouped: true) = self { return true }
         return false
@@ -237,9 +217,6 @@ public enum MenuRepositoryLayoutItem: Identifiable, Equatable, Sendable {
 }
 
 public enum MenuSessionPresentationPolicy {
-    /// Keep surviving rows in their presented order and append new Working or
-    /// Waiting sessions. Recency only chooses the initial order and orders
-    /// newcomers. A session moving between Working and Waiting keeps its row.
     public static func rows(
         from inputs: [SessionMenuInput],
         now _: Date,
@@ -302,7 +279,6 @@ public enum MenuSessionPresentationPolicy {
 }
 
 public enum MenuRepositoryPresentationPolicy {
-    /// Folder order is independent of which child most recently emitted a hook.
     public static func groups(
         from rows: [MenuSessionPresentation],
         previousIDs: [String] = []
@@ -310,8 +286,6 @@ public enum MenuRepositoryPresentationPolicy {
         let ranks = Dictionary(uniqueKeysWithValues: previousIDs.enumerated().map { ($1, $0) })
         return Dictionary(grouping: rows, by: \.repositoryID)
             .map { repositoryID, sessions in
-                // Grouping preserves the stabilized row order; hook activity
-                // must not independently reshuffle children within a folder.
                 let shortIDs = uniqueShortIDs(for: sessions.map(\.id))
                 return MenuRepositoryPresentation(
                     id: repositoryID,
@@ -411,8 +385,6 @@ public enum MenuRepositoryLayoutPolicy {
     }
 }
 
-/// A `letitbrew hold` row: "Holding · npm run build", subtitled "Command",
-/// with its elapsed time on the right like an agent row.
 public struct MenuHoldPresentation: Identifiable, Equatable, Sendable {
     public let id: Int32
     public let title: String
@@ -434,18 +406,12 @@ public enum MenuHoldPresentationPolicy {
 }
 
 public enum MenuBoardLayoutPolicy {
-    /// Waiting sessions are lifted out of their folders into a "Needs You"
-    /// section at the top; the rest keep their folder layout under "Working".
-    /// A session that stops waiting returns to its folder. Without a wait
-    /// there are no section headers.
     public static func items(
         waiting: [MenuSessionPresentation],
         groups: [MenuRepositoryPresentation],
         holds: [MenuHoldPresentation] = [],
         expandedRepositoryID: String?
     ) -> [MenuRepositoryLayoutItem] {
-        // A folder's sessions, waiting or not, so a session on its own row
-        // still carries a short ID when its folder has others.
         var folderSessionIDs: [String: [String]] = [:]
         for group in groups {
             folderSessionIDs[group.id, default: []] += group.sessions.map(\.id)
@@ -550,14 +516,10 @@ public enum MenuRepositoryExpansionPolicy {
     }
 }
 
-/// Row heights shared by the menu's views and its scroll viewport, so the
-/// viewport fits its rows exactly until it reaches the cap and scrolls.
 public enum MenuActivityViewportMetrics {
     public static let sectionHeaderHeight: CGFloat = 26
     public static let repositoryHeaderHeight: CGFloat = 30
-    /// A session: project (or, under a folder, agent) over its state.
     public static let sessionHeight: CGFloat = 42
-    /// A session under its folder's header: the same two lines.
     public static let groupedSessionHeight: CGFloat = 42
     public static let maximumHeight: CGFloat = 320
 
@@ -755,7 +717,6 @@ public struct MenuSetupAttentionInput: Equatable, Sendable {
 public struct MenuSetupAttentionPresentation: Equatable, Sendable {
     public let title: String
     public let detail: String
-    /// The SF Symbol shown beside the card's text.
     public let systemImageName: String
 
     public init(

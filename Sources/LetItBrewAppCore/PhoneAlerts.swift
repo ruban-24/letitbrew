@@ -1,11 +1,8 @@
 import Foundation
 
-/// Where phone alerts go: a topic on an ntfy server. The topic is the only
-/// secret on a public server, so it is long and random.
 public struct NtfyConfiguration: Equatable, Sendable {
     public var server: URL
     public var topic: String
-    /// Only for the person's own server. Kept in the Keychain.
     public var token: String?
 
     public init(server: URL, topic: String, token: String?) {
@@ -14,13 +11,10 @@ public struct NtfyConfiguration: Equatable, Sendable {
         self.token = token
     }
 
-    /// The topic's web address. The QR code encodes it: the ntfy apps have
-    /// no subscribe link shared by iOS and Android.
     public var topicURL: URL {
         server.appendingPathComponent(topic)
     }
 
-    /// "ntfy.sh/letitbrew-…", for Settings.
     public var displayAddress: String {
         "\(NtfyServer.displayHost(server))/\(topic)"
     }
@@ -43,8 +37,6 @@ public enum NtfyTopic {
 public enum NtfyServer {
     public static let `default` = URL(string: "https://ntfy.sh")!
 
-    /// HTTPS only, so an access token never travels in the clear. Trailing
-    /// slashes are dropped; a path is kept for servers behind a prefix.
     public static func parse(_ text: String) -> URL? {
         var trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         while trimmed.hasSuffix("/") { trimmed.removeLast() }
@@ -57,7 +49,6 @@ public enum NtfyServer {
         return components.url
     }
 
-    /// "ntfy.sh", or host, port and path for a custom server.
     public static func displayHost(_ server: URL) -> String {
         var text = server.host ?? server.absoluteString
         if let port = server.port { text += ":\(port)" }
@@ -67,8 +58,6 @@ public enum NtfyServer {
     }
 }
 
-/// The server phone alerts go to and its optional access token. A token
-/// belongs to one server, so a different server drops it.
 public struct NtfyServerAccess: Equatable, Sendable {
     public private(set) var server: URL
     public private(set) var token: String?
@@ -78,7 +67,6 @@ public struct NtfyServerAccess: Equatable, Sendable {
         self.token = token
     }
 
-    /// False, changing nothing, unless `text` is an https URL.
     public mutating func setServer(_ text: String) -> Bool {
         guard let url = NtfyServer.parse(text) else { return false }
         guard url != server else { return true }
@@ -88,12 +76,8 @@ public struct NtfyServerAccess: Equatable, Sendable {
     }
 }
 
-/// Sends one request and returns its HTTP status code.
 public typealias NtfyTransport = @Sendable (URLRequest) async throws -> Int
 
-/// Publishes one alert as a single JSON POST to the server root. A failure
-/// is retried once and then dropped: it is never surfaced in the menu and
-/// never affects the hold.
 public struct NtfyPublisher: Sendable {
     public static let testTitle = "Let It Brew test"
     public static let testBody = "Phone alerts are working."
@@ -112,7 +96,6 @@ public struct NtfyPublisher: Sendable {
         self.retryDelay = retryDelay
     }
 
-    /// True once the server accepted the message (any 2xx).
     @discardableResult
     public func publish(title: String, body: String) async -> Bool {
         let request = request(title: title, body: body)
@@ -129,8 +112,6 @@ public struct NtfyPublisher: Sendable {
     }
 
     private func request(title: String, body: String) -> URLRequest {
-        // JSON, not ntfy's Title header: titles carry "·", which a raw
-        // header cannot.
         var request = URLRequest(url: configuration.server.appendingPathComponent(""))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")

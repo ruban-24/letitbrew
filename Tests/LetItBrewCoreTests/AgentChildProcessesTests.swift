@@ -3,8 +3,6 @@ import Foundation
 import Testing
 @testable import LetItBrewCore
 
-/// Starts `/bin/sleep` as a child of this test process, optionally leading its
-/// own process group as agents run approved commands.
 private func spawnSleep(ownGroup: Bool) throws -> pid_t {
     var attributes: posix_spawnattr_t?
     posix_spawnattr_init(&attributes)

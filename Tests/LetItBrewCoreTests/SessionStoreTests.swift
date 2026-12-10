@@ -66,11 +66,11 @@ private func record(
 @Test func recentRejectsMalformedOrMismatchedHookRecordIDs() {
     let now = Date(timeIntervalSince1970: 1_000)
     let invalidIDs = [
-        "v1|6:claude|4:live|", // truncated child field
-        "v1|6:claude|5:live|0:", // wrong parent byte length
-        "v1|6:claude|4:live|0:extra", // suffix
-        "v1|7:unknown|4:live|0:", // unknown agent
-        "v1|6:claude|0:|0:", // empty parent
+        "v1|6:claude|4:live|",
+        "v1|6:claude|5:live|0:",
+        "v1|6:claude|4:live|0:extra",
+        "v1|7:unknown|4:live|0:",
+        "v1|6:claude|0:|0:",
         "legacy",
     ]
     let records = invalidIDs.map { record($0, ageSeconds: 10, now: now) }
@@ -91,16 +91,7 @@ private func record(
         .map(\.id) == ["v1|6:claude|3:new|0:", "v1|6:claude|3:mid|0:", "v1|6:claude|3:old|0:"])
 }
 
-// MARK: - KillZeroLiveness against the real kernel
-//
-// Agent-session activity is hook-only. These kernel checks remain because
-// the closed-lid watchdog validates ownership of its own app-process lease.
-
 @Test func killZeroRejectsNonPositivePids() {
-    // kill(0, 0) signals the caller's entire process group; kill(-1, 0)
-    // signals every process the caller can reach. Neither is a liveness
-    // check of one specific pid, so both must be rejected before any kill()
-    // call is made.
     let liveness = KillZeroLiveness()
     #expect(liveness.isAlive(pid: 0) == false)
     #expect(liveness.isAlive(pid: -1) == false)
@@ -111,8 +102,6 @@ private func record(
 }
 
 @Test func killZeroReportsAReapedChildDead() throws {
-    // The ESRCH path: spawn a short-lived real process, wait for it to exit
-    // and be reaped, then confirm its now-dead pid no longer reports alive.
     let task = Process()
     task.executableURL = URL(fileURLWithPath: "/usr/bin/true")
     try task.run()
@@ -122,15 +111,8 @@ private func record(
 }
 
 @Test func killZeroReportsAnotherUsersProcessAlive() {
-    // The EPERM path: pid 1 (launchd) exists but is owned by root, so for a
-    // non-root caller kill(1, 0) fails with EPERM, and that must still read
-    // as alive. Note: this test passes trivially if run as root, since
-    // kill() would then succeed outright rather than exercising EPERM — the
-    // reaped-child test above is what proves the ESRCH branch on its own.
     #expect(KillZeroLiveness().isAlive(pid: 1) == true)
 }
-
-// MARK: - Exited-agent exclusion shared by the app, watch, and status
 
 private func exitedAgentRecord(_ state: SessionState, pid: Int32?) -> SessionRecord {
     SessionRecord(id: "v1|6:claude|\(UUID().uuidString.utf8.count):\(UUID().uuidString)|0:",

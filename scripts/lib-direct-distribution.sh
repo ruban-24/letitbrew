@@ -1,6 +1,4 @@
 #!/bin/bash
-# Shared, source-only helpers for Let It Brew's direct-distribution scripts.
-# This file never signs, builds, mounts, submits, staples, or publishes by itself.
 
 RELEASE_DMG_CONTRACT_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)/dmg-payload-contract.sh"
 # shellcheck source=dmg-payload-contract.sh
@@ -113,7 +111,6 @@ release_project_value() {
     local project_file="$1"
     local key="$2"
     local values count
-    # A target that sets the key to $(inherited) reuses the project value.
     values="$(/usr/bin/awk -v key="$key" '$1 == key ":" && $2 != "$(inherited)" { print $2 }' "$project_file")" || return 1
     count="$(printf '%s\n' "$values" | /usr/bin/awk 'NF { count++ } END { print count + 0 }')"
     [ "$count" -eq 1 ] || return 1

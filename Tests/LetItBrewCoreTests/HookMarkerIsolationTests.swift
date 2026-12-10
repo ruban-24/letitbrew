@@ -2,16 +2,6 @@ import Testing
 import Foundation
 @testable import LetItBrewCore
 
-/// The two integrations carry deliberately different ownership markers so
-/// that removing one can never strip the other's entries. `CodexHooksTests`
-/// already pins that the marker *strings* are distinct and non-overlapping;
-/// these pin the behaviour that property exists to guarantee — that each
-/// `remove` sweeps only its own entries out of a file containing both.
-///
-/// Ordinarily the two live in separate files, so this is the defence that
-/// holds when they do not: a `CODEX_HOME` pointed at Claude's directory, a
-/// merged or hand-edited config, or a future shared file.
-
 private func object(_ data: Data) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 }
@@ -28,8 +18,6 @@ private func commands(_ root: [String: Any], event: String) throws -> [String] {
     }
 }
 
-/// A file holding one Claude-owned entry, one Codex-owned entry, and one
-/// entry belonging to neither, all under the same event.
 private func mixedOwnershipFile() throws -> Data {
     let claudeEntry: [String: Any] = [
         "type": "command",
@@ -73,9 +61,6 @@ private func mixedOwnershipFile() throws -> Data {
 }
 
 @Test func neitherRemoveTreatsTheOthersMarkerAsItsOwnPrefix() {
-    // `isOurs` matches the ownership sentinel as an exact suffix. A substring
-    // or prefix match would make one integration's sweep claim the other's
-    // entries the moment either marker changed.
     let claudeEntry: [String: Any] = [
         "type": "command",
         "command": "x; \(HookFile.ownershipComment(marker: ClaudeHooks.marker))",

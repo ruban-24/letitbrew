@@ -1,6 +1,4 @@
 #!/bin/bash
-# Deterministic, isolated tests for the shell transaction. No command in this
-# file addresses /Applications, launchd, Service Management, or real pmset.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -223,8 +221,6 @@ make_fake_bundle() {
     done
 }
 
-# Transaction adapters. Production has no environment switch for these; shell
-# function replacement is possible only because this test sourced the script.
 upgrade_unregister_service() {
     test_event "unregister-$(test_bundle_kind "$UPGRADE_DEST")"
     [ "$TEST_FAIL_POINT" != unregister ]
@@ -332,8 +328,6 @@ run_rollback_case baseline_failure baseline-new
 
 echo
 echo "-- rollback to a pre-framework 1.0.x bundle completes and relaunches --"
-# Like the real verifier, refuse the old (no Frameworks) bundle unless
-# rollback asks for restored mode.
 upgrade_verify_artifact() {
     local kind
     kind="$(test_bundle_kind "$1")"

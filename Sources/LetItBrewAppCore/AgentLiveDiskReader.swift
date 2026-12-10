@@ -1,9 +1,6 @@
 import Foundation
 import LetItBrewCore
 
-/// Live counterpart to `AgentDiskInspection`.  All reads are one exact
-/// capture: the registry and recorded name use `O_NOFOLLOW`; only an
-/// unrecorded JSON first-connect target may resolve its final symlink once.
 public enum AgentLiveDiskReader {
     public struct RegistryHooks {
         public var afterExactCapture: ((ExactFileCapture) -> Void)?
@@ -11,9 +8,6 @@ public enum AgentLiveDiskReader {
             self.afterExactCapture = afterExactCapture
         }
     }
-    /// A deterministic seam after the production exact capture.  The hook is
-    /// handed immutable descriptor evidence, so a normal-returning component
-    /// swap cannot redirect classification to a lexical replacement.
     public struct CaptureHooks {
         public var afterExactCapture: ((URL, Bool, AgentID, ExactFileCapture) throws -> Void)?
         public init(afterExactCapture: ((URL, Bool, AgentID, ExactFileCapture) throws -> Void)? = nil) {

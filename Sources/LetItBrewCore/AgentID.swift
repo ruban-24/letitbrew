@@ -9,14 +9,10 @@ public enum AgentID: String, CaseIterable, Codable, Sendable {
     case qwen
     case kimi
 
-    /// Owned executable adapters must never follow a same-name file symlink.
     public var ownsWholeConfigurationFile: Bool {
         self == .opencode || self == .pi
     }
 
-    /// Subagents are records in their parent's family: a parent's terminal
-    /// marker ends them both when hooks write and when storage reads. Both
-    /// sides must agree, or an interrupted cleanup leaves children Working.
     public var tracksSubagentFamilies: Bool {
         self == .claude || self == .codex
     }

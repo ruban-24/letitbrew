@@ -33,9 +33,6 @@ private func runSmallControlStubSynchronously(
     try inputPipe.fileHandleForWriting.write(contentsOf: input)
     try inputPipe.fileHandleForWriting.close()
 
-    // This control stub emits only two short lines. Reading it synchronously
-    // makes process EOF the barrier and avoids depending on an unrelated global
-    // dispatch reader being scheduled within an arbitrary wall-clock timeout.
     let output = outputPipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     return (process.terminationStatus, output)
@@ -98,11 +95,6 @@ private func strictHandshakeStub() throws -> URL {
             StagedJSONLineRequest(input: initializeLine, responseID: 1),
             StagedJSONLineRequest(input: initializedAndHooksLines, responseID: 2),
         ],
-        // The stub deliberately emits enough data to fill a pipe. Under the
-        // full parallel suite, unrelated process-heavy tests can starve its
-        // reader for several seconds; that scheduler delay is not the timeout
-        // behavior this test is asserting. Keep a generous outer bound while
-        // the dedicated timeout tests below retain short, exact deadlines.
         timeout: 20
     )
 
@@ -159,8 +151,6 @@ private func strictHandshakeStub() throws -> URL {
             StagedJSONLineRequest(input: initializeLine, responseID: 1),
             StagedJSONLineRequest(input: initializedAndHooksLines, responseID: 2),
         ],
-        // Completion/cleanup is the behavior under test. Scheduler contention
-        // before the responses must not turn this into a stage-timeout test.
         timeout: 20,
         terminationGrace: 0.1
     )

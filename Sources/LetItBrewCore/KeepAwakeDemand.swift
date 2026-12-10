@@ -1,23 +1,13 @@
 import Darwin
 import Foundation
 
-/// A keep-awake request that is not an agent session: it has no `AgentID`,
-/// never takes part in hook install, uninstall, or doctor, and is not bounded
-/// by `MonitoringLease`. A live demand holds like a Working session, under the
-/// same power rules.
 public enum KeepAwakeDemand: Equatable, Sendable {
-    /// `letitbrew hold`: held while its process runs.
     case hold(HoldRecord)
-    /// A session started from the menu: held until its deadline, or until
-    /// it is ended when the deadline is nil.
     case manualSession(deadline: Date?)
 }
 
-/// One `letitbrew hold`, written by the CLI and read by the app.
 public struct HoldRecord: Codable, Equatable, Sendable {
-    /// The process whose life the hold lasts for.
     public var pid: Int32
-    /// What the menu shows after "Holding · ".
     public var label: String
     public var startedAt: Date
 
@@ -29,8 +19,6 @@ public struct HoldRecord: Codable, Equatable, Sendable {
 
     public static let maxLabelLength = 60
 
-    /// A single line naming the command: control characters become spaces,
-    /// runs of spaces collapse, and a long line ends in an ellipsis.
     public static func label(for arguments: [String]) -> String {
         let joined = arguments.joined(separator: " ")
         let cleaned = String(String.UnicodeScalarView(joined.unicodeScalars.map {
@@ -42,22 +30,14 @@ public struct HoldRecord: Codable, Equatable, Sendable {
         return String(line.prefix(maxLabelLength - 1)) + "…"
     }
 
-    /// The label of a bare `letitbrew hold`, which lasts until Ctrl-C.
     public static let terminalLabel = "Terminal"
 
-    /// The label of `letitbrew hold --pid N`.
     public static func processLabel(pid: Int32) -> String {
         "Process \(pid)"
     }
 
-    /// A process that started this long after the record's start time is a
-    /// different process that reused the PID.
     public static let startTolerance: TimeInterval = 2
 
-    /// Keeps holds whose own process is still running. `startTime` reports
-    /// when the process now at a PID started, or nil if there is none; a
-    /// process that started after the hold did reused the PID, so a stale
-    /// record left by a crash or power loss never holds.
     public static func live(
         _ records: [HoldRecord],
         startTime: (Int32) -> Date? = ProcessStartTime.of
@@ -69,11 +49,9 @@ public struct HoldRecord: Codable, Equatable, Sendable {
     }
 }
 
-/// How a held command ended, left by the CLI for the app's finished alert.
 public struct HoldResult: Codable, Equatable, Sendable {
     public var hold: HoldRecord
     public var endedAt: Date
-    /// The command's exit code, or 128 + signal.
     public var exitStatus: Int32
 
     public init(hold: HoldRecord, endedAt: Date, exitStatus: Int32) {
@@ -83,7 +61,6 @@ public struct HoldResult: Codable, Equatable, Sendable {
     }
 }
 
-/// When a process started, read from the kernel's process table.
 public enum ProcessStartTime {
     @Sendable
     public static func of(_ pid: Int32) -> Date? {
@@ -101,8 +78,6 @@ public enum ProcessStartTime {
     }
 }
 
-/// The `holds` folder beside the session records: one JSON file per hold,
-/// named by the held PID.
 public struct HoldStorage: Sendable {
     public let directory: URL
 
@@ -130,8 +105,6 @@ public struct HoldStorage: Sendable {
         try? FileManager.default.removeItem(at: url(for: pid))
     }
 
-    /// Results sit beside the holds folder, so pruning dead holds never
-    /// removes one before the app reads it.
     public var resultsDirectory: URL {
         directory.deletingLastPathComponent()
             .appendingPathComponent("hold-results", isDirectory: true)
@@ -149,8 +122,6 @@ public struct HoldStorage: Sendable {
         )
     }
 
-    /// Every result not yet removed. Unreadable files are skipped: a result
-    /// mid-write must not be lost.
     public func loadResults() -> [HoldResult] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: resultsDirectory.path)) ?? []
         let decoder = JSONDecoder()
@@ -164,8 +135,6 @@ public struct HoldStorage: Sendable {
         .sorted { $0.endedAt < $1.endedAt }
     }
 
-    /// Removes a result once it has been seen, unless a newer hold on the
-    /// same PID has replaced it.
     public func removeResult(_ result: HoldResult) {
         let url = resultsDirectory.appendingPathComponent("\(result.hold.pid).json")
         let decoder = JSONDecoder()
@@ -176,8 +145,6 @@ public struct HoldStorage: Sendable {
         try? FileManager.default.removeItem(at: url)
     }
 
-    /// Every readable record. Unreadable files are skipped, not deleted: a
-    /// record mid-write must not be lost.
     public func loadAll() -> [HoldRecord] {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
         let decoder = JSONDecoder()
@@ -191,9 +158,6 @@ public struct HoldStorage: Sendable {
         .sorted { $0.startedAt < $1.startedAt }
     }
 
-    /// Live holds. Records whose process has exited, or whose PID now
-    /// belongs to another process, are deleted, so a killed CLI never leaves
-    /// a hold behind.
     public func loadLive(
         startTime: (Int32) -> Date? = ProcessStartTime.of
     ) -> [HoldRecord] {
@@ -206,8 +170,6 @@ public struct HoldStorage: Sendable {
     }
 }
 
-/// The one line `letitbrew hold` prints when Let It Brew cannot hold the Mac
-/// awake. The hold goes ahead either way; `anyway` says what happens next.
 public enum HoldWarning {
     public static func message(
         appRunning: Bool,

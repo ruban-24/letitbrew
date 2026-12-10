@@ -59,9 +59,7 @@ private final class FakePowerModeControl: DaemonPowerModeControlling {
     var failingWrites: Set<PowerModeSource> = []
     var writesStick = true
     var writes: [String] = []
-    /// Reads that fail before the live value is returned again.
     var failingReads = 0
-    /// What reads report once any write has happened, when set.
     var readAfterWrite: PowerModeSnapshot?
 
     init(live: PowerModeSnapshot?) {
@@ -163,7 +161,6 @@ private struct Harness {
     #expect(harness.coordinator.setLowPowerMode(false, for: client) == .applied(personalSources: []))
     #expect(harness.power.live == laptop)
     #expect(harness.debt.state == .none)
-    // The lid-closed hold is untouched by the nested release.
     #expect(harness.coordinator.holdCount == 1)
     #expect(harness.sleep.live)
 }
@@ -218,7 +215,6 @@ private struct Harness {
     #expect(harness.coordinator.setLowPowerMode(true, for: client)
         == .applied(personalSources: [.battery]))
     #expect(harness.power.writes == ["charger:lowpowermode=1"])
-    // A later client learns the same personal sources from the record.
     let second = UUID()
     _ = harness.coordinator.setHold(true, for: second)
     #expect(harness.coordinator.setLowPowerMode(true, for: second)
@@ -271,7 +267,6 @@ private struct Harness {
     #expect(harness.power.live == laptop)
     #expect(harness.debt.state == .none)
     #expect(harness.coordinator.lowPowerHoldCount == 0)
-    // Low Power Mode failures never cost the lid-closed hold.
     #expect(harness.coordinator.holdCount == 1)
     #expect(harness.sleep.live)
 }
@@ -393,7 +388,6 @@ private struct Harness {
     #expect(restorable.coordinator.prepareForUpgrade() == .ready(baseline: false))
     #expect(restorable.power.live == laptop)
 
-    // A passing failure is retried, because no daemon follows an uninstall.
     let transient = Harness(
         live: PowerModeSnapshot(battery: mode(1), charger: mode(1)), debt: .valid(debt)
     )
@@ -403,8 +397,6 @@ private struct Harness {
     #expect(transient.debt.state == .none)
     #expect(transient.pauses.count == 1)
 
-    // A restore that still fails never blocks an upgrade or uninstall; the
-    // record stays for a later daemon's launch.
     let stuck = Harness(live: nil, debt: .valid(debt))
     #expect(stuck.coordinator.prepareForUpgrade() == .ready(baseline: false))
     #expect(stuck.debt.state == .valid(debt))
@@ -413,8 +405,6 @@ private struct Harness {
 
 @Test func aRecordedSourceMissingFromTheReadingKeepsTheRecord() {
     let debt = DaemonPowerModeDebt(prior: laptop, setAt: Date(timeIntervalSince1970: 1))
-    // The battery source is missing from this reading; the charger is still
-    // switched and is restored now.
     let harness = Harness(live: PowerModeSnapshot(charger: mode(1)), debt: .valid(debt))
     guard case .blocked = harness.coordinator.reconcilePowerModeAtLaunch() else {
         Issue.record("A missing source must keep the restore record")
@@ -423,7 +413,6 @@ private struct Harness {
     #expect(harness.debt.state == .valid(debt))
     #expect(harness.power.live?[.charger] == mode(2))
 
-    // Once the source reads back, the next attempt restores it and clears the record.
     harness.power.live?[.battery] = mode(1)
     #expect(harness.coordinator.reconcilePowerModeAtLaunch() == .restored(priorValue: false))
     #expect(harness.power.live == laptop)
@@ -435,7 +424,6 @@ private struct Harness {
     let harness = Harness(
         live: PowerModeSnapshot(battery: mode(1), charger: mode(1)), debt: .valid(debt)
     )
-    // Writes land, but the confirming read omits the battery source.
     harness.power.readAfterWrite = PowerModeSnapshot(charger: mode(2))
     guard case .blocked = harness.coordinator.reconcilePowerModeAtLaunch() else {
         Issue.record("An unconfirmed restore must keep the restore record")

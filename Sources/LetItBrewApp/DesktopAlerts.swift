@@ -4,8 +4,6 @@ import LetItBrewAlerts
 import LetItBrewAppCore
 import Network
 
-/// Hands finished alerts to a channel. `AlertPolicy` has already decided
-/// what to send and written its text; delivery never affects the hold.
 @MainActor
 protocol AlertDelivering: AnyObject {
     func deliver(_ alerts: [Alert])
@@ -22,17 +20,12 @@ enum DesktopAlertAuthorization: Equatable {
     case denied
 }
 
-/// Desktop alerts through the system notification framework, which only
-/// `LetItBrewAlerts` touches. Clicking an alert brings the session's app
-/// forward.
 @MainActor
 final class DesktopAlerts: AlertDelivering {
     static let shared = DesktopAlerts()
 
     private var notifications: AlertNotifications { .shared }
 
-    /// Must run before launch finishes, so a click that launched the app
-    /// still reaches the delegate.
     func install() {
         notifications.install { agentPID in
             _ = SessionHostActivator.activate(agentPID: agentPID)
@@ -50,7 +43,6 @@ final class DesktopAlerts: AlertDelivering {
         }
     }
 
-    /// Asks once; later calls report the person's choice.
     func requestAuthorization() async -> DesktopAlertAuthorization {
         DesktopAlertAuthorization(await notifications.requestAuthorization())
     }
@@ -77,7 +69,6 @@ private extension DesktopAlertAuthorization {
     }
 }
 
-/// Whether the person is at the Mac, for the alert policy.
 enum AlertPresenceReader {
     static func current(lidClosed: Bool, externalDisplay: Bool) -> AlertPresence {
         let session = CGSessionCopyCurrentDictionary() as? [String: Any]
@@ -94,8 +85,6 @@ enum AlertPresenceReader {
     }
 }
 
-/// Whether the Mac can reach a network, for the Wi-Fi alert. Nil until the
-/// first reading, so launch never counts as a drop.
 final class NetworkReachability: @unchecked Sendable {
     private let monitor = NWPathMonitor()
     private let lock = NSLock()

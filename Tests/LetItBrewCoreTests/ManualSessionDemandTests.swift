@@ -65,7 +65,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
     #expect(decision.reason == "1 working, manual session, 1 hold")
     #expect(decision.wantedBy == HoldDemandCount(agents: 1, holds: 1, manualSessions: 1))
 
-    // An agent going idle leaves the session's hold in place.
     let agentsIdle = decide(sessions: [idle], demands: [.manualSession(deadline: nil)],
                             now: now, settings: Settings(), power: plugged)
     #expect(agentsIdle.holdSystem)
@@ -80,8 +79,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
     #expect(decision.holdSystem)
 }
 
-/// Each power rule releases a manual session, in the same priority order as
-/// agents, and still reports that the session wanted the Mac awake.
 @Test func powerRulesReleaseManualSessionsInPriorityOrder() {
     var settings = Settings()
     settings.onlyWhileConnectedToPower = true

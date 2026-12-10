@@ -64,8 +64,6 @@ private func working(updatedAgo seconds: TimeInterval = 0) -> SessionRecord {
     #expect(decision.holdSystem)
 }
 
-/// Each power rule releases a hold, in the same priority order as agents,
-/// and still reports that a hold wanted the Mac awake.
 @Test func powerRulesReleaseHoldsInPriorityOrder() {
     var settings = Settings()
     settings.onlyWhileConnectedToPower = true
@@ -135,7 +133,6 @@ private func working(updatedAgo seconds: TimeInterval = 0) -> SessionRecord {
     let live = storage.loadLive(startTime: { pid in
         switch pid {
         case 10: holdStart.addingTimeInterval(-0.01)
-        // The PID now belongs to a process that started after the hold.
         case 13: holdStart.addingTimeInterval(HoldRecord.startTolerance + 1)
         default: nil
         }
@@ -143,7 +140,6 @@ private func working(updatedAgo seconds: TimeInterval = 0) -> SessionRecord {
 
     #expect(live.map(\.pid) == [10])
     let remaining = try FileManager.default.contentsOfDirectory(atPath: directory.path).sorted()
-    // The unreadable file may be mid-write, so it is skipped, not deleted.
     #expect(remaining == ["10.json", "12.json"])
     storage.remove(pid: 10)
     #expect(storage.loadAll().isEmpty)
@@ -162,7 +158,6 @@ private func working(updatedAgo seconds: TimeInterval = 0) -> SessionRecord {
     #expect(storage.loadResults() == [result])
     #expect(storage.loadResults() == [result])
 
-    // A newer hold that reused the PID is not removed with the old result.
     let newer = HoldResult(hold: hold(pid: 10, label: "make"), endedAt: now.addingTimeInterval(9),
                            exitStatus: 0)
     try storage.writeResult(newer)

@@ -1,23 +1,14 @@
 import Foundation
 import LetItBrewCore
 
-/// What the person turned on in Settings → Alerts. Alerts are opt-in: a new
-/// install and an update from 1.x both start with desktop alerts off.
 public struct AlertSettings: Equatable, Sendable {
     public var desktopAlerts: Bool
     public var needsYou: Bool
-    /// Agents and held commands that ran for 3 minutes or more.
     public var finished: Bool
-    /// The hold released by the battery floor, connected-power-only, Low
-    /// Power Mode, or heat.
     public var stoppedForPower: Bool
-    /// The network stayed down for 60 seconds while the lid was closed and
-    /// something was held.
     public var wifiDropped: Bool
     public var hideProjectNames: Bool
-    /// ntfy is set up and a test has reached the server.
     public var phoneAlerts: Bool
-    /// Send to the phone even while the person is at the Mac.
     public var alwaysSendToPhone: Bool
 
     public init(
@@ -41,13 +32,10 @@ public struct AlertSettings: Equatable, Sendable {
     }
 }
 
-/// Whether the person is at the Mac. Desktop alerts ignore it; phone
-/// alerts go out only when the person is away.
 public struct AlertPresence: Equatable, Sendable {
     public let lidClosed: Bool
     public let screenLocked: Bool
     public let secondsSinceLastInput: TimeInterval
-    /// An external display is active, so a closed lid may be a docked Mac.
     public let externalDisplay: Bool
 
     public init(
@@ -64,9 +52,6 @@ public struct AlertPresence: Equatable, Sendable {
 
     public static let awayAfterNoInput: TimeInterval = 5 * 60
 
-    /// Lid closed, screen locked, or five minutes with no keyboard or mouse.
-    /// A closed lid with an external display is a docked Mac someone may be
-    /// using, so there only the lock and the idle time count.
     public var isAway: Bool {
         (lidClosed && !externalDisplay) || screenLocked
             || secondsSinceLastInput >= Self.awayAfterNoInput
@@ -78,28 +63,14 @@ public enum AlertWaitKind: Equatable, Sendable {
     case answer
 }
 
-/// One session as alerts see it. There is deliberately no field for prompt
-/// text, questions, tool names, or commands, so none can reach an alert. A
-/// held command's alert can name its program, never its arguments.
 public struct AlertSessionObservation: Equatable, Sendable {
     public let id: String
-    /// The agent's tool identifier, such as "claude".
     public let agent: String
-    /// The project folder's name.
     public let project: String
-    /// Nil unless the session is Waiting on the person as the menu shows it:
-    /// a wait whose approved command is running counts as Working.
     public let wait: AlertWaitKind?
-    /// Whether the session is Working (or monitoring work it started) as the
-    /// menu shows it. Never true while `wait` is set.
     public let working: Bool
-    /// Whether the session is Idle: its turn is over. A session that is
-    /// none of Working, Waiting, or Idle (a lapsed monitoring lease) has not
-    /// finished.
     public let idle: Bool
-    /// When the record last changed state.
     public let stateChangedAt: Date
-    /// Brings the session's app forward when the alert is clicked.
     public let agentPID: Int32?
 
     public init(
@@ -125,24 +96,15 @@ public struct AlertSessionObservation: Equatable, Sendable {
 
 public struct AlertSessionState: Equatable, Sendable {
     public let observation: AlertSessionObservation
-    /// Start of the current unbroken Waiting stretch, as seen by polling.
     public let waitingSince: Date?
-    /// Start of the current unbroken Working stretch, as seen by polling.
     public let workingSince: Date?
-    /// This wait passed 30 seconds while the person was at the Mac, and the
-    /// phone has not had its alert yet.
     var phoneOwed = false
 }
 
-/// One `letitbrew hold` as alerts see it.
 public struct AlertHold: Equatable, Sendable {
-    /// Unique per hold, even when a PID is reused.
     public let id: String
-    /// The held command line, or what names a held process.
     public let label: String
     public let startedAt: Date
-    /// A bare `letitbrew hold`, which ends at Ctrl-C with the person at the
-    /// terminal, so its end is not news.
     public let endsAtTerminal: Bool
 
     public init(id: String, label: String, startedAt: Date, endsAtTerminal: Bool = false) {
@@ -152,7 +114,6 @@ public struct AlertHold: Equatable, Sendable {
         self.endsAtTerminal = endsAtTerminal
     }
 
-    /// A hold is its PID plus its start time, so a reused PID is a new hold.
     public init(_ record: HoldRecord) {
         self.init(
             id: "\(record.pid).\(record.startedAt.timeIntervalSince1970)",
@@ -163,11 +124,9 @@ public struct AlertHold: Equatable, Sendable {
     }
 }
 
-/// A held command that exited and left its exit status.
 public struct AlertHoldResult: Equatable, Sendable {
     public let hold: AlertHold
     public let endedAt: Date
-    /// The command's exit code, or 128 + signal.
     public let exitStatus: Int32
 
     public init(hold: AlertHold, endedAt: Date, exitStatus: Int32) {
@@ -177,17 +136,11 @@ public struct AlertHoldResult: Equatable, Sendable {
     }
 }
 
-/// The hold and its surroundings at one poll.
 public struct AlertMachineState: Equatable, Sendable {
-    /// Whether Let It Brew is holding the Mac awake, after Pause.
     public var held: Bool
-    /// Whether a Working session or a demand wants the hold, power rules
-    /// aside. False while paused.
     public var holdWanted: Bool
-    /// The power rule releasing the hold, from `decide()`.
     public var releasedBy: PowerRule?
     public var lidClosed: Bool
-    /// Nil until the network has been read.
     public var networkReachable: Bool?
 
     public init(
@@ -205,29 +158,15 @@ public struct AlertMachineState: Equatable, Sendable {
     }
 }
 
-/// The sessions and holds at one poll, with how long each session has been
-/// Waiting or Working.
 public struct AlertSnapshot: Equatable, Sendable {
     public let observedAt: Date
     public internal(set) var sessions: [AlertSessionState]
-    /// Holds whose process is running.
     public let holds: [AlertHold]
-    /// Held commands that have exited since the results were last read.
     public let endedHolds: [AlertHoldResult]
-    /// Holds whose result some poll has seen, kept while a live record or
-    /// result remains, so a live record that outlives its result never
-    /// reads as a second ending.
     public let reportedHolds: Set<String>
     public let machine: AlertMachineState
-    /// Start of the current network outage, as seen by polling: set by a
-    /// drop from reachable while the lid is closed and the Mac held, and
-    /// cleared when any of the three ends.
     public let networkDownSince: Date?
 
-    /// A record's state edge alone cannot time a wait: an approved command
-    /// shows the session as Working while the record stays Waiting, and once
-    /// it exits the session is Waiting again with the old edge. So a wait is
-    /// timed from when polling first saw it, never before the previous poll.
     public init(
         observedAt: Date,
         sessions: [AlertSessionObservation],
@@ -258,8 +197,6 @@ public struct AlertSnapshot: Equatable, Sendable {
             let before = previous?.sessions.first { $0.observation.id == session.id }
             let firstSeen = max(session.stateChangedAt, previous?.observedAt ?? .distantPast)
             if session.working {
-                // Working is continuous while every poll sees it, whatever
-                // the record's edges did in between.
                 return AlertSessionState(
                     observation: session,
                     waitingSince: nil,
@@ -297,7 +234,6 @@ public enum AlertDestination: Hashable, Sendable {
 }
 
 public struct Alert: Equatable, Sendable, Identifiable {
-    /// Stable per episode, so a repeated delivery replaces rather than stacks.
     public let id: String
     public let kind: AlertKind
     public let destinations: Set<AlertDestination>
@@ -309,19 +245,9 @@ public struct Alert: Equatable, Sendable, Identifiable {
 
 public enum AlertPolicy {
     public static let needsYouDelay: TimeInterval = 30
-    /// Shorter work never sends a finished alert.
     public static let finishedMinimum: TimeInterval = 3 * 60
-    /// A shorter network outage never sends a Wi-Fi alert.
     public static let wifiDroppedDelay: TimeInterval = 60
 
-    /// Alerts for what changed between two polls, with final wording. An
-    /// alert fires on the poll that crosses its threshold, so reapplying a
-    /// snapshot repeats nothing. Without a previous snapshot there is no
-    /// crossing: launching never alerts for a wait already under way.
-    ///
-    /// A wait that crosses while the person is at the Mac goes to the phone
-    /// once, later, if they become away while it is still waiting. `current`
-    /// records that, so keep it as the next poll's `previous`.
     public static func alerts(
         previous: AlertSnapshot?,
         current: inout AlertSnapshot,
@@ -335,7 +261,6 @@ public enum AlertPolicy {
             alerts += needsYouAlerts(previous: previous, current: &current, presence: presence,
                                      destinations: destinations, settings: settings)
         }
-        // Only the needs-you follow-up has to track anything with no channel.
         guard !destinations.isEmpty else { return alerts }
         if settings.finished {
             alerts += finishedSessionAlerts(previous: previous, current: current,
@@ -354,8 +279,6 @@ public enum AlertPolicy {
         return alerts
     }
 
-    /// The hold was on at the previous poll and a power rule took it away
-    /// while work still wanted it. Staying released is the same episode.
     private static func stoppedAlert(
         previous: AlertSnapshot,
         current: AlertSnapshot,
@@ -384,9 +307,6 @@ public enum AlertPolicy {
         )
     }
 
-    /// The network has been unreachable for `wifiDroppedDelay`, with the
-    /// lid closed and the Mac held throughout. Staying down is the same
-    /// episode.
     private static func wifiAlert(
         previous: AlertSnapshot,
         current: AlertSnapshot,
@@ -410,10 +330,6 @@ public enum AlertPolicy {
         )
     }
 
-    /// Where an alert goes. Every kind shares the same channels: desktop
-    /// whenever desktop alerts are on; the phone only once ntfy is set up,
-    /// and then only while the person is away unless they chose "Always
-    /// send to phone".
     private static func destinations(
         presence: AlertPresence,
         settings: AlertSettings
@@ -426,8 +342,6 @@ public enum AlertPolicy {
         return destinations
     }
 
-    /// A wait that crosses while the person is at the Mac is owed to the
-    /// phone, which gets it once if they become away while it still waits.
     private static func needsYouAlerts(
         previous: AlertSnapshot,
         current: inout AlertSnapshot,
@@ -464,10 +378,6 @@ public enum AlertPolicy {
         return alerts
     }
 
-    /// A session that was Working at the previous poll and is now Idle or
-    /// gone. Going Waiting, or a lapsed lease, is not finishing. The work
-    /// ends at the Idle edge, or at the last poll that saw it Working if the
-    /// session is gone.
     private static func finishedSessionAlerts(
         previous: AlertSnapshot,
         current: AlertSnapshot,
@@ -501,9 +411,6 @@ public enum AlertPolicy {
         }
     }
 
-    /// A held command reports its exit status; a hold that vanishes without
-    /// one (`--pid`, or a killed CLI) is timed to the last poll that saw it.
-    /// A bare hold's end is never alerted.
     private static func finishedHoldAlerts(
         previous: AlertSnapshot,
         current: AlertSnapshot,
@@ -546,10 +453,6 @@ public enum AlertPolicy {
         return settings.hideProjectNames || program.isEmpty ? "A held command" : program
     }
 
-    /// The held program without its arguments, which can hold secrets: the
-    /// label's first word with any folder path removed. A `--pid` hold's
-    /// "Process N" has no arguments and stays whole. A first word the label's
-    /// length limit cut short names no program, so it is empty.
     private static func programName(_ label: String) -> String {
         let words = label.split(separator: " ")
         if words.count == 2, let pid = Int32(words[1]),
@@ -577,7 +480,6 @@ public enum AlertPolicy {
         )
     }
 
-    /// Whole minutes, rounded down.
     private static func minutes(_ duration: TimeInterval) -> Int {
         Int(duration / 60)
     }
@@ -612,7 +514,6 @@ public enum AlertPolicy {
     }
 }
 
-/// The one-time menu tip that offers alerts after updating.
 public enum AlertsTipPolicy {
     public static let title = "Get alerts when an agent needs you?"
     public static let detail = "A desktop notification when an agent waits on you for 30 seconds."

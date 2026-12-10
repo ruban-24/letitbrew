@@ -49,18 +49,15 @@ private func idle(
             stateChangedAt: start.addingTimeInterval(since))
 }
 
-/// Everything alerts see at one poll, `at` seconds after `start`.
 private struct Poll {
     var at: TimeInterval
     var sessions: [AlertSessionObservation] = []
     var holds: [AlertHold] = []
     var ended: [AlertHoldResult] = []
     var machine = AlertMachineState()
-    /// Overrides the run's presence for this poll.
     var presence: AlertPresence?
 }
 
-/// Held awake with work wanting it, lid closed, network up.
 private let heldClosed = AlertMachineState(
     held: true, holdWanted: true, releasedBy: nil, lidClosed: true, networkReachable: true
 )
@@ -114,8 +111,6 @@ private func run(
     return alerts
 }
 
-/// Observes `sessions` at each offset from `start` in turn, returning every
-/// alert produced along the way.
 private func run(
     _ steps: [(TimeInterval, [AlertSessionObservation])],
     settings: AlertSettings = enabled,
@@ -124,7 +119,6 @@ private func run(
     run(steps.map { ($0.0, $0.1, presence) }, settings: settings)
 }
 
-/// Like `run`, with the presence read at each poll.
 private func run(
     _ steps: [(TimeInterval, [AlertSessionObservation], AlertPresence)],
     settings: AlertSettings = phoneSetUp
@@ -161,7 +155,6 @@ private func run(
     ])
     #expect(alerts.count == 1)
 
-    // Answered, then a new wait: a second episode, a second alert.
     let again = session(stateChangedAt: start.addingTimeInterval(700))
     let twoEpisodes = run([
         (0, [waiting]), (31, [waiting]),
@@ -185,16 +178,11 @@ private func run(
 }
 
 @Test func firstSnapshotIsABaselineEvenPastThreshold() {
-    // Launching while a session has waited for minutes is not a new ping.
     #expect(run([(300, [session()])]).isEmpty)
     #expect(run([(300, [session()]), (301, [session()])]).isEmpty)
 }
 
 @Test func reenteringWaitingWithAnOldStateEdgeRestartsTheClock() {
-    // An approved command runs (shown Working), exits before the next hook,
-    // and the record is Waiting again with its original state edge.
-    // Polls are a second apart, so the clock starts at the last poll that
-    // still saw it Working.
     let alerts = run([
         (0, [session()]),
         (5, [session(wait: nil)]),
@@ -219,8 +207,6 @@ private func run(
 @Test func aWaitThatBeganBeforeThePreviousPollCountsFromItsEdge() {
     let earlier = session(stateChangedAt: start.addingTimeInterval(-20))
     #expect(run([(0, [session(wait: nil)]), (1, [earlier])]).isEmpty)
-    // The session was not waiting at the previous poll, so the clock starts
-    // there, not 20 seconds before it.
     #expect(run([(0, [session(wait: nil)]), (1, [earlier]), (29, [earlier])]).isEmpty)
     #expect(run([(0, [session(wait: nil)]), (1, [earlier]), (30, [earlier])]).count == 1)
 }
@@ -290,8 +276,6 @@ private func run(
 }
 
 @Test func alertTextIsBuiltOnlyFromAgentFolderAndWaitKind() {
-    // The policy's input has no field for prompt text, questions, tool names
-    // or commands; every output string comes from this fixed vocabulary.
     let alerts = run([
         (0, [session(), session("x", agent: "codex", wait: .answer)]),
         (30, [session(), session("x", agent: "codex", wait: .answer)]),
@@ -311,8 +295,6 @@ private func run(
     #expect(AlertsTipPolicy.title == "Get alerts when an agent needs you?")
 }
 
-// MARK: Finished
-
 @Test func agentFinishedAlertsWhenWorkOfThreeMinutesGoesIdle() {
     #expect(run([
         Poll(at: 0, sessions: [working()]),
@@ -331,7 +313,6 @@ private func run(
 }
 
 @Test func agentFinishedAlertsWhenTheSessionEndsAfterThreeMinutes() {
-    // Work ends at the last poll that saw it Working.
     #expect(run([
         Poll(at: 0, sessions: [working()]),
         Poll(at: 179.9, sessions: [working()]),
@@ -364,8 +345,6 @@ private func run(
 }
 
 @Test func workUnderWayAtLaunchFinishesWithItsFullLength() {
-    // The first snapshot is a baseline for crossings, but work that began
-    // before launch still ends after it.
     let alerts = run([
         Poll(at: 840, sessions: [working(agent: "codex", project: "api-server")]),
         Poll(at: 841, sessions: [idle(agent: "codex", project: "api-server", since: 841)]),
@@ -422,7 +401,6 @@ private func run(
     #expect(failed.map(\.title) == ["npm failed"])
     #expect(failed.map(\.body) == ["Failed after 6 min"])
 
-    // Ended by a signal (128 + signal) is a failure too.
     #expect(run([
         Poll(at: 0, holds: [hold()]),
         Poll(at: 361, ended: [ended(after: 6, status: 130)]),
@@ -430,7 +408,6 @@ private func run(
 }
 
 @Test func heldCommandAlertsNameOnlyTheProgram() {
-    // Arguments can hold secrets, and a phone alert can go to a public server.
     func title(_ label: String) -> [String] {
         run([
             Poll(at: 0, holds: [hold(label)]),
@@ -441,11 +418,9 @@ private func run(
     #expect(title("/usr/local/bin/psql postgres://u:pw@host") == ["psql finished"])
     #expect(title("sh -c sleep 200") == ["sh finished"])
     #expect(title("make") == ["make finished"])
-    // Labels without arguments stay whole.
     #expect(title("Process 4182") == ["Process 4182 finished"])
     #expect(title(HoldRecord.terminalLabel) == ["Terminal finished"])
     #expect(title("") == ["A held command finished"])
-    // A program path cut short by the label's length limit has no sure name.
     #expect(title(HoldRecord.label(for: ["/Users/me/" + String(repeating: "deep/", count: 12) + "tool", "-v"]))
         == ["A held command finished"])
 }
@@ -472,7 +447,6 @@ private func run(
 }
 
 @Test func heldCommandAlertsOnceWhileItsResultLingers() {
-    // The result can land while the exited process still shows as held.
     let result = ended(after: 22, status: 0)
     let alerts = run([
         Poll(at: 0, holds: [hold()]),
@@ -484,8 +458,6 @@ private func run(
 }
 
 @Test func aReportedHoldStaysReportedWhileItsLiveRecordOutlivesTheResult() {
-    // Overlapping polls: one applies the result and removes it, while a
-    // later read still sees the live record but no longer the result.
     let alerts = run([
         Poll(at: 0, holds: [hold()]),
         Poll(at: 361, holds: [hold()], ended: [ended(after: 6, status: 1)]),
@@ -506,8 +478,6 @@ private func run(
 }
 
 @Test func holdWithoutAnExitStatusSaysFinished() {
-    // `--pid` and bare holds, or a hold whose CLI was killed: the hold
-    // vanishes, timed to the last poll that saw it.
     let alerts = run([
         Poll(at: 0, holds: [hold("Process 4182")]),
         Poll(at: 1320, holds: [hold("Process 4182")]),
@@ -546,8 +516,6 @@ private func run(
     ]).isEmpty)
 }
 
-// MARK: Stopped for battery or heat
-
 @Test func stoppedForBatteryOrHeatNamesTheRule() {
     func stopped(_ rule: PowerRule) -> [Alert] {
         run([Poll(at: 0, machine: heldClosed), Poll(at: 1, machine: released(rule))])
@@ -561,7 +529,6 @@ private func run(
     #expect(stopped(.lowPowerMode).map(\.body) == ["Low Power Mode turned on."])
     #expect(stopped(.thermal).map(\.body) == ["It got too warm."])
     #expect(stopped(.thermal).first?.agentPID == nil)
-    // An unreadable battery is not one of the four rules.
     #expect(stopped(.unknownBattery).isEmpty)
 }
 
@@ -575,7 +542,6 @@ private func run(
     ])
     #expect(alerts.count == 1)
 
-    // Held again, then released again: a second episode.
     let twice = run([
         Poll(at: 0, machine: heldClosed),
         Poll(at: 1, machine: released(.thermal)),
@@ -587,17 +553,14 @@ private func run(
 }
 
 @Test func stoppedNeedsAHoldThatSomethingStillWanted() {
-    // Work ended as the rule kicked in: nothing was stopped.
     #expect(run([
         Poll(at: 0, machine: heldClosed),
         Poll(at: 1, machine: released(.thermal, wanted: false)),
     ]).isEmpty)
-    // Never held: work that starts on a low battery was not stopped.
     #expect(run([
         Poll(at: 0, machine: released(.batteryFloor(20), wanted: false)),
         Poll(at: 1, machine: released(.batteryFloor(20))),
     ]).isEmpty)
-    // Paused, or released for no power rule.
     #expect(run([
         Poll(at: 0, machine: heldClosed),
         Poll(at: 1, machine: AlertMachineState(held: false, holdWanted: false, releasedBy: nil,
@@ -614,13 +577,10 @@ private func run(
     #expect(AlertSettings().stoppedForPower == true)
 }
 
-// MARK: Wi-Fi dropped
-
 @Test func wifiDroppedWaitsSixtySecondsOfContinuousOutage() {
     var wifi = enabled
     wifi.wifiDropped = true
     #expect(AlertPolicy.wifiDroppedDelay == 60)
-    // First seen down at 10 s; 59.9 s later nothing, at 60 s exactly one.
     #expect(run([
         Poll(at: 0, machine: heldClosed),
         Poll(at: 10, machine: offline()),
@@ -632,7 +592,6 @@ private func run(
         Poll(at: 69.9, machine: offline()),
         Poll(at: 70, machine: offline()),
     ], settings: wifi).map(\.kind) == [.wifiDropped])
-    // A drop that recovers within 60 s sends nothing.
     #expect(run([
         Poll(at: 0, machine: heldClosed),
         Poll(at: 10, machine: offline()),
@@ -656,7 +615,6 @@ private func run(
     #expect(alerts.map(\.title) == ["Wi-Fi dropped while your Mac was closed"])
     #expect(alerts.map(\.body) == ["Agents may be stuck until it reconnects."])
 
-    // Back, then gone again for 60 s: a second episode.
     #expect(run([
         Poll(at: 0, machine: heldClosed), Poll(at: 1, machine: offline()),
         Poll(at: 61, machine: offline()), Poll(at: 62, machine: heldClosed),
@@ -673,14 +631,11 @@ private func run(
     #expect(run([Poll(at: 0, machine: heldClosed), Poll(at: 1, machine: offline(held: false)),
                  Poll(at: 300, machine: offline(held: false))],
                 settings: wifi).isEmpty)
-    // Already down when the lid closed: the drop happened with the person there.
     var openOffline = offline(lidClosed: false)
     openOffline.held = true
     #expect(run([Poll(at: 0, machine: openOffline), Poll(at: 1, machine: offline()),
                  Poll(at: 300, machine: offline())],
                 settings: wifi).isEmpty)
-    // The lid opening or the hold ending within the 60 s ends the episode,
-    // and closing again with the network still down does not start one.
     #expect(run([Poll(at: 0, machine: heldClosed), Poll(at: 1, machine: offline()),
                  Poll(at: 30, machine: offline(lidClosed: false)),
                  Poll(at: 31, machine: offline()), Poll(at: 300, machine: offline())],
@@ -689,7 +644,6 @@ private func run(
                  Poll(at: 30, machine: offline(held: false)),
                  Poll(at: 31, machine: offline()), Poll(at: 300, machine: offline())],
                 settings: wifi).isEmpty)
-    // The first reading after launch is a baseline, not a drop.
     var unknown = heldClosed
     unknown.networkReachable = nil
     #expect(run([Poll(at: 0, machine: unknown), Poll(at: 1, machine: offline()),
@@ -704,7 +658,6 @@ private func run(
 }
 
 @Test func aReusedPIDIsADifferentHold() {
-    // The first hold's process exited and its PID now runs a second hold.
     let first = AlertHold(HoldRecord(pid: 4182, label: "npm run build", startedAt: start))
     let second = AlertHold(HoldRecord(pid: 4182, label: "make",
                                       startedAt: start.addingTimeInterval(1320.5)))
@@ -718,7 +671,6 @@ private func run(
 }
 
 @Test func aMonitoringLeaseRunningOutIsNotFinishing() {
-    // Listed but no longer holding: neither Working, Waiting, nor Idle.
     let leaseEnded = session(wait: nil, stateChangedAt: start)
     #expect(run([
         Poll(at: 0, sessions: [working()]),
@@ -729,7 +681,6 @@ private func run(
 }
 
 @Test func aBareHoldSendsNoFinishedAlert() {
-    // Ended by Ctrl-C in the terminal: the person is right there.
     let bare = AlertHold(HoldRecord(pid: 77, label: HoldRecord.terminalLabel, startedAt: start))
     #expect(run([
         Poll(at: 0, holds: [bare]),
@@ -745,10 +696,6 @@ private func run(
     ]).map(\.title) == ["Process 4182 finished"])
 }
 
-// MARK: Manual sessions
-
-/// The machine state the app derives from `decide()` when a menu manual
-/// session is the only demand, lid closed.
 private func manualSessionMachine(
     deadline: TimeInterval = 3_600,
     at offset: TimeInterval,
@@ -793,8 +740,6 @@ private func manualSessionMachine(
 @Test func manualSessionReachingItsDeadlineSendsNoAlert() {
     var all = enabled
     all.wifiDropped = true
-    // The deadline lands as the Mac overheats and the network drops: the
-    // session ended, nothing was stopped, and nothing is held for Wi-Fi.
     let hot = PowerState(onBattery: false, batteryPercent: 100, thermal: .serious)
     func polls(endingAt end: TimeInterval) -> [Poll] {
         [
@@ -804,11 +749,8 @@ private func manualSessionMachine(
         ]
     }
     #expect(run(polls(endingAt: 600), settings: all).isEmpty)
-    // A second earlier, the session still wanted the hold.
     #expect(run(polls(endingAt: 599), settings: all).map(\.kind) == [.stoppedForPower])
 }
-
-// MARK: Phone destinations
 
 private let phoneSetUp = AlertSettings(desktopAlerts: true, phoneAlerts: true)
 private let waitedThirtySeconds: [(TimeInterval, [AlertSessionObservation])] = [
@@ -850,7 +792,6 @@ private func idle(for seconds: TimeInterval) -> AlertPresence {
 @Test func phoneAlertsAloneStillAlertWhenAway() {
     let phoneOnly = AlertSettings(desktopAlerts: false, phoneAlerts: true)
     #expect(destinations(idle(for: 600), settings: phoneOnly) == [.phone])
-    // At the Mac with desktop alerts off there is nowhere to send.
     #expect(run(waitedThirtySeconds, settings: phoneOnly, presence: present).isEmpty)
 }
 
@@ -869,19 +810,15 @@ private func idle(for seconds: TimeInterval) -> AlertPresence {
                                secondsSinceLastInput: 0, externalDisplay: true)
     #expect(!docked.isAway)
     #expect(destinations(docked) == [.desktop])
-    // Docked, only a locked screen or five idle minutes count.
     #expect(AlertPresence(lidClosed: true, screenLocked: true,
                           secondsSinceLastInput: 0, externalDisplay: true).isAway)
     #expect(!AlertPresence(lidClosed: true, screenLocked: false,
                            secondsSinceLastInput: 299.9, externalDisplay: true).isAway)
     #expect(AlertPresence(lidClosed: true, screenLocked: false,
                           secondsSinceLastInput: 300, externalDisplay: true).isAway)
-    // An external display with the lid open changes nothing.
     #expect(!AlertPresence(lidClosed: false, screenLocked: false,
                            secondsSinceLastInput: 0, externalDisplay: true).isAway)
 }
-
-// MARK: Phone follow-up when the person becomes away
 
 private let lidClosed = AlertPresence(lidClosed: true, screenLocked: false, secondsSinceLastInput: 0)
 
@@ -1003,11 +940,8 @@ private let lidClosed = AlertPresence(lidClosed: true, screenLocked: false, seco
     #expect(alerts.map(\.destinations) == [[.desktop], [.phone]])
 }
 
-// MARK: Every alert type on the phone
-
 private let screenLocked = AlertPresence(lidClosed: false, screenLocked: true, secondsSinceLastInput: 0)
 
-/// Polls that send exactly one alert of each type other than needs-you.
 private let eachOtherKind: [(AlertKind, [Poll])] = [
     (.finished, [Poll(at: 0, sessions: [working()]), Poll(at: 200, sessions: [idle(since: 200)])]),
     (.finished, [Poll(at: 0, holds: [hold()]), Poll(at: 1321, ended: [ended(after: 22, status: 1)])]),
@@ -1028,7 +962,6 @@ private let everyType = AlertSettings(desktopAlerts: true, wifiDropped: true, ph
         #expect(atTheMac.map(\.kind) == [kind])
         #expect(atTheMac.map(\.destinations) == [[.desktop]])
         #expect(away.map(\.destinations) == [[.desktop, .phone]])
-        // The phone gets the desktop's words.
         #expect(away.map(\.title) == atTheMac.map(\.title))
         #expect(away.map(\.body) == atTheMac.map(\.body))
     }
@@ -1051,7 +984,6 @@ private let everyType = AlertSettings(desktopAlerts: true, wifiDropped: true, ph
 }
 
 @Test func onlyANeedsYouWaitGetsALaterPhoneFollowUp() {
-    // An event that alerted at the Mac is not resent on becoming away.
     for (_, polls) in eachOtherKind {
         var later = polls.last!
         later.at += 60

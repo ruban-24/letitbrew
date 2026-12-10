@@ -7,13 +7,10 @@ public protocol DaemonSleepSettingControlling: AnyObject {
 }
 
 public protocol DaemonPowerModeControlling: AnyObject {
-    /// Nil when the setting could not be read or trusted.
     func readPowerModes() -> PowerModeSnapshot?
     func writePowerMode(_ value: PowerModeValue, for source: PowerModeSource) -> Bool
 }
 
-/// The privileged daemon's only system mutations: `disablesleep`, and the
-/// per-source energy mode it switches to Low Power for closed-lid work.
 public final class PMSetDaemonSleepControl: DaemonSleepSettingControlling,
     DaemonPowerModeControlling {
     public init() {}
@@ -31,7 +28,6 @@ public final class PMSetDaemonSleepControl: DaemonSleepSettingControlling,
     }
 
     public func writePowerMode(_ value: PowerModeValue, for source: PowerModeSource) -> Bool {
-        // Only the two energy-mode names parsePowerModes reads may be written.
         guard PMSet.powerModeKeys.contains(value.key), value.value >= 0 else { return false }
         return run([source.pmsetFlag, value.key, String(value.value)]) != nil
     }
@@ -49,8 +45,6 @@ public final class PMSetDaemonSleepControl: DaemonSleepSettingControlling,
             let data = output.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             guard process.terminationStatus == 0 else { return nil }
-            // A successful pmset write is normally silent, so success must
-            // not be inferred from output being nonempty.
             if arguments.first != "-g" { return "ok" }
             let text = String(decoding: data, as: UTF8.self)
             return text.isEmpty ? nil : text

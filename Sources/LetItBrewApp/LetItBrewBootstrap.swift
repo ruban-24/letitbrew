@@ -7,8 +7,6 @@ import LetItBrewCore
 import LetItBrewDaemonCore
 import SwiftUI
 
-/// AppKit delegate for lifecycle and explicit daemon diagnostic commands.
-/// The ordinary application entry point lives in `LetItBrewMenuBarApp`.
 final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Sendable {
     private static let logger = Logger(subsystem: "com.ruban24.letitbrew", category: "bootstrap")
     private var daemonConnection: DaemonConnection?
@@ -17,8 +15,6 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
 #endif
 
     func applicationWillFinishLaunching(_ notification: Notification) {
-        // Before launch finishes, so clicking an alert that launched the app
-        // still brings the session's app forward.
         if LetItBrewRuntimeLaunchMode.current == .ordinary {
             MainActor.assumeIsolated { DesktopAlerts.shared.install() }
         }
@@ -57,7 +53,6 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
 #endif
         case .designPreviewSettings:
 #if DEBUG
-            // LetItBrewSettingsPreviewApp opens its own Settings window.
             break
 #else
             Self.fail(DaemonConnectionFailure.unavailable(
@@ -222,10 +217,6 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         }
     }
 
-    /// Classifies actual service presence and, when present, reconciles its
-    /// exact power baseline before the detached updater is allowed to move a
-    /// bundle. Preference state is intentionally irrelevant: a toggle-off
-    /// daemon is still registered and must take the registered path.
     private func beginUpdatePreparation() {
         Task {
             switch await LiveDaemonUninstallPreparer.reconcile() {
@@ -301,9 +292,6 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
 
 #if DEBUG
 extension LetItBrewAppModel {
-    /// Sample sessions for the design previews: a folder with two agents,
-    /// sessions on their own, one running only background shells, and one
-    /// waiting for approval, on battery.
     @MainActor
     static func designPreview() -> LetItBrewAppModel {
         let now = Date()
