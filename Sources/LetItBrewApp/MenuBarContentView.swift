@@ -7,7 +7,7 @@ struct MenuBarStatusIcon: View {
     let look: SnoozyLook
     let mood: SnoozyMood
     let toolTip: String
-    var onBlack = false
+    var style = SnoozyImages.Style.menuBar
     private static let size: CGFloat = 18
 
     @State private var frame = 0
@@ -24,7 +24,7 @@ struct MenuBarStatusIcon: View {
             mood: mood,
             frame: frameCount > 1 ? frame % frameCount : 0,
             side: Self.size,
-            onBlack: onBlack
+            style: style
         ))
         .task(id: frameCount) {
             frame = 0
@@ -49,15 +49,36 @@ struct MenuBarStatusIcon: View {
     }
 }
 
+extension View {
+    @MainActor
+    func refreshesOnActivationAndPowerChanges(_ model: LetItBrewAppModel) -> some View {
+        onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification
+        )) { _ in
+            model.applicationDidBecomeActive()
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: Notification.Name.NSProcessInfoPowerStateDidChange
+        )) { _ in
+            model.refreshNow()
+        }
+    }
+}
+
 @MainActor
 enum SnoozyImages {
+    enum Style: Hashable {
+        case menuBar
+        case onBlack
+        case colour
+    }
+
     private struct Key: Hashable {
         let look: SnoozyLook
         let mood: SnoozyMood
         let frame: Int
         let side: CGFloat
-        let colour: Bool
-        let onBlack: Bool
+        let style: Style
     }
 
     private static var cache: [Key: NSImage] = [:]
@@ -67,25 +88,29 @@ enum SnoozyImages {
         mood: SnoozyMood,
         frame: Int,
         side: CGFloat,
-        colour: Bool = false,
-        onBlack: Bool = false
+        style: Style
     ) -> NSImage {
-        let key = Key(look: look, mood: mood, frame: frame, side: side, colour: colour, onBlack: onBlack)
+        let key = Key(look: look, mood: mood, frame: frame, side: side, style: style)
         if let image = cache[key] { return image }
 
-        let isTemplate = !colour && !onBlack && mood != .needsYou
+        let isTemplate = style == .menuBar && mood != .needsYou
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
             let dot = NSColor.systemOrange.cgColor
+            let drawing: SnoozyStyle = switch style {
+            case .colour: .colour(dot: dot)
+            case .onBlack: .template(ink: NSColor.white.cgColor, dot: dot)
+            case .menuBar: .template(
+                ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor,
+                dot: dot
+            )
+            }
             look.draw(
                 in: context,
                 mood: mood,
                 frame: frame,
                 scale: min(rect.width, rect.height) / SnoozyLook.canvas,
-                style: colour
-                    ? .colour(dot: dot)
-                    : .template(ink: onBlack ? NSColor.white.cgColor
-                        : isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor, dot: dot)
+                style: drawing
             )
             return true
         }

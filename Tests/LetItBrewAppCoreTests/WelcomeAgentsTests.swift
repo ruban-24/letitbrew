@@ -35,10 +35,10 @@ import LetItBrewCore
     @Test func connectsOnlyTheCheckedAgentsThatAreNotConnectedYet() {
         let toConnect = WelcomeAgents.toConnect(
             listed: [.claude, .codex, .cursor, .gemini],
-            checked: ["codex", "gemini", "claude"],
-            alreadyConnected: ["claude"]
+            checked: [.codex, .gemini, .claude],
+            alreadyConnected: [.claude]
         )
-        #expect(toConnect == ["codex", "gemini"])
+        #expect(toConnect == [.codex, .gemini])
     }
 
     @Test func uncheckedAgentsAreNeverConnected() {
@@ -50,7 +50,7 @@ import LetItBrewCore
     }
 
     @Test func listsDetectedAndAlreadyConnectedAgentsInAgentOrder() {
-        #expect(WelcomeAgents.listed(detected: [.cursor, .claude], connected: ["gemini"])
+        #expect(WelcomeAgents.listed(detected: [.cursor, .claude], connected: [.gemini])
             == [.claude, .cursor, .gemini])
     }
 }

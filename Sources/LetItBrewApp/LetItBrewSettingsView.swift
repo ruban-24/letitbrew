@@ -72,7 +72,7 @@ struct LetItBrewSettingsView: View {
             AppearanceSettingsSection(
                 selection: $model.look,
                 home: $model.snoozyHome,
-                notchAvailable: model.builtInDisplayHasNotch == true
+                notchAvailable: model.notchAvailable
             )
 
             CommandLineToolSettingsSection(

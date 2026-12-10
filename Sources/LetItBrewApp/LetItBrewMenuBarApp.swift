@@ -63,16 +63,7 @@ private struct LetItBrewMenuBarApp: App {
                 toolTip: model.menuBarToolTip
             )
                 .accessibilityLabel(model.menuBarAccessibilityLabel)
-                .onReceive(NotificationCenter.default.publisher(
-                    for: NSApplication.didBecomeActiveNotification
-                )) { _ in
-                    model.applicationDidBecomeActive()
-                }
-                .onReceive(NotificationCenter.default.publisher(
-                    for: Notification.Name.NSProcessInfoPowerStateDidChange
-                )) { _ in
-                    model.refreshNow()
-                }
+                .refreshesOnActivationAndPowerChanges(model)
         }
         .menuBarExtraStyle(.window)
 

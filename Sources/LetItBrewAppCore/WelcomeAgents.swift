@@ -12,16 +12,16 @@ public enum WelcomeAgents {
         }
     }
 
-    public static func listed(detected: [AgentID], connected: Set<String>) -> [AgentID] {
-        AgentID.allCases.filter { detected.contains($0) || connected.contains($0.rawValue) }
+    public static func listed(detected: [AgentID], connected: Set<AgentID>) -> [AgentID] {
+        AgentID.allCases.filter { detected.contains($0) || connected.contains($0) }
     }
 
     public static func toConnect(
         listed: [AgentID],
-        checked: Set<String>,
-        alreadyConnected: Set<String>
-    ) -> [String] {
-        listed.map(\.rawValue).filter {
+        checked: Set<AgentID>,
+        alreadyConnected: Set<AgentID>
+    ) -> [AgentID] {
+        listed.filter {
             checked.contains($0) && !alreadyConnected.contains($0)
         }
     }

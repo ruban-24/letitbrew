@@ -214,14 +214,14 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
             context.saveGState()
             context.addPath(SnoozyShapes.cap)
             context.clip()
-            context.setFillColor(palette.accent2)
+            context.setFillColor(palette.trim)
             for stripe in SnoozyShapes.capStripes {
                 context.addPath(stripe)
                 context.fillPath()
             }
             context.restoreGState()
-            fillAndStroke(SnoozyShapes.capBrim, fill: palette.accent2, in: context, palette: palette, width: 0.7)
-            fillAndStroke(pompom, fill: palette.accent2, in: context, palette: palette, width: 0.8)
+            fillAndStroke(SnoozyShapes.capBrim, fill: palette.trim, in: context, palette: palette, width: 0.7)
+            fillAndStroke(pompom, fill: palette.trim, in: context, palette: palette, width: 0.8)
         case .bearBot:
             guard !palette.isTemplate else { return }
             context.setFillColor(palette.eye)
@@ -298,7 +298,7 @@ private struct SnoozyPalette {
     let dot: CGColor
     let shell: CGColor
     let accent: CGColor
-    let accent2: CGColor
+    let trim: CGColor
     let line: CGColor
     let screen: CGColor
     let screenOff: CGColor
@@ -312,7 +312,7 @@ private struct SnoozyPalette {
             self.dot = dot
             shell = ink
             accent = ink
-            accent2 = ink
+            trim = ink
             line = ink
             screen = ink
             screenOff = ink
@@ -321,7 +321,7 @@ private struct SnoozyPalette {
             isTemplate = false
             self.dot = dot
             screenOff = Self.rgb(0x0C0D14)
-            let hex: (shell: Int, accent: Int, accent2: Int, line: Int, eye: Int) = switch look {
+            let hex: (shell: Int, accent: Int, trim: Int, line: Int, eye: Int) = switch look {
             case .nightcap: (0xFFFFFF, 0x2F3B7A, 0xF6D36B, 0x1B2350, 0xF6D36B)
             case .tvHead: (0xEFE7FB, 0xB79BE6, 0xB79BE6, 0x3B2A5C, 0xFFFFFF)
             case .catBot: (0xF6B48F, 0xE8946B, 0xE8946B, 0x2B2B30, 0xFFF5E8)
@@ -329,7 +329,7 @@ private struct SnoozyPalette {
             }
             shell = Self.rgb(hex.shell)
             accent = Self.rgb(hex.accent)
-            accent2 = Self.rgb(hex.accent2)
+            trim = Self.rgb(hex.trim)
             line = Self.rgb(hex.line)
             screen = line
             ink = line
@@ -338,11 +338,17 @@ private struct SnoozyPalette {
     }
 
     private static func rgb(_ hex: Int) -> CGColor {
-        CGColor(
-            srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-            green: CGFloat((hex >> 8) & 0xFF) / 255,
-            blue: CGFloat(hex & 0xFF) / 255,
-            alpha: 1
+        let channels = SnoozyHex.channels(hex)
+        return CGColor(srgbRed: channels.red, green: channels.green, blue: channels.blue, alpha: 1)
+    }
+}
+
+public enum SnoozyHex {
+    public static func channels(_ hex: Int) -> (red: CGFloat, green: CGFloat, blue: CGFloat) {
+        (
+            CGFloat((hex >> 16) & 0xFF) / 255,
+            CGFloat((hex >> 8) & 0xFF) / 255,
+            CGFloat(hex & 0xFF) / 255
         )
     }
 }
@@ -437,33 +443,5 @@ private enum SnoozyShapes {
         path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
         path.closeSubpath()
         return path
-    }
-}
-
-public enum MenuBarToolTipCopy {
-    public static func resolve(
-        mood: SnoozyMood,
-        workingCount: Int,
-        waitingCount: Int,
-        isKeepingAwake: Bool,
-        idleReason: String
-    ) -> String {
-        switch mood {
-        case .paused:
-            return "Snoozy is paused"
-        case .needsYou:
-            let needs = waitingCount == 1
-                ? "1 agent needs you"
-                : "\(waitingCount) agents need you"
-            return isKeepingAwake ? "Keeping awake · \(needs)" : needs
-        case .awake:
-            switch workingCount {
-            case 0: return "Keeping awake"
-            case 1: return "Keeping awake · 1 agent working"
-            default: return "Keeping awake · \(workingCount) agents working"
-            }
-        case .asleep:
-            return idleReason
-        }
     }
 }

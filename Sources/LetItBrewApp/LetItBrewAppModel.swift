@@ -241,7 +241,7 @@ final class LetItBrewAppModel: ObservableObject {
         didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
     }
     @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
-    @Published private(set) var builtInDisplayHasNotch: Bool?
+    @Published private var lastKnownBuiltInNotch: Bool?
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
@@ -589,7 +589,7 @@ final class LetItBrewAppModel: ObservableObject {
         SnoozyPlacement.resolve(
             home: snoozyHome,
             builtInHasNotch: builtInDisplay.hasNotch,
-            builtInIsOnAndMain: builtInDisplay.isOnAndMain,
+            builtInIsOnAndMain: builtInDisplay.isMain,
             activeSpaceIsFullScreen: builtInDisplay.isFullScreen
         )
     }
@@ -618,9 +618,13 @@ final class LetItBrewAppModel: ObservableObject {
     private func refreshBuiltInDisplay() {
         let reading = BuiltInDisplayReading.current()
         if reading != builtInDisplay { builtInDisplay = reading }
-        if reading.isOn, builtInDisplayHasNotch != reading.hasNotch {
-            builtInDisplayHasNotch = reading.hasNotch
+        if reading.isActive, lastKnownBuiltInNotch != reading.hasNotch {
+            lastKnownBuiltInNotch = reading.hasNotch
         }
+    }
+
+    var notchAvailable: Bool {
+        lastKnownBuiltInNotch == true
     }
 
     var menuBarAccessibilityLabel: String {

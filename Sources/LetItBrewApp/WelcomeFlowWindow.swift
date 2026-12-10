@@ -126,11 +126,11 @@ enum WelcomeStyle {
     ) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let hex = isDark ? dark : light
+            let channels = SnoozyHex.channels(Int(isDark ? dark : light))
             return NSColor(
-                srgbRed: CGFloat((hex >> 16) & 0xFF) / 255,
-                green: CGFloat((hex >> 8) & 0xFF) / 255,
-                blue: CGFloat(hex & 0xFF) / 255,
+                srgbRed: channels.red,
+                green: channels.green,
+                blue: channels.blue,
                 alpha: isDark ? darkAlpha : lightAlpha
             )
         })
@@ -247,7 +247,7 @@ private struct RobotPicture: View {
             if mood == .awake {
                 AwakeLookPreview(look: look, size: size)
             } else {
-                Image(nsImage: SnoozyImages.image(look: look, mood: mood, frame: 0, side: size, colour: true))
+                Image(nsImage: SnoozyImages.image(look: look, mood: mood, frame: 0, side: size, style: .colour))
                     .frame(width: size, height: size)
             }
         }
@@ -261,7 +261,7 @@ struct WelcomeFlowView: View {
 
     @State private var step: WelcomeStep
     @State private var listedAgents: [AgentID] = []
-    @State private var checkedAgents: Set<String> = []
+    @State private var checkedAgents: Set<AgentID> = []
     @State private var agentsLoaded = false
     @State private var settledClosedLidStatus: WelcomeClosedLidStatus?
 
@@ -325,7 +325,7 @@ struct WelcomeFlowView: View {
                 SnoozyLookPicker(selection: $model.look, previewSize: 60)
                 SnoozyHomePicker(
                     home: $model.snoozyHome,
-                    notchAvailable: model.builtInDisplayHasNotch == true
+                    notchAvailable: model.notchAvailable
                 )
                 .frame(width: 380)
             }
@@ -349,9 +349,9 @@ struct WelcomeFlowView: View {
                 for id in WelcomeAgents.toConnect(
                     listed: listedAgents,
                     checked: checkedAgents,
-                    alreadyConnected: Set(listedAgents.map(\.rawValue).filter(model.isAgentWatched))
+                    alreadyConnected: Set(listedAgents.filter { model.isAgentWatched($0.rawValue) })
                 ) {
-                    model.setAgent(id, watched: true)
+                    model.setAgent(id.rawValue, watched: true)
                 }
                 go(to: step.next)
             }
@@ -386,12 +386,12 @@ struct WelcomeFlowView: View {
 
     private func agentRow(_ agent: AgentID) -> some View {
         Toggle(isOn: Binding(
-            get: { checkedAgents.contains(agent.rawValue) },
+            get: { checkedAgents.contains(agent) },
             set: { isOn in
                 if isOn {
-                    checkedAgents.insert(agent.rawValue)
+                    checkedAgents.insert(agent)
                 } else {
-                    checkedAgents.remove(agent.rawValue)
+                    checkedAgents.remove(agent)
                 }
             }
         )) {
@@ -429,9 +429,9 @@ struct WelcomeFlowView: View {
         }
         listedAgents = WelcomeAgents.listed(
             detected: detected,
-            connected: Set(AgentID.allCases.map(\.rawValue).filter(model.isAgentWatched))
+            connected: Set(AgentID.allCases.filter { model.isAgentWatched($0.rawValue) })
         )
-        checkedAgents = Set(listedAgents.map(\.rawValue))
+        checkedAgents = Set(listedAgents)
     }
 
     private var liveClosedLidStatus: WelcomeClosedLidStatus {

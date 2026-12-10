@@ -110,7 +110,7 @@ struct AwakeLookPreview: View {
             mood: .awake,
             frame: frameCount > 1 ? frame % frameCount : 0,
             side: size,
-            colour: true
+            style: .colour
         ))
         .frame(width: size, height: size)
         .accessibilityHidden(true)
