@@ -120,12 +120,12 @@ public enum OperationRecoveryCatalog {
         case .reconcileDaemon:
             guidance(
                 id: "uninstall-reconcile-daemon",
-                title: "Could not check the background service",
+                title: "Could not check the closed-lid service",
                 summary: "Nothing was removed.",
                 steps: [
                     "Keep Snoozy in Applications.",
                     "Restart your Mac, reopen Snoozy, then try uninstalling again.",
-                    "Do not move the app to the Trash until uninstall confirms the background service is reconciled.",
+                    "Do not move the app to the Trash until uninstall confirms the closed-lid service is reconciled.",
                 ],
                 actions: [],
                 diagnostic: diagnostic
@@ -133,12 +133,12 @@ public enum OperationRecoveryCatalog {
         case .unregisterDaemon:
             guidance(
                 id: "uninstall-unregister-daemon",
-                title: "Could not unregister the background service",
+                title: "Could not unregister the closed-lid service",
                 summary: "Nothing was removed.",
                 steps: [
                     "Keep Snoozy installed in Applications.",
                     "Open Snoozy from Applications and try uninstalling again.",
-                    "Do not move the app to the Trash until uninstall confirms the background service is unregistered.",
+                    "Do not move the app to the Trash until uninstall confirms the closed-lid service is unregistered.",
                 ],
                 actions: [.revealApplication],
                 diagnostic: diagnostic
@@ -216,7 +216,7 @@ public enum OperationRecoveryCatalog {
             guidance(
                 id: "uninstall-app",
                 title: "Could not move Snoozy to the Trash",
-                summary: "The background service was already handled.",
+                summary: "The closed-lid service was already handled.",
                 steps: [
                     "Open Applications in Finder.",
                     "Move only Snoozy.app to the Trash.",

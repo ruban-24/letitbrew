@@ -1476,7 +1476,7 @@ final class LetItBrewAppModel: ObservableObject {
         guard FileManager.default.isExecutableFile(atPath: path) else {
             return HelperRunResult(
                 status: -1,
-                output: "Snoozy’s built-in snoozy command is missing.",
+                output: "Snoozy’s built-in command is missing.",
                 timedOut: false
             )
         }

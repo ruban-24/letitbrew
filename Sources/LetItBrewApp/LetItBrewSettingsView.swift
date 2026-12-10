@@ -52,7 +52,7 @@ struct LetItBrewSettingsView: View {
             Button("Uninstall", role: .destructive) { model.confirmUninstall() }
             Button("Cancel", role: .cancel) { model.cancelUninstall() }
         } message: {
-            Text("This disconnects all connected agent integrations, stops Snoozy's background service, removes its settings and session records, and moves Snoozy to the Trash.")
+            Text("This disconnects all connected agent integrations, stops Snoozy's closed-lid service, removes its settings and session records, and moves Snoozy to the Trash.")
         }
     }
 
@@ -536,8 +536,8 @@ struct LetItBrewSettingsView: View {
                      : "Snoozy cleanup needs attention")
                     .font(.headline)
                 Text(bundleWasRemoved
-                     ? "The app bundle and privileged background service are removed. This window remains open only to show you how to finish cleanup."
-                     : "The privileged background service is stopped. This window remains open only to show you how to finish cleanup.")
+                     ? "The app bundle and closed-lid service are removed. This window remains open only to show you how to finish cleanup."
+                     : "The closed-lid service is stopped. This window remains open only to show you how to finish cleanup.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 ScrollView {
@@ -629,7 +629,7 @@ struct LetItBrewSettingsView: View {
     }
 
     private var updateConfirmationMessage: String {
-        "Snoozy will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
+        "Snoozy will download and verify the signed update, briefly quit, safely transition its closed-lid service if present, and relaunch. Your settings and session records stay in place."
     }
 
     private var updateConfirmationBinding: Binding<Bool> {

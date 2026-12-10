@@ -102,7 +102,7 @@ private final class DaemonServiceTransportProbe: @unchecked Sendable {
             finish(.failure(DaemonConnectionFailure.transportUnreachable(
                 domain: NSCocoaErrorDomain,
                 code: NSXPCConnectionInterrupted,
-                message: "The background service interrupted the presence check."
+                message: "The closed-lid service interrupted the presence check."
             )))
         }
         connection.resume()

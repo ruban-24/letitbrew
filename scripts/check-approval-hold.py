@@ -7,7 +7,7 @@ AGENT is claude, copilot, gemini, or qwen. LETITBREW_CLI defaults to
 
 The agent must be installed, signed in, and connected in Settings → Agents. The
 script runs it in a hidden tmux window in a new temporary folder, asks it to run
-`ping`, and reads `letitbrew status --json` for that session:
+`ping`, and reads `snoozy status --json` for that session:
 
 1. While the approval prompt waits, no approved command is running.
 2. After approving, the approved command is running.

@@ -17,7 +17,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
             return failure(
                 .releaseHolds,
                 "Snoozy could not confirm this Mac's sleep settings were fully restored. Nothing was removed.",
-                "system/display power assertion release or daemon lid-hold release did not confirm"
+                "system/display power assertion release or closed-lid service lid-hold release did not confirm"
             )
         }
         return .success(())
@@ -32,7 +32,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .failed(let detail):
             return failure(
                 .reconcileDaemon,
-                "Snoozy could not safely confirm that its background service released the Mac's sleep setting. Restart your Mac, reopen Snoozy, and try uninstalling again. Nothing was removed.",
+                "Snoozy could not safely confirm that its closed-lid service released the Mac's sleep setting. Restart your Mac, reopen Snoozy, and try uninstalling again. Nothing was removed.",
                 detail.message
             )
         }
@@ -47,13 +47,13 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .ineligible(let message):
             return failure(
                 .unregisterDaemon,
-                "This copy of Snoozy can't manage its background service from here. Quit it, then uninstall from a properly signed Snoozy installed directly at /Applications/Snoozy.app — installing it there first if needed.",
+                "This copy of Snoozy can't manage its closed-lid service from here. Quit it, then uninstall from a properly signed Snoozy installed directly at /Applications/Snoozy.app — installing it there first if needed.",
                 message
             )
         case .failed(let message):
             return failure(
                 .unregisterDaemon,
-                "Snoozy could not stop its background service. Nothing was removed.",
+                "Snoozy could not stop its closed-lid service. Nothing was removed.",
                 message
             )
         }

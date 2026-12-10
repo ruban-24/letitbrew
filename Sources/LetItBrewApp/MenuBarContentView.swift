@@ -646,7 +646,7 @@ struct MenuBarContentView: View {
     }
 
     private var updateConfirmationMessage: String {
-        "Snoozy will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
+        "Snoozy will download and verify the signed update, briefly quit, safely transition its closed-lid service if present, and relaunch. Your settings and session records stay in place."
     }
 
     private var updateConfirmationBinding: Binding<Bool> {

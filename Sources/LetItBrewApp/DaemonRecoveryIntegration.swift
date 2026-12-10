@@ -137,7 +137,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
     func prepareForRefresh() async -> DaemonRecoveryPreparationResult {
         guard let connection = takePreparableConnection() else {
             return .failed(message:
-                "No authenticated stale closed-lid service session is available for safe preparation."
+                "No authenticated session with the old closed-lid service is available for safe preparation."
             )
         }
         return await withCheckedContinuation { continuation in
