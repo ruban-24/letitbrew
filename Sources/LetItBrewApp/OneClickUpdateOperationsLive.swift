@@ -15,7 +15,7 @@ private enum LiveUpdateOperationError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsafeInstalledApp:
-            "Run the signed Let It Brew app installed directly at /Applications/Let It Brew.app."
+            "Run the signed Let It Brew app installed directly at /Applications/Snoozy.app."
         case .unsafePath(let detail):
             "An update path was unsafe: \(detail)"
         case .filesystem(let detail):
@@ -36,7 +36,7 @@ final class LiveOneClickUpdateOperations:
     OneClickUpdatePreparationOperations,
     @unchecked Sendable
 {
-    private static let installedApp = URL(fileURLWithPath: "/Applications/Let It Brew.app")
+    private static let installedApp = URL(fileURLWithPath: "/Applications/Snoozy.app")
     private static let supportFiles: [String: Int] = [
         "run-update.sh": 0o755,
         "upgrade-installed-app.sh": 0o755,
@@ -66,7 +66,7 @@ final class LiveOneClickUpdateOperations:
             throw LiveUpdateOperationError.filesystem("no user Caches directory")
         }
         let appCache = caches.appendingPathComponent(
-            "com.ruban24.letitbrew",
+            "com.ruban24.snoozy",
             isDirectory: true
         )
         try fileManager.createDirectory(
@@ -113,7 +113,7 @@ final class LiveOneClickUpdateOperations:
             checksumFile: downloads.appendingPathComponent(release.checksums.name),
             diskImage: downloads.appendingPathComponent(release.dmg.name),
             mountPoint: mount,
-            stagedApp: candidate.appendingPathComponent("Let It Brew.app", isDirectory: true),
+            stagedApp: candidate.appendingPathComponent("Snoozy.app", isDirectory: true),
             updateSupportDirectory: root.appendingPathComponent("UpdateSupport", isDirectory: true),
             resultFile: root.appendingPathComponent("result.json"),
             logFile: root.appendingPathComponent("update.log")
@@ -195,7 +195,7 @@ final class LiveOneClickUpdateOperations:
         )
         let mounted = MountedUpdateImage(
             mountPoint: mountPoint,
-            appBundle: mountPoint.appendingPathComponent("Let It Brew.app", isDirectory: true)
+            appBundle: mountPoint.appendingPathComponent("Snoozy.app", isDirectory: true)
         )
         do {
             try validateAttachPlist(result, expectedMountPoint: mountPoint)
@@ -212,7 +212,7 @@ final class LiveOneClickUpdateOperations:
         location: UpdateCandidateLocation
     ) throws -> VerifiedUpdateCandidate {
         guard try directoryIsOrdinary(appBundle) else {
-            throw LiveUpdateOperationError.invalidCandidate("Let It Brew.app is missing or symlinked")
+            throw LiveUpdateOperationError.invalidCandidate("Snoozy.app is missing or symlinked")
         }
         let verifier = installedBundle.bundleURL.appendingPathComponent(
             "Contents/Resources/UpdateSupport/verify-artifact.sh"
@@ -249,7 +249,7 @@ final class LiveOneClickUpdateOperations:
         else {
             throw LiveUpdateOperationError.invalidCandidate("version or build metadata is malformed")
         }
-        let executable = appBundle.appendingPathComponent("Contents/MacOS/LetItBrew")
+        let executable = appBundle.appendingPathComponent("Contents/MacOS/Snoozy")
         return VerifiedUpdateCandidate(
             version: version,
             build: build,
@@ -409,7 +409,7 @@ final class LiveOneClickUpdateOperations:
             in: .userDomainMask
         ).first else { return nil }
         return caches
-            .appendingPathComponent("com.ruban24.letitbrew", isDirectory: true)
+            .appendingPathComponent("com.ruban24.snoozy", isDirectory: true)
             .appendingPathComponent("Updates", isDirectory: true)
             .standardizedFileURL
     }
@@ -417,7 +417,7 @@ final class LiveOneClickUpdateOperations:
     private func requireSafeInstalledApp() throws {
         let actual = installedBundle.bundleURL.resolvingSymlinksInPath().standardizedFileURL
         guard actual == Self.installedApp,
-              installedBundle.bundleIdentifier == "com.ruban24.letitbrew",
+              installedBundle.bundleIdentifier == "com.ruban24.snoozy",
               try directoryIsOrdinary(installedBundle.bundleURL)
         else {
             throw LiveUpdateOperationError.unsafeInstalledApp
@@ -465,7 +465,7 @@ final class LiveOneClickUpdateOperations:
             )
         case .invalidAppBundle:
             throw LiveUpdateOperationError.invalidDiskImage(
-                "Let It Brew.app is missing or is not an ordinary directory"
+                "Snoozy.app is missing or is not an ordinary directory"
             )
         }
     }

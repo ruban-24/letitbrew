@@ -63,6 +63,6 @@ final class LiveOneClickUpdateEnvironment: OneClickUpdateEnvironment, @unchecked
         let version = bundle.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "unknown"
-        return "LetItBrew/\(version) (macOS; +https://github.com/ruban-24/letitbrew)"
+        return "Snoozy/\(version) (macOS; +https://github.com/ruban-24/snoozy)"
     }
 }

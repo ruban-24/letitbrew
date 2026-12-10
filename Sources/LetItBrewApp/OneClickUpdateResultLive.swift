@@ -113,7 +113,7 @@ final class LiveUpdateResultStore: @unchecked Sendable {
 
     private var updateBaseURL: URL? {
         fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("com.ruban24.letitbrew", isDirectory: true)
+            .appendingPathComponent("com.ruban24.snoozy", isDirectory: true)
             .appendingPathComponent("Updates", isDirectory: true)
             .standardizedFileURL
     }

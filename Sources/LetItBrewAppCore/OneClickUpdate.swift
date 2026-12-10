@@ -103,7 +103,7 @@ public enum UpdateReleaseValidationFailure: Error, Equatable, LocalizedError, Se
 
 public enum StableUpdateReleaseParser {
     public static let endpoint = URL(
-        string: "https://api.github.com/repos/ruban-24/letitbrew/releases/latest"
+        string: "https://api.github.com/repos/ruban-24/snoozy/releases/latest"
     )!
     public static let maximumDMGSize: Int64 = 128 * 1_024 * 1_024
     public static let maximumChecksumSize: Int64 = 1_024 * 1_024
@@ -123,8 +123,8 @@ public enum StableUpdateReleaseParser {
             throw UpdateReleaseValidationFailure.invalidStableTag(response.tagName)
         }
 
-        let dmgName = "LetItBrew-\(version).dmg"
-        let checksumName = "LetItBrew-\(version)-SHA256SUMS"
+        let dmgName = "Snoozy-\(version).dmg"
+        let checksumName = "Snoozy-\(version)-SHA256SUMS"
         let dmg = try asset(
             named: dmgName,
             in: response.assets,
@@ -146,13 +146,13 @@ public enum StableUpdateReleaseParser {
         let releaseTag = "v\(release.version)"
         try validate(
             release.dmg,
-            named: "LetItBrew-\(release.version).dmg",
+            named: "Snoozy-\(release.version).dmg",
             maximumSize: maximumDMGSize,
             releaseTag: releaseTag
         )
         try validate(
             release.checksums,
-            named: "LetItBrew-\(release.version)-SHA256SUMS",
+            named: "Snoozy-\(release.version)-SHA256SUMS",
             maximumSize: maximumChecksumSize,
             releaseTag: releaseTag
         )
@@ -238,7 +238,7 @@ public enum StableUpdateReleaseParser {
               url.query == nil,
               url.fragment == nil
         else { return false }
-        return url.path == "/ruban-24/letitbrew/releases/download/\(releaseTag)/\(assetName)"
+        return url.path == "/ruban-24/snoozy/releases/download/\(releaseTag)/\(assetName)"
     }
 
     private static func isSHA256(_ value: String) -> Bool {
