@@ -165,10 +165,11 @@ alert sends.
 
 ### Phone alerts
 
-1. Install the free ntfy app from the App Store or Google Play.
-2. In Settings → Alerts, choose Set Up under On your phone. On Android, scan
-   the QR code with the ntfy app. On iPhone, open ntfy, tap +, and paste the
-   topic. The Copy button next to the topic copies it.
+1. In Settings → Alerts, choose Set Up under On your phone. It shows your
+   topic: three easy words and four digits, such as `maple-otter-quiet-4821`.
+2. Get the free ntfy app on your phone. In ntfy, tap + and type the topic
+   exactly, leaving the server as ntfy.sh. On Android you can scan the QR
+   code instead.
 3. Press Send Test. Phone alerts start once the test reaches the server.
 4. If you run your own ntfy server, set its URL and access token in Advanced,
    then press Send Test again. In the ntfy app, add the same server and login.

@@ -56,26 +56,34 @@ struct PhoneAlertsSettingsSection: View {
             button: Button(phone.hasSentTest ? "Turn Off" : "Cancel") { phone.cancel() }
         )
 
-        HStack(alignment: .top, spacing: 14) {
-            qrCode(configuration, size: 92)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("1. Install ntfy on your phone")
-                    .fontWeight(.medium)
-                Text("Free on the App Store and Google Play.")
+        VStack(alignment: .leading, spacing: 10) {
+            step(1) {
+                Text("Get the free **ntfy** app on your phone.")
+            }
+            step(2) {
+                Text("In ntfy, tap **+** and type this topic exactly:")
+                Text(configuration.topic)
+                    .font(.system(size: 17, weight: .semibold, design: .monospaced))
+                    .textSelection(.enabled)
+                    .padding(.vertical, 2)
+                serverNote(configuration)
+                    .font(.callout)
                     .foregroundStyle(.secondary)
-                Text("2. Scan this code with it")
-                    .fontWeight(.medium)
-                    .padding(.top, 6)
-                Text("It subscribes to your private topic:")
-                    .foregroundStyle(.secondary)
-                topicRow(configuration.topic, topic: configuration.topic)
-                iPhoneHint
+            }
+            step(3) {
+                Text("Tap **Send Test**.")
                 sendTestButton
                     .buttonStyle(.borderedProminent)
-                    .padding(.top, 8)
+                    .padding(.top, 2)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 12) {
+                qrCode(configuration, size: 84)
+                Text("On Android, scan this to open the topic in ntfy.")
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.top, 2)
         }
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.vertical, 4)
 
         Text("Advanced")
@@ -89,19 +97,19 @@ struct PhoneAlertsSettingsSection: View {
             button: Button("Turn Off") { phone.turnOff() }
         )
 
-        HStack(alignment: .top, spacing: 14) {
-            qrCode(configuration, size: 64)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Subscribe another phone by scanning this code in the ntfy app.")
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Your topic")
+                Text(configuration.topic)
+                    .monospaced()
+                    .textSelection(.enabled)
+                Text("Type it into ntfy on another phone.")
+                    .font(.callout)
                     .foregroundStyle(.secondary)
-                topicRow(configuration.displayAddress, topic: configuration.topic)
-                iPhoneHint
-                sendTestButton
-                    .padding(.top, 6)
             }
-            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 8)
+            sendTestButton
         }
-        .padding(.vertical, 4)
 
         Toggle(isOn: $phone.alwaysSendToPhone) {
             Text("Always send to phone")
@@ -133,24 +141,21 @@ struct PhoneAlertsSettingsSection: View {
         }
     }
 
-    private func topicRow(_ shown: String, topic: String) -> some View {
-        HStack(spacing: 6) {
-            Text(shown)
-                .monospaced()
-                .textSelection(.enabled)
-            Button("Copy") {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(topic, forType: .string)
-            }
-            .controlSize(.small)
-            .accessibilityLabel("Copy topic")
+    private func step<Content: View>(_ number: Int, @ViewBuilder _ content: () -> Content) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number).")
+                .fontWeight(.medium)
+                .monospacedDigit()
+            VStack(alignment: .leading, spacing: 4, content: content)
         }
     }
 
-    private var iPhoneHint: some View {
-        Text("On iPhone, open ntfy, tap +, and paste this topic.")
-            .font(.callout)
-            .foregroundStyle(.secondary)
+    private func serverNote(_ configuration: NtfyConfiguration) -> Text {
+        let warning = "Anyone with this topic can read your alerts, so keep it to yourself."
+        guard configuration.server == NtfyServer.default else {
+            return Text("Choose \(NtfyServer.displayHost(configuration.server)) as the server in ntfy. \(warning)")
+        }
+        return Text("Leave the server as ntfy.sh. \(warning)")
     }
 
     private var workingStatus: Text {
@@ -175,7 +180,7 @@ struct PhoneAlertsSettingsSection: View {
 
     private func qrCode(_ configuration: NtfyConfiguration, size: CGFloat) -> some View {
         Group {
-            if let image = NtfyQRCode.image(for: configuration.topicURL) {
+            if let image = NtfyQRCode.image(for: configuration.androidSubscribeLink) {
                 Image(nsImage: image)
                     .interpolation(.none)
                     .resizable()
@@ -186,7 +191,7 @@ struct PhoneAlertsSettingsSection: View {
             }
         }
         .frame(width: size, height: size)
-        .accessibilityLabel("QR code for your ntfy topic")
+        .accessibilityLabel("QR code that opens your topic in ntfy on Android")
     }
 
     @ViewBuilder
