@@ -670,8 +670,11 @@ stand-ins. These need a person, a notary profile or the renamed repository.
    "Drag Snoozy to Applications" and "Then open it from Applications to get
    started." Snoozy sits left of the arrow and Applications right of it, on
    the same row, with nothing cut off and no scroll bars. The picture is the
-   same in both appearances. Finder's black icon labels ("Snoozy",
-   "Applications") sit on the light pills in the art and are readable.
+   same in both appearances. Finder draws the icon labels ("Snoozy",
+   "Applications") in black, so the art adds light pills behind them; these
+   are not in the approved mockup. In light and dark appearance, decide to
+   keep the pills or drop them (remove the pill loop in
+   `scripts/assets/render-dmg-background.swift` and regenerate).
 3. **Install and identity.** Drag Snoozy to Applications and open it. Get Info
    shows `/Applications/Snoozy.app`.
    `defaults read /Applications/Snoozy.app/Contents/Info CFBundleIdentifier`

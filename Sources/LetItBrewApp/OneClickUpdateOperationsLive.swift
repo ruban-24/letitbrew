@@ -126,7 +126,7 @@ final class LiveOneClickUpdateOperations:
         request.httpMethod = "GET"
         request.setValue("application/octet-stream", forHTTPHeaderField: "Accept")
         request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
-        request.setValue("Let It Brew updater", forHTTPHeaderField: "User-Agent")
+        request.setValue("Snoozy updater", forHTTPHeaderField: "User-Agent")
         let maximum = asset.name.hasSuffix(".dmg")
             ? StableUpdateReleaseParser.maximumDMGSize
             : StableUpdateReleaseParser.maximumChecksumSize
