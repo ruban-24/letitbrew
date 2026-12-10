@@ -206,13 +206,13 @@ public struct DaemonRecoveryPresentation: Equatable, Sendable {
 
 public struct ClosedLidReconnectGrace: Equatable, Sendable {
     public private(set) var isPending = false
-    private var graceUsed = false
+    private var startupCheckSettled = false
 
     public init() {}
 
     public mutating func recoveryStarted() {
         isPending = false
-        graceUsed = false
+        startupCheckSettled = false
     }
 
     public mutating func connected() {
@@ -220,12 +220,12 @@ public struct ClosedLidReconnectGrace: Equatable, Sendable {
     }
 
     public mutating func holdSyncConfirmed() {
-        graceUsed = false
+        startupCheckSettled = true
     }
 
     public mutating func connectionLost() {
-        isPending = !graceUsed
-        graceUsed = true
+        isPending = !startupCheckSettled
+        startupCheckSettled = true
     }
 
     public mutating func connectFailed() {
