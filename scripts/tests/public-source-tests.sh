@@ -153,7 +153,7 @@ if ! grep -Fq 'System Settings > Displays' docs/ATTENDED-UAT.md \
     fail "attended UAT does not name the macOS Displays > Larger Text scaling gate"
 fi
 
-release_producers="scripts/build-release-artifact.sh scripts/create-release-dmg.sh scripts/notarize-release.sh scripts/lib-direct-distribution.sh"
+release_producers="scripts/build-release-artifact.sh scripts/create-release-dmg.sh scripts/notarize-release.sh scripts/lib-direct-distribution.sh scripts/update-homebrew-tap.sh"
 # shellcheck disable=SC2086
 if grep -nE 'LetItBrew-[$*0-9]' $release_producers; then
     fail "release scripts must never name an asset LetItBrew-<version>; Let It Brew 1.0.x's updater would install it"

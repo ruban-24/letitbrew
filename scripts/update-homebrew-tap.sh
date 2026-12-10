@@ -4,8 +4,8 @@ set -uo pipefail
 # shellcheck source=lib-direct-distribution.sh
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)/lib-direct-distribution.sh"
 
-HOMEBREW_TAP_RELEASE_REPO="ruban-24/letitbrew"
-HOMEBREW_TAP_CASK="Casks/letitbrew.rb"
+HOMEBREW_TAP_RELEASE_REPO="ruban-24/snoozy"
+HOMEBREW_TAP_CASK="Casks/snoozy.rb"
 HOMEBREW_TAP_WORK=""
 HOMEBREW_TAP_KEEP_WORK=0
 HOMEBREW_TAP_VERSION=""
@@ -50,7 +50,7 @@ homebrew_tap_fail() {
             if [ -n "$HOMEBREW_TAP_SHA" ]; then
                 printf '    sha256 "%s"\n' "$HOMEBREW_TAP_SHA"
             else
-                printf '    sha256 "<shasum -a 256 of the downloaded LetItBrew-%s.dmg>"\n' "$HOMEBREW_TAP_VERSION"
+                printf '    sha256 "<shasum -a 256 of the downloaded Snoozy-%s.dmg>"\n' "$HOMEBREW_TAP_VERSION"
             fi
             printf '  then commit and push to main.\n'
         fi
@@ -99,10 +99,10 @@ homebrew_tap_run() {
     fi
     HOMEBREW_TAP_VERSION="$version"
     tag="v$version"
-    dmg_name="LetItBrew-$version.dmg"
-    sums_name="LetItBrew-$version-SHA256SUMS"
+    dmg_name="Snoozy-$version.dmg"
+    sums_name="Snoozy-$version-SHA256SUMS"
 
-    HOMEBREW_TAP_WORK="$(/usr/bin/mktemp -d "${TMPDIR:-/private/tmp}/letitbrew-homebrew-tap.XXXXXX")" \
+    HOMEBREW_TAP_WORK="$(/usr/bin/mktemp -d "${TMPDIR:-/private/tmp}/snoozy-homebrew-tap.XXXXXX")" \
         || homebrew_tap_fail "creating a temporary workspace" || return 1
     download="$HOMEBREW_TAP_WORK/download"
     tap="$HOMEBREW_TAP_WORK/tap"
@@ -166,7 +166,7 @@ homebrew_tap_run() {
         return 0
     fi
 
-    homebrew_tap_git -C "$tap" commit --quiet -am "letitbrew $version" \
+    homebrew_tap_git -C "$tap" commit --quiet -am "snoozy $version" \
         || homebrew_tap_fail "committing the cask change" || return 1
     if ! homebrew_tap_git -C "$tap" push --quiet origin HEAD; then
         HOMEBREW_TAP_KEEP_WORK=1
@@ -174,7 +174,7 @@ homebrew_tap_run() {
             "git -C '$tap' push origin HEAD   (the commit is ready in that clone)"
         return 1
     fi
-    printf 'Pushed letitbrew %s to the Homebrew tap.\n' "$version"
+    printf 'Pushed snoozy %s to the Homebrew tap.\n' "$version"
 }
 
 homebrew_tap_main() {
