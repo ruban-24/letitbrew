@@ -1,7 +1,7 @@
 import Foundation
 
 public enum KimiHooks {
-    public static let marker = "__letitbrew_kimi_hook"
+    public static let marker = "__snoozy_kimi_hook"
 
     public static let events = [
         "SessionStart": "SessionStart",

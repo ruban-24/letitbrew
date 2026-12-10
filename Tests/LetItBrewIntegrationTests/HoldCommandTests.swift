@@ -104,7 +104,7 @@ struct HoldCommandTests {
         )
         #expect(try run.wait() == 5)
         #expect(FileManager.default.fileExists(atPath: run.markerPath))
-        #expect(run.stderr.contains("Let It Brew is paused"))
+        #expect(run.stderr.contains("Snoozy is paused"))
         #expect(run.stderr.split(separator: "\n").count == 1)
     }
 
@@ -115,7 +115,7 @@ struct HoldCommandTests {
         )
         #expect(try run.wait() == 0)
         #expect(FileManager.default.fileExists(atPath: run.markerPath))
-        #expect(run.stderr.contains("Let It Brew isn't running"))
+        #expect(run.stderr.contains("Snoozy isn't running"))
         #expect(run.stderr.split(separator: "\n").count == 1)
     }
 
@@ -177,7 +177,7 @@ struct HoldCommandTests {
             appRunning: false
         )
         #expect(try run.wait() == 1)
-        #expect(run.stderr == "letitbrew: no process with PID \(gone.processIdentifier)\n")
+        #expect(run.stderr == "snoozy: no process with PID \(gone.processIdentifier)\n")
         #expect(run.storage.loadAll().isEmpty)
     }
 
@@ -185,13 +185,13 @@ struct HoldCommandTests {
     func malformedHoldPrintsUsage(arguments: [String]) throws {
         let run = try HoldRun(holdArguments: arguments)
         #expect(try run.wait() == 2)
-        #expect(run.stderr.hasPrefix("Usage: letitbrew hold"))
+        #expect(run.stderr.hasPrefix("Usage: snoozy hold"))
     }
 
     @Test func pausedAppWarnsAndBareHoldStillHolds() throws {
         let run = try HoldRun(holdArguments: [], appRunning: true, appPaused: true)
         _ = try run.waitForRecord()
-        #expect(run.stderr.contains("Let It Brew is paused"))
+        #expect(run.stderr.contains("Snoozy is paused"))
         #expect(run.stderr.contains("Holding anyway."))
         #expect(run.stderr.split(separator: "\n").count == 1)
         kill(-run.pid, SIGINT)
@@ -201,7 +201,7 @@ struct HoldCommandTests {
     @Test func appNotRunningWarnsAndPidHoldStillHolds() throws {
         let run = try HoldRun(holdArguments: ["--pid", "1"], appRunning: false, appPaused: false)
         _ = try run.waitForRecord()
-        #expect(run.stderr.contains("Let It Brew isn't running"))
+        #expect(run.stderr.contains("Snoozy isn't running"))
         #expect(run.stderr.split(separator: "\n").count == 1)
         kill(run.pid, SIGTERM)
         #expect(try run.wait() == 128 + SIGTERM)
@@ -334,7 +334,7 @@ private final class HoldRun {
         var status: Int32 = 0
         while waitpid(pid, &status, WNOHANG) == 0 {
             guard Date() < deadline else {
-                throw HoldTestError(description: "letitbrew hold did not exit in time")
+                throw HoldTestError(description: "snoozy hold did not exit in time")
             }
             usleep(20_000)
         }
@@ -358,9 +358,9 @@ private final class HoldRun {
             bundle.deleteLastPathComponent()
         }
         let path = bundle.deletingLastPathComponent()
-            .appendingPathComponent("letitbrew").path
+            .appendingPathComponent("snoozy").path
         guard FileManager.default.isExecutableFile(atPath: path) else {
-            throw HoldTestError(description: "letitbrew not built at \(path)")
+            throw HoldTestError(description: "snoozy not built at \(path)")
         }
         return path
     }

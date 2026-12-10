@@ -88,3 +88,36 @@ private func mixedOwnershipFile() throws -> Data {
         })
     }
 }
+
+@Test func everyAgentUsesASnoozyMarker() {
+    #expect(ClaudeHooks.marker == "__snoozy_hook")
+    #expect(CodexHooks.marker == "__snoozy_codex_hook")
+    #expect(CopilotHooks.marker == "__snoozy_copilot_hook")
+    #expect(OpenCodePlugin.marker == "__snoozy_opencode_plugin")
+    #expect(PiExtension.marker == "__snoozy_pi_extension")
+    #expect(CursorHooks.marker == "__snoozy_cursor_hook")
+    #expect(GeminiHooks.marker == "__snoozy_gemini_hook")
+    #expect(QwenHooks.marker == "__snoozy_qwen_hook")
+    #expect(KimiHooks.marker == "__snoozy_kimi_hook")
+}
+
+@Test func hooksFallBackToTheSnoozyHelper() throws {
+    #expect(ClaudeHooks.fallbackCLIPath == "/Applications/Snoozy.app/Contents/Helpers/snoozy")
+    let command = try ClaudeHooks.hookCommand(event: "Stop", cliPath: "/opt/snoozy")
+    #expect(command.contains("'/Applications/Snoozy.app/Contents/Helpers/snoozy'"))
+    #expect(!command.contains("Let It Brew"))
+}
+
+@Test func removingSnoozyHooksKeepsLetItBrewHooksAsForeign() throws {
+    let letItBrewClaude = "c='/Applications/Let It Brew.app/Contents/Helpers/letitbrew'; \"$c\" hook Stop; : # __letitbrew_hook"
+    let letItBrewCodex = "c='/Applications/Let It Brew.app/Contents/Helpers/letitbrew'; \"$c\" hook codex Stop; : # __letitbrew_codex_hook"
+    let entry = { (command: String) -> [String: Any] in ["hooks": [["type": "command", "command": command]]] }
+    let installed = try object(try ClaudeHooks.install(into: try JSONSerialization.data(withJSONObject: [
+        "hooks": ["Stop": [entry(letItBrewClaude), entry(letItBrewCodex)]]
+    ] as [String: Any]), cliPath: "/opt/snoozy"))
+    #expect(try commands(installed, event: "Stop").contains { $0.contains(ClaudeHooks.marker) })
+
+    let afterClaude = try ClaudeHooks.remove(from: try JSONSerialization.data(withJSONObject: installed))
+    let afterBoth = try object(try CodexHooks.remove(from: afterClaude))
+    #expect(try commands(afterBoth, event: "Stop") == [letItBrewClaude, letItBrewCodex])
+}
