@@ -550,6 +550,7 @@ struct WelcomeFlowView: View {
     private func perform(_ action: WelcomeClosedLidStatus.Action) {
         switch action {
         case .turnOn:
+            settledClosedLidStatus = nil
             if !model.keepWorkingWithLidClosed {
                 model.setKeepWorkingWithLidClosed(true)
             }

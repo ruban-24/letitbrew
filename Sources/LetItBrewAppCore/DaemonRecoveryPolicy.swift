@@ -209,6 +209,10 @@ public struct DaemonRecoveryRequests: Equatable, Sendable {
 
     public init() {}
 
+    public var runningIsSuperseded: Bool {
+        queued != nil
+    }
+
     public mutating func request(
         _ trigger: DaemonRecoveryTrigger,
         whileRunning running: Bool
@@ -234,7 +238,6 @@ public struct ClosedLidReconnectGrace: Equatable, Sendable {
 
     public mutating func recoveryStarted() {
         isPending = false
-        startupCheckSettled = false
     }
 
     public mutating func connected() {

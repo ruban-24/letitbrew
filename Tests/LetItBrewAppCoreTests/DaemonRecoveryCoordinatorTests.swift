@@ -976,7 +976,7 @@ func blockedReconciliationNeverStopsTheDaemon(
     ))
 }
 
-@Test func aNewRecoveryGivesItsStartupCheckOneQuietReconnect() {
+@Test func aRecoveryLaterInTheSessionGetsNoQuietReconnect() {
     var grace = ClosedLidReconnectGrace()
     grace.recoveryStarted()
     grace.connected()
@@ -985,7 +985,7 @@ func blockedReconciliationNeverStopsTheDaemon(
     grace.connected()
     grace.connectionLost()
 
-    #expect(grace.isPending)
+    #expect(!grace.isPending)
 }
 
 @Test func closedLidServiceThatKeepsRefusingHoldSyncsStillAsksToFinishSetup() {

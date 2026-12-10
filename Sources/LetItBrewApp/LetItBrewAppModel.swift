@@ -2161,7 +2161,8 @@ final class LetItBrewAppModel: ObservableObject {
             stateObserver: { [weak self] state in
                 Task { @MainActor in
                     guard let self,
-                          self.daemonRecoveryGeneration == generation
+                          self.daemonRecoveryGeneration == generation,
+                          !self.daemonRecoveryRequests.runningIsSuperseded
                     else { return }
                     self.applyDaemonRecoveryState(state)
                 }

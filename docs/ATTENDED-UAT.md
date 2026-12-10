@@ -78,8 +78,8 @@ runs. With the signed app:
    trust Snoozy's hooks. On a Mac with no agents, the step says none were
    found and Continue moves on.
 5. Closed lid: on a Mac that has never set up Snoozy's closed-lid service,
-   the card reads "Not set up" with Turn On. Click it once: macOS
-   asks for approval and the card reads "Waiting for your approval" with Open System
+   the card reads "Not set up" with Turn On. Click it once: the card reads
+   "Checking", never "Not set up" again, then macOS asks for approval and the card reads "Waiting for your approval" with Open System
    Settings. Allow Snoozy under Login Items & Extensions and return: the card
    changes to "Allowed" on its own. Turn on "Open Snoozy when you log in" and
    confirm Snoozy appears in Login Items. Skip for now also moves on.

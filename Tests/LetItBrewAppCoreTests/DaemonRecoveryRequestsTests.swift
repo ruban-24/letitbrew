@@ -22,3 +22,14 @@ import Testing
     #expect(requests.request(.automaticLaunch, whileRunning: true) == nil)
     #expect(requests.next() == nil)
 }
+
+@Test func aRunWithSetUpQueuedBehindItIsSuperseded() {
+    var requests = DaemonRecoveryRequests()
+    #expect(!requests.runningIsSuperseded)
+
+    _ = requests.request(.userRequestedSetup, whileRunning: true)
+    #expect(requests.runningIsSuperseded)
+
+    _ = requests.next()
+    #expect(!requests.runningIsSuperseded)
+}
