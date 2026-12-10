@@ -4,8 +4,8 @@ import LetItBrewCore
 import SwiftUI
 
 struct MenuBarStatusIcon: View {
-    let icon: BrewIcon
-    let state: BrewIconState
+    let look: SnoozyLook
+    let mood: SnoozyMood
     let toolTip: String
     private static let size: CGFloat = 18
 
@@ -14,13 +14,13 @@ struct MenuBarStatusIcon: View {
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     private var frameCount: Int {
-        icon.frameCount(for: state, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
+        look.frameCount(for: mood, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
     }
 
     var body: some View {
-        Image(nsImage: BrewIconImages.image(
-            icon: icon,
-            state: state,
+        Image(nsImage: SnoozyImages.image(
+            look: look,
+            mood: mood,
             frame: frameCount > 1 ? frame % frameCount : 0,
             side: Self.size
         ))
@@ -28,8 +28,8 @@ struct MenuBarStatusIcon: View {
             frame = 0
             guard frameCount > 1 else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(for: BrewIcon.frameInterval)
-                frame = BrewIcon.frame(after: frame, count: frameCount)
+                try? await Task.sleep(for: SnoozyLook.frameInterval)
+                frame = SnoozyLook.frame(after: frame, count: frameCount)
             }
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(
@@ -48,30 +48,41 @@ struct MenuBarStatusIcon: View {
 }
 
 @MainActor
-enum BrewIconImages {
+enum SnoozyImages {
     private struct Key: Hashable {
-        let icon: BrewIcon
-        let state: BrewIconState
+        let look: SnoozyLook
+        let mood: SnoozyMood
         let frame: Int
         let side: CGFloat
+        let colour: Bool
     }
 
     private static var cache: [Key: NSImage] = [:]
 
-    static func image(icon: BrewIcon, state: BrewIconState, frame: Int, side: CGFloat) -> NSImage {
-        let key = Key(icon: icon, state: state, frame: frame, side: side)
+    /// The menu-bar template image, or with `colour` the full-colour robot
+    /// used by Settings previews.
+    static func image(
+        look: SnoozyLook,
+        mood: SnoozyMood,
+        frame: Int,
+        side: CGFloat,
+        colour: Bool = false
+    ) -> NSImage {
+        let key = Key(look: look, mood: mood, frame: frame, side: side, colour: colour)
         if let image = cache[key] { return image }
 
-        let isTemplate = state != .needsYou
+        let isTemplate = !colour && mood != .needsYou
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            icon.draw(
+            let dot = NSColor.systemOrange.cgColor
+            look.draw(
                 in: context,
-                state: state,
+                mood: mood,
                 frame: frame,
-                scale: min(rect.width, rect.height) / FlaskGeometry.canvas,
-                ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor,
-                dot: NSColor.systemOrange.cgColor
+                scale: min(rect.width, rect.height) / SnoozyLook.canvas,
+                style: colour
+                    ? .colour(dot: dot)
+                    : .template(ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor, dot: dot)
             )
             return true
         }

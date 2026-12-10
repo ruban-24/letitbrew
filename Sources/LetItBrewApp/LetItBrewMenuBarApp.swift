@@ -54,8 +54,8 @@ private struct LetItBrewMenuBarApp: App {
                 .environmentObject(model)
         } label: {
             MenuBarStatusIcon(
-                icon: model.menuBarIcon,
-                state: model.iconState,
+                look: model.look,
+                mood: model.mood,
                 toolTip: model.menuBarToolTip
             )
                 .accessibilityLabel(model.menuBarAccessibilityLabel)

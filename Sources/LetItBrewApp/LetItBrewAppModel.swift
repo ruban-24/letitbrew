@@ -232,10 +232,10 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var holdRows: [MenuHoldPresentation] = []
     @Published private(set) var presentationState: LetItBrewPresentationState = .idle
     @Published private(set) var reason = "Your Mac can sleep"
-    @Published private(set) var iconState: BrewIconState = .idle
+    @Published private(set) var mood: SnoozyMood = .asleep
     @Published private(set) var menuBarToolTip = "Watching for agents"
-    @Published var menuBarIcon: BrewIcon {
-        didSet { defaults.set(menuBarIcon.rawValue, forKey: Keys.menuBarIcon) }
+    @Published var look: SnoozyLook {
+        didSet { SnoozyLookPreference(defaults: defaults).save(look) }
     }
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
@@ -353,7 +353,6 @@ final class LetItBrewAppModel: ObservableObject {
         static let respectLowPowerMode = "respectLowPowerMode"
         static let allowDisplaysToSleep = "allowDisplaysToSleep"
         static let useLowPowerModeWithLidClosed = "useLowPowerModeWithLidClosed"
-        static let menuBarIcon = "menuBarIcon"
         static let automaticUpdateSnapshot = "automaticUpdateSnapshotV1"
         static let desktopAlerts = "desktopAlerts"
         static let needsYouAlerts = "needsYouAlerts"
@@ -476,7 +475,7 @@ final class LetItBrewAppModel: ObservableObject {
             key: Keys.useLowPowerModeWithLidClosed,
             fallback: true
         )
-        menuBarIcon = BrewIcon(storedValue: defaults.string(forKey: Keys.menuBarIcon))
+        look = SnoozyLookPreference(defaults: defaults).load()
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults
         )
@@ -2335,13 +2334,13 @@ final class LetItBrewAppModel: ObservableObject {
             isWaitingForYou: sessions.contains(where: \.isWaiting)
         )
         let waitingCount = sessions.count(where: \.isWaiting)
-        iconState = BrewIconState.resolve(
+        mood = SnoozyMood.resolve(
             isPaused: isPaused,
             isKeepingAwake: isKeepingAwake,
             isWaitingForYou: waitingCount > 0
         )
         menuBarToolTip = MenuBarToolTipCopy.resolve(
-            state: iconState,
+            mood: mood,
             workingCount: sessions.count(where: \.isWorking),
             waitingCount: waitingCount,
             isKeepingAwake: isKeepingAwake,

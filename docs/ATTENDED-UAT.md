@@ -16,32 +16,35 @@ using the affected feature until it is understood.
 
 ## v2.0.0 release scope
 
-### Menu-bar flask
+### Snoozy's moods in the menu bar (#99)
 
-`swift test` proves the flask draws distinct idle, awake, needs-you and paused
-frames, that the awake sequence loops, and that Reduce Motion and Low Power Mode
-leave a single frame. It cannot see the status item. With the signed app, on a
-light menu bar and then a dark one (change the wallpaper or **System Settings →
-Appearance**):
+`swift test` proves each look draws distinct Asleep, Awake, Needs you and
+Paused frames inside its canvas, that the awake loop bobs, blinks and repeats,
+that Reduce Motion and Low Power Mode leave one frame with the eyes open, that
+only Needs you has the orange dot, and that Paused leaves the screen empty. It
+cannot see the status item. With the signed app, on a light menu bar and then a
+dark one (change the wallpaper or **System Settings → Appearance**):
 
-1. With no agent Working, confirm an empty, still flask. Hover it: the tooltip
-   reads "Watching for agents" (or the release reason, such as "Low Power Mode
-   is on").
-2. Start a Claude turn that runs for a minute. Confirm the flask fills and its
-   bubbles rise in a steady loop, and the tooltip reads "Keeping awake · 1 agent
-   working". Open the menu: the icon stays legible on the highlighted button.
-3. Leave a Claude approval unanswered. Confirm the flask is filled and still
-   with an orange dot at its top right, the glyph matches the menu-bar colour on
-   both light and dark bars, and the tooltip reads "1 agent needs you" (with
+1. With no agent Working, confirm Snoozy is asleep (eyes shut, still). Hover
+   it: the tooltip reads "Watching for agents" (or the release reason, such as
+   "Low Power Mode is on").
+2. Start a Claude turn that runs for a minute. Confirm Snoozy is awake: eyes
+   open, a slow bob and an occasional blink, with no jitter. The tooltip reads
+   "Keeping awake · 1 agent working". Open the menu: Snoozy stays legible on the
+   highlighted button.
+3. Leave a Claude approval unanswered. Confirm wide eyes, still, with the orange
+   dot at the top right in a cleared ring; the robot matches the menu-bar colour
+   on both light and dark bars; the tooltip reads "1 agent needs you" (with
    "Keeping awake · " in front while another agent is Working).
-4. Pause Let It Brew. Confirm an empty flask with a slash, distinct from idle,
-   and the tooltip "Let It Brew is paused".
+4. Pause the app. Confirm an empty screen with a slash and a cleared gap either
+   side, distinct from asleep, and the paused tooltip.
 5. With an agent Working, turn on **System Settings → Accessibility → Display →
-   Reduce motion**, then separately turn on Low Power Mode. Each time the flask
-   stops on one filled frame within a second and resumes when switched off.
-6. In Activity Monitor, confirm Let It Brew's CPU stays near zero while the
-   flask is idle, paused, or needs you; it only wakes for frames while awake.
-7. With VoiceOver on, focus the status item: it reads "Let It Brew," then the
+   Reduce motion**, then separately turn on Low Power Mode. Each time Snoozy
+   stops on one frame with its eyes open within a second, and resumes when
+   switched off.
+6. In Activity Monitor, confirm the app's CPU stays near zero while Snoozy is
+   asleep, paused, or needs you; it only wakes for frames while awake.
+7. With VoiceOver on, focus the status item: it reads the app name, then the
    tooltip text.
 
 ### Needs-you desktop alerts (#63)
@@ -306,38 +309,32 @@ Before starting, record `ls -l /usr/local/bin/letitbrew /opt/homebrew/bin/letitb
 11. Restore anything changed so the `ls -l` output matches the record from the
     start.
 
-### Menu-bar icon picker (#67)
+### Snoozy's look picker (#99)
 
-`swift test` proves the beer mug, coffee cup, kettle and cauldron each draw
-distinct idle, awake, needs-you and paused frames inside the canvas, that their
-awake sequences loop (the kettle's in four frames, the others in eight), that
-Reduce Motion and Low Power Mode leave one frame, and that a missing or unknown
-saved choice is the flask. It cannot see the status item or Settings. With the
-signed app:
+`swift test` proves the four looks are offered in order, that a missing,
+unknown or old brew-icon choice loads as Nightcap, and that a saved look comes
+back. It cannot see Settings or check that a choice applies without a relaunch.
+With the signed app:
 
-1. Update from a build without the picker. Confirm the menu bar still shows the
-   flask and Settings → General → Appearance has Flask selected, directly under
-   the launch-at-login group and above Updates.
-2. Confirm the Appearance group reads "Menu bar icon" with "Changes right away.
-   It moves while your Mac is kept awake." under it, then five tiles in one row:
-   Flask, Beer mug, Coffee, Kettle, Cauldron. Each tile's icon (about 30 pt)
-   plays its awake loop; the selected tile has an accent border and a soft
-   accent fill.
-3. With an agent Working, click each tile in turn. The menu-bar icon changes at
-   once without a relaunch and keeps animating: the mug's fizz rises and its
-   foam bobs, the coffee steams, the kettle puffs from its spout, the cauldron
-   bubbles.
-4. For each new icon, at true size on a light menu bar and then a dark one
-   (change the wallpaper or **System Settings → Appearance**), check the
-   1.8 pt stroke reads cleanly next to other status items in all four states:
-   idle (empty, still); awake; needs-you (filled and still, no steam, puffs or
-   bubbles, with the orange dot at the top right in a cleared ring); paused
-   (empty with a slash and a cleared gap either side). Open the menu: the icon
-   stays legible on the highlighted button.
-5. Turn on **Reduce motion**, then separately Low Power Mode. The menu-bar icon
-   and every Settings preview stop on one frame, and resume when switched off.
-6. Choose Cauldron, quit Let It Brew and relaunch it: the cauldron is still in
-   the menu bar and selected in Settings.
+1. On a fresh install, confirm the menu bar shows Nightcap and Settings →
+   General → Appearance has Nightcap selected, directly under the
+   launch-at-login group and above the command-line tool.
+2. Confirm the Appearance group reads "Robot" with "Changes right away. It
+   wakes up while your Mac is kept awake." under it, then four tiles in one row:
+   Nightcap, TV-head, Cat-bot, Bear-bot. Each tile shows the colour robot
+   (about 40 pt) bobbing and blinking; the selected tile has an accent border
+   and a soft accent fill. Check the tiles in light and dark mode.
+3. With an agent Working, click each tile in turn. The menu-bar robot changes
+   at once, without a relaunch, and keeps its awake animation.
+4. For each look, at true size on a light menu bar and then a dark one, check
+   all four moods read cleanly next to other status items (repeat steps 1–4 of
+   "Snoozy's moods in the menu bar"). The 4 looks × 4 moods should match
+   `docs/design/snoozy-2.0/mockups/index.html` → Robots → "Menu bar, true size".
+5. Turn on **Reduce motion**, then separately Low Power Mode. The menu-bar
+   robot and every Settings preview stop on one frame, and resume when
+   switched off.
+6. Choose Bear-bot, quit and relaunch: Bear-bot is still in the menu bar and
+   selected in Settings.
 7. With VoiceOver, move through the tiles: each reads its name and the chosen
    one reads as selected.
 
