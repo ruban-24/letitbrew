@@ -5,7 +5,7 @@ RELEASE_DMG_CONTRACT_FILE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)
 source "$RELEASE_DMG_CONTRACT_FILE"
 
 LETITBREW_RELEASE_TEAM_ID="MV2UL94MDC"
-LETITBREW_RELEASE_APP_ID="com.ruban24.letitbrew"
+LETITBREW_RELEASE_APP_ID="com.ruban24.snoozy"
 RELEASE_WORKFLOW_LOCK_DIR="${RELEASE_WORKFLOW_LOCK_DIR:-}"
 RELEASE_WORKFLOW_LOCK_TOKEN="${RELEASE_WORKFLOW_LOCK_TOKEN:-}"
 
@@ -45,7 +45,7 @@ release_effective_uid() {
 release_lock_acquire() {
     local root="$1"
     local purpose="$2"
-    local lock="$root/.letitbrew-direct-distribution.lock"
+    local lock="$root/.snoozy-direct-distribution.lock"
     local token="${purpose}:$$:${RANDOM}:${RANDOM}"
     [ -z "$RELEASE_WORKFLOW_LOCK_DIR" ] && [ -z "$RELEASE_WORKFLOW_LOCK_TOKEN" ] || {
         release_error "this process already owns a release-workflow lock."
@@ -65,7 +65,7 @@ release_lock_acquire() {
 
 release_lock_is_owned() {
     local root="$1"
-    local expected="$root/.letitbrew-direct-distribution.lock"
+    local expected="$root/.snoozy-direct-distribution.lock"
     local owner
     [ -n "$RELEASE_WORKFLOW_LOCK_TOKEN" ] || return 1
     [ "$RELEASE_WORKFLOW_LOCK_DIR" = "$expected" ] || return 1
@@ -124,7 +124,7 @@ release_version_is_canonical() {
 release_dmg_payload_is_valid() {
     local root="$1" actual_entries expected_entries background_directory background_count package_count
     background_directory="${LETITBREW_DMG_BACKGROUND_ENTRY%/*}"
-    [ -d "$root/Let It Brew.app" ] && [ ! -L "$root/Let It Brew.app" ] || return 1
+    [ -d "$root/Snoozy.app" ] && [ ! -L "$root/Snoozy.app" ] || return 1
     [ -L "$root/Applications" ] \
         && [ "$(/usr/bin/readlink "$root/Applications")" = "$LETITBREW_DMG_APPLICATIONS_SYMLINK" ] \
         || return 1
@@ -204,7 +204,7 @@ release_canonical_existing_private_tmp_dir() {
 release_find_manifest() {
     local root="$1"
     local manifests
-    manifests="$(/usr/bin/find "$root" -maxdepth 1 -type f -name 'LetItBrew-*.manifest' -print)" || return 1
+    manifests="$(/usr/bin/find "$root" -maxdepth 1 -type f -name 'Snoozy-*.manifest' -print)" || return 1
     [ "$(printf '%s\n' "$manifests" | /usr/bin/awk 'NF { count++ } END { print count + 0 }')" -eq 1 ] || return 1
     printf '%s\n' "$manifests"
 }

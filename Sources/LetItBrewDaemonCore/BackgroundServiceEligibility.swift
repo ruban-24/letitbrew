@@ -1,8 +1,8 @@
 import Foundation
 
 public enum BackgroundServiceEligibility {
-    public static let productionAppIdentifier = "com.ruban24.letitbrew"
-    public static let developmentAppIdentifier = "com.ruban24.letitbrew.dev"
+    public static let productionAppIdentifier = "com.ruban24.snoozy"
+    public static let developmentAppIdentifier = "com.ruban24.snoozy.dev"
     public static let expectedTeamIdentifier = "MV2UL94MDC"
 
     public static func mayManageBackgroundServices(

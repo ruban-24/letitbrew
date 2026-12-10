@@ -110,7 +110,7 @@ private struct UserDefaultsLaunchAtLoginChoicePersistence: LaunchAtLoginChoicePe
 }
 
 private enum HoldSettingsPreferenceKey {
-    static let pause = "letitbrewPaused"
+    static let pause = "snoozyPaused"
     static let closedLidEnabled = "keepWorkingWithLidClosed"
     static let migrationCompleted = "holdSettingsMigrationV1Completed"
     static let legacySystemMode = "keepAwakeMode"
@@ -223,7 +223,7 @@ enum UpdateConfirmationSurface {
 @MainActor
 final class LetItBrewAppModel: ObservableObject {
     private static let logger = Logger(
-        subsystem: "com.ruban24.letitbrew",
+        subsystem: "com.ruban24.snoozy",
         category: "lid-close-display"
     )
     @Published private(set) var sessions: [MenuSessionPresentation] = []
@@ -579,8 +579,8 @@ final class LetItBrewAppModel: ObservableObject {
         updateResultTask?.cancel()
         automaticUpdateTask?.cancel()
         daemonRecoveryTask?.cancel()
-        powerAssertion.setSystemHold(false, reason: "Let It Brew quit")
-        powerAssertion.setDisplayHold(false, reason: "Let It Brew quit")
+        powerAssertion.setSystemHold(false, reason: "Snoozy quit")
+        powerAssertion.setDisplayHold(false, reason: "Snoozy quit")
         daemonConnection?.invalidate()
     }
 
@@ -1510,7 +1510,7 @@ final class LetItBrewAppModel: ObservableObject {
         } else {
             persisted = .malformed
         }
-        let registryURL = home.appendingPathComponent("Library/Application Support/LetItBrew/agent-hook-targets.json")
+        let registryURL = home.appendingPathComponent("Library/Application Support/Snoozy/agent-hook-targets.json")
         let registry = AgentLiveDiskReader.readRegistry(at: registryURL)
         let inspections = AgentID.allCases.map { agent -> AgentConnectionInspection in
             let inspected = AgentLiveDiskReader.inspect(
@@ -1633,7 +1633,7 @@ final class LetItBrewAppModel: ObservableObject {
     private nonisolated static func exactTargetSelection(
         agent: AgentID, home: URL, environment: [String: String]
     ) throws -> ExactTargetSelection {
-        let registryURL = home.appendingPathComponent("Library/Application Support/LetItBrew/agent-hook-targets.json")
+        let registryURL = home.appendingPathComponent("Library/Application Support/Snoozy/agent-hook-targets.json")
         let registry: AgentInstallRegistry?
         if FileManager.default.fileExists(atPath: registryURL.path) {
             registry = try JSONDecoder().decode(AgentInstallRegistry.self, from: Data(contentsOf: registryURL))
@@ -2321,11 +2321,11 @@ final class LetItBrewAppModel: ObservableObject {
 
         let systemSettled = powerAssertion.setSystemHold(
             hold.system,
-            reason: "Let It Brew: \(decision.reason)"
+            reason: "Snoozy: \(decision.reason)"
         )
         let displaySettled = powerAssertion.setDisplayHold(
             intent.display,
-            reason: "Let It Brew: \(decision.reason)"
+            reason: "Snoozy: \(decision.reason)"
         )
         synchronizeDaemonHold()
         updateLowPowerRequest(snapshot: snapshot)
@@ -2681,8 +2681,8 @@ final class LetItBrewAppModel: ObservableObject {
         phoneAlertHoldGrace.end()
         requestedSystemHold = false
         requestedLidHold = false
-        powerAssertion.setSystemHold(false, reason: "Let It Brew quit")
-        powerAssertion.setDisplayHold(false, reason: "Let It Brew quit")
+        powerAssertion.setSystemHold(false, reason: "Snoozy quit")
+        powerAssertion.setDisplayHold(false, reason: "Snoozy quit")
         synchronizeDaemonHold()
         updateHoldOwnership()
         Task { [weak self] in
@@ -2802,7 +2802,7 @@ final class LetItBrewAppModel: ObservableObject {
             requestedSystemHold = false
             let released = powerAssertion.setSystemHold(
                 false,
-                reason: "Let It Brew: phone alerts sent"
+                reason: "Snoozy: phone alerts sent"
             )
             updateHoldReleaseFailure(systemReleased: released, displayReleased: true)
         }

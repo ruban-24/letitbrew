@@ -168,12 +168,12 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
 
     public static var defaultFlagURL: URL {
         applicationSupportBase.appendingPathComponent(
-            "Let It Brew/sleep-watchdog-\(launchNonce).flag", isDirectory: false)
+            "Snoozy/sleep-watchdog-\(launchNonce).flag", isDirectory: false)
     }
 
     public static var defaultLeaseURL: URL {
         applicationSupportBase.appendingPathComponent(
-            "Let It Brew/sleep-watchdog.lease", isDirectory: true)
+            "Snoozy/sleep-watchdog.lease", isDirectory: true)
     }
 
     public func isFlagPresent() -> Bool {

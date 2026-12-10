@@ -31,7 +31,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: LetItBrewAppCore
-        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.app-core
+        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.app-core
         SKIP_INSTALL: true
 
   LetItBrewCore:
@@ -42,7 +42,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: LetItBrewCore
-        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.core
+        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.core
         SKIP_INSTALL: true
 
   LetItBrewDaemonCore:
@@ -55,7 +55,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: LetItBrewDaemonCore
-        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.daemon-core
+        PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.daemon-core
         SKIP_INSTALL: true
 
   LetItBrewAlerts:
@@ -74,9 +74,9 @@ targets:
         SKIP_INSTALL: true
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.dev.alerts
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.dev.alerts
         Release:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.alerts
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.alerts
 
   LetItBrew:
     type: application
@@ -86,7 +86,7 @@ targets:
     info:
       path: Config/LetItBrew-Info.plist
       properties:
-        CFBundleDisplayName: "Let It Brew"
+        CFBundleDisplayName: "Snoozy"
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSMinimumSystemVersion: $(MACOSX_DEPLOYMENT_TARGET)
@@ -97,18 +97,18 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: false
-        PRODUCT_NAME: "Let It Brew"
+        PRODUCT_NAME: Snoozy
         PRODUCT_MODULE_NAME: LetItBrew
-        EXECUTABLE_NAME: LetItBrew
+        EXECUTABLE_NAME: Snoozy
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.dev
-          LETITBREW_DAEMON_LABEL: com.ruban24.letitbrew.dev.daemon
-          LETITBREW_DAEMON_PLIST: $(SRCROOT)/Config/LaunchDaemons/com.ruban24.letitbrew.dev.daemon.plist
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.dev
+          LETITBREW_DAEMON_LABEL: com.ruban24.snoozy.dev.daemon
+          LETITBREW_DAEMON_PLIST: $(SRCROOT)/Config/LaunchDaemons/com.ruban24.snoozy.dev.daemon.plist
         Release:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew
-          LETITBREW_DAEMON_LABEL: com.ruban24.letitbrew.daemon
-          LETITBREW_DAEMON_PLIST: $(SRCROOT)/Config/LaunchDaemons/com.ruban24.letitbrew.daemon.plist
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy
+          LETITBREW_DAEMON_LABEL: com.ruban24.snoozy.daemon
+          LETITBREW_DAEMON_PLIST: $(SRCROOT)/Config/LaunchDaemons/com.ruban24.snoozy.daemon.plist
     dependencies:
       - target: LetItBrewDaemon
         embed: false
@@ -131,7 +131,7 @@ targets:
           update_support_dir="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/UpdateSupport"
           legal_dir="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Legal"
           /bin/mkdir -p "$services_dir" "$plists_dir" "$helpers_dir" "$update_support_dir" "$legal_dir"
-          /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/LetItBrewDaemon" "$services_dir/LetItBrewDaemon"
+          /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/SnoozyDaemon" "$services_dir/SnoozyDaemon"
           /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/letitbrew" "$helpers_dir/letitbrew"
           /usr/bin/install -m 644 "$LETITBREW_DAEMON_PLIST" "$plists_dir/$LETITBREW_DAEMON_LABEL.plist"
           /usr/bin/install -m 755 "$SRCROOT/scripts/run-update.sh" "$update_support_dir/run-update.sh"
@@ -157,13 +157,13 @@ targets:
         ENTITLEMENTS_REQUIRED: false
         CREATE_INFOPLIST_SECTION_IN_BINARY: true
         GENERATE_INFOPLIST_FILE: true
-        PRODUCT_NAME: LetItBrewDaemon
+        PRODUCT_NAME: SnoozyDaemon
         SKIP_INSTALL: true
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.dev.daemon
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.dev.daemon
         Release:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.daemon
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.daemon
 
   LetItBrewCLI:
     type: tool
@@ -182,9 +182,9 @@ targets:
         SKIP_INSTALL: true
       configs:
         Debug:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.dev.cli
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.dev.cli
         Release:
-          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.letitbrew.cli
+          PRODUCT_BUNDLE_IDENTIFIER: com.ruban24.snoozy.cli
 
 schemes:
   LetItBrew:

@@ -4,38 +4,38 @@ import Testing
 
 @Test func onlyDirectApplicationsChildrenMayManageBackgroundServices() {
     #expect(BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/Applications/Let It Brew.app"),
-        bundleIdentifier: "com.ruban24.letitbrew"
+        bundleURL: URL(fileURLWithPath: "/Applications/Snoozy.app"),
+        bundleIdentifier: "com.ruban24.snoozy"
     ))
     #expect(BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/Applications/Let It Brew Dev.app"),
-        bundleIdentifier: "com.ruban24.letitbrew.dev"
+        bundleURL: URL(fileURLWithPath: "/Applications/Snoozy Dev.app"),
+        bundleIdentifier: "com.ruban24.snoozy.dev"
     ))
     #expect(!BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/tmp/Let It Brew.app"),
-        bundleIdentifier: "com.ruban24.letitbrew"
+        bundleURL: URL(fileURLWithPath: "/tmp/Snoozy.app"),
+        bundleIdentifier: "com.ruban24.snoozy"
     ))
     #expect(!BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/Applications/Tools/Let It Brew.app"),
-        bundleIdentifier: "com.ruban24.letitbrew"
+        bundleURL: URL(fileURLWithPath: "/Applications/Tools/Snoozy.app"),
+        bundleIdentifier: "com.ruban24.snoozy"
     ))
 }
 
 @Test func lookalikeIdentifiersAndNonAppBundlesAreRejected() {
     #expect(!BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/Applications/Let It Brew.app"),
-        bundleIdentifier: "com.ruban24.letitbrew.evil"
+        bundleURL: URL(fileURLWithPath: "/Applications/Snoozy.app"),
+        bundleIdentifier: "com.ruban24.snoozy.evil"
     ))
     #expect(!BackgroundServiceEligibility.mayManageBackgroundServices(
-        bundleURL: URL(fileURLWithPath: "/Applications/Let It Brew"),
-        bundleIdentifier: "com.ruban24.letitbrew"
+        bundleURL: URL(fileURLWithPath: "/Applications/Snoozy"),
+        bundleIdentifier: "com.ruban24.snoozy"
     ))
 }
 
 @Test func serviceManagementRequiresTheLiveExpectedSigningIdentity() {
-    let productionURL = URL(fileURLWithPath: "/Applications/Let It Brew.app")
+    let productionURL = URL(fileURLWithPath: "/Applications/Snoozy.app")
     let production = RuntimeSigningIdentity(
-        identifier: "com.ruban24.letitbrew",
+        identifier: "com.ruban24.snoozy",
         teamIdentifier: BackgroundServiceEligibility.expectedTeamIdentifier
     )
     #expect(BackgroundServiceEligibility.mayManageBackgroundServices(
@@ -46,17 +46,17 @@ import Testing
 
     for identity in [
         RuntimeSigningIdentity(
-            identifier: "com.ruban24.letitbrew.dev",
+            identifier: "com.ruban24.snoozy.dev",
             teamIdentifier: BackgroundServiceEligibility.expectedTeamIdentifier
         ),
         RuntimeSigningIdentity(
-            identifier: "com.ruban24.letitbrew",
+            identifier: "com.ruban24.snoozy",
             teamIdentifier: "ATTACKERTEAM"
         ),
     ] {
         #expect(!BackgroundServiceEligibility.mayManageBackgroundServices(
             bundleURL: productionURL,
-            bundleIdentifier: "com.ruban24.letitbrew",
+            bundleIdentifier: "com.ruban24.snoozy",
             signingIdentity: identity
         ))
     }

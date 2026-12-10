@@ -315,7 +315,7 @@ public struct SessionStorage: Sendable {
     }
 
     public static func applicationSupportDirectory(in base: URL) -> URL {
-        base.appendingPathComponent("LetItBrew", isDirectory: true)
+        base.appendingPathComponent("Snoozy", isDirectory: true)
     }
 
     public static var sessionsDirectory: URL {

@@ -2,8 +2,8 @@ import Testing
 import Foundation
 @testable import LetItBrewCore
 
-@Test func sessionsUseTheCanonicalLetItBrewApplicationSupportDirectory() {
-    #expect(SessionStorage.applicationSupportDirectory.lastPathComponent == "LetItBrew")
+@Test func sessionsUseTheCanonicalSnoozyApplicationSupportDirectory() {
+    #expect(SessionStorage.applicationSupportDirectory.lastPathComponent == "Snoozy")
     #expect(SessionStorage.sessionsDirectory.deletingLastPathComponent()
             == SessionStorage.applicationSupportDirectory)
 }
@@ -16,7 +16,7 @@ import Foundation
 
     #expect(
         SessionStorage.applicationSupportDirectory(in: base)
-            == base.appendingPathComponent("LetItBrew", isDirectory: true)
+            == base.appendingPathComponent("Snoozy", isDirectory: true)
     )
 }
 
