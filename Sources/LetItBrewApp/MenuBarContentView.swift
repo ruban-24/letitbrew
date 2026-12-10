@@ -290,6 +290,8 @@ struct MenuBarContentView: View {
             Text(headerDetail)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             if let batteryPresentation {
                 batteryLine(batteryPresentation)
             }

@@ -324,6 +324,17 @@ import LetItBrewCore
     #expect(row?.activeTimeText == "2h 2m")
 }
 
+@Test func activeTimeOfADayOrMoreShowsOnlyWholeDays() {
+    let now = Date(timeIntervalSince1970: 10_000)
+    let rows = MenuSessionPresentationPolicy.rows(from: [
+        input(id: "a", activeWorkingTime: 23 * 3_600 + 59 * 60, updatedAt: now),
+        input(id: "b", activeWorkingTime: 24 * 3_600, updatedAt: now.addingTimeInterval(-1)),
+        input(id: "c", activeWorkingTime: 22 * 86_400 + 16 * 3_600, updatedAt: now.addingTimeInterval(-2)),
+    ], now: now)
+
+    #expect(rows.map(\.activeTimeText) == ["23h 59m", "1d", "22d"])
+}
+
 @Test func olderRefreshCannotReplaceANewerPresentedSnapshot() {
     let newer = Date(timeIntervalSince1970: 10_000)
     let older = newer.addingTimeInterval(-1)
