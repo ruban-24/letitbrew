@@ -121,6 +121,22 @@ The first call creates pre-notarization evidence. The notarization script alone
 uses the guarded `--replace-after-app-staple` mode to rebuild the final signed
 DMG from the validated stapled app.
 
+### `assets/render-dmg-background.swift <night-sky-1320x800.png> <output.png>`
+
+Makes the install-window background `assets/dmg-background.png` from the
+approved Night sky art in `docs/design/snoozy-2.0/`. It draws the arrow,
+"Drag Snoozy to Applications", "Then open it from Applications to get
+started." and light pills behind Finder's icon labels (Finder draws those
+labels black in both appearances) into one 1320 × 800 PNG marked 144 dpi, so
+Finder shows it at 660 × 400 pt. The arrow row and label pills match the icon
+positions in `configure-release-dmg.applescript`; change both together.
+
+```bash
+swift scripts/assets/render-dmg-background.swift \
+  docs/design/snoozy-2.0/dmg-background-night-1320x800.png \
+  scripts/assets/dmg-background.png
+```
+
 ### `notarize-release.sh <release-root> --keychain-profile <name> [--timeout 30m]`
 
 The only authentication input is a simple name for an existing `notarytool`

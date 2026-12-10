@@ -52,6 +52,14 @@ context.addLine(to: CGPoint(x: 395, y: iconRowY))
 context.addLine(to: CGPoint(x: 381, y: iconRowY + 12))
 context.strokePath()
 
+let labelCenterY: CGFloat = 254
+for (centerX, width) in [(CGFloat(165), CGFloat(76)), (CGFloat(495), CGFloat(104))] {
+    let pill = CGRect(x: centerX - width / 2, y: labelCenterY - 10, width: width, height: 20)
+    context.addPath(CGPath(roundedRect: pill, cornerWidth: 10, cornerHeight: 10, transform: nil))
+    context.setFillColor(ink.withAlphaComponent(0.92).cgColor)
+    context.fillPath()
+}
+
 func drawCentered(_ text: String, font: NSFont, color: NSColor, baseline: CGFloat) {
     let line = CTLineCreateWithAttributedString(NSAttributedString(
         string: text,
