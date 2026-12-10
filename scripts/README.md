@@ -195,11 +195,11 @@ scripts/update-homebrew-tap.sh "$snoozy_version"
 ## `update-homebrew-tap.sh <version> [--dry-run]`
 
 Updates `Casks/snoozy.rb` in `ruban-24/homebrew-tap` after GitHub release
-`v<version>` of `ruban-24/snoozy` is published. The release repo is the renamed
-one, so the script works once the repo rename is done. Unlike the direct-distribution scripts it does
-publish, but only to the tap; it never creates, edits, uploads to, or deletes a
-GitHub release. Needs `gh` signed in, and git able to push to the tap over
-HTTPS (for example after `gh auth setup-git`).
+`v<version>` of `ruban-24/snoozy` is published, so it works only after the
+repository rename. Unlike the direct-distribution scripts it does publish, but
+only to the tap; it never creates, edits, uploads to, or deletes a GitHub
+release. Needs `gh` signed in, and git able to push to the tap over HTTPS (for
+example after `gh auth setup-git`).
 
 The script:
 

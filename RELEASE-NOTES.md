@@ -57,7 +57,7 @@ Added:
   or indefinitely, with +1h and End. `snoozy status` shows the running session.
 - `snoozy hold -- <command>` keeps the Mac awake while a command runs.
   `snoozy hold --pid <N>` waits for another process, and a bare `snoozy hold`
-  holds until Ctrl-C. Each one shows in the menu and follows the same power
+  keeps it awake until Ctrl-C. Each one shows in the menu and follows the same power
   rules. If Snoozy is paused or not running, the command still runs and
   `snoozy` warns you.
 - Install the `snoozy` command from Settings → General. It adds a link in

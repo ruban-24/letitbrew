@@ -413,7 +413,7 @@ Pi uses `~/.pi/agent/extensions/snoozy.ts` or
 `~/.qwen/settings.json`; and Kimi Code uses `~/.kimi-code/config.toml`.
 The markers are adapter-specific and fixed for Snoozy: Claude uses
 `__snoozy_hook`, and the others `__snoozy_<agent>_hook` (Codex, Copilot, Cursor,
-Gemini, Qwen, and Kimi). Snoozy never reads or removes Snoozy's
+Gemini, Qwen, and Kimi). Snoozy never reads or removes Let It Brew's
 `__letitbrew_*` entries, so the two apps can be connected side by side. OpenCode and Pi own
 only their named plugin/extension files. The versioned registry at
 `~/Library/Application Support/Snoozy/agent-hook-targets.json` records the

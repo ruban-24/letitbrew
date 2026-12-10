@@ -110,7 +110,7 @@ alerts are working."
 | Location | Contents |
 |---|---|
 | `~/Library/Application Support/Snoozy/sessions/` | Records for observed local sessions. |
-| `~/Library/Application Support/Snoozy/holds/` | One record per running `snoozy hold`: the process ID, the command line (shortened) or the PID it waits for, and its start time. Removed when the hold ends. |
+| `~/Library/Application Support/Snoozy/holds/` | One record per running `snoozy hold`: the process ID, the command line (shortened) or the PID it waits for, and its start time. Removed when that `snoozy hold` ends. |
 | `~/Library/Application Support/Snoozy/hold-results/` | One record per finished `snoozy hold -- <command>`: its hold record, when it ended, and its exit status, used for the finished alert. Removed once the app has read it, or at the next launch if the app was not running. |
 | `~/Library/Application Support/Snoozy/manual-session.json` | The running manual keep-awake session: when it started, its deadline, and the boot it belongs to. Removed when it ends. |
 | `~/Library/Application Support/Snoozy/` | Connection registry, lease, and recovery state. |
