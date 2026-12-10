@@ -156,7 +156,7 @@ public final class UninstallCoordinator {
         if !leftovers.isEmpty {
             leftovers.append(UninstallFailure(
                 step: .retainBundleForHookRetry,
-                message: "Let It Brew was kept installed so hook removal can be retried.",
+                message: "Snoozy was kept installed so hook removal can be retried.",
                 diagnostic: "Application bundle retained because one or more agent hooks could not be removed."
             ))
             state = .report(leftovers: leftovers)

@@ -255,7 +255,7 @@ struct MenuBarContentView: View {
             Label("Uninstall needs attention", systemImage: "exclamationmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(.orange)
-            Text("Cleanup still needs your attention. Open the instructions to finish and quit Let It Brew.")
+            Text("Cleanup still needs your attention. Open the instructions to finish and quit Snoozy.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Show Cleanup Instructions") { showSettings() }
@@ -276,7 +276,7 @@ struct MenuBarContentView: View {
 
                 Spacer(minLength: 8)
 
-                Toggle("Let It Brew enabled", isOn: Binding(
+                Toggle("Snoozy enabled", isOn: Binding(
                     get: { model.isEnabled },
                     set: { model.setEnabled($0) }
                 ))
@@ -566,7 +566,7 @@ struct MenuBarContentView: View {
         VStack(spacing: 0) {
             menuCommand("Settings…", shortcut: "⌘,") { showSettings() }
                 .keyboardShortcut(",")
-            menuCommand("Quit Let It Brew", shortcut: "⌘Q") { model.cleanQuit() }
+            menuCommand("Quit Snoozy", shortcut: "⌘Q") { model.cleanQuit() }
                 .keyboardShortcut("q")
         }
     }
@@ -635,13 +635,13 @@ struct MenuBarContentView: View {
 
     private var updateConfirmationTitle: String {
         guard case .available(let release) = model.updateState else {
-            return "Install Let It Brew update?"
+            return "Install Snoozy update?"
         }
-        return "Install Let It Brew \(release.version)?"
+        return "Install Snoozy \(release.version)?"
     }
 
     private var updateConfirmationMessage: String {
-        "Let It Brew will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
+        "Snoozy will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
     }
 
     private var updateConfirmationBinding: Binding<Bool> {
@@ -984,7 +984,7 @@ private func previewSession(
             sessions: [
                 previewSession(
                     id: "codex-flat", tool: "codex",
-                    cwd: "/Projects/letitbrew", updatedAt: now.addingTimeInterval(-5)
+                    cwd: "/Projects/snoozy", updatedAt: now.addingTimeInterval(-5)
                 ),
             ],
             holds: [
@@ -1001,7 +1001,7 @@ private func previewSession(
         .environmentObject(LetItBrewAppModel.preview(sessions: [
             previewSession(
                 id: "codex-flat", tool: "codex",
-                cwd: "/Projects/letitbrew", updatedAt: now.addingTimeInterval(-5)
+                cwd: "/Projects/snoozy", updatedAt: now.addingTimeInterval(-5)
             ),
         ], now: now))
 }

@@ -79,7 +79,7 @@ make_fake_app() {
     for executable in \
         "$app/Contents/MacOS/Snoozy" \
         "$app/Contents/Library/LaunchServices/SnoozyDaemon" \
-        "$app/Contents/Helpers/letitbrew"; do
+        "$app/Contents/Helpers/snoozy"; do
         printf 'fake executable: %s\n' "$executable" >"$executable"
         /bin/chmod +x "$executable"
     done
@@ -229,7 +229,7 @@ make_fake_app "$fixture"
 verifier_transcript "$fixture" "$transcript"
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts.framework present as an ordinary directory' \
     "verifier refuses an app without the notifications framework"
-for component in Snoozy SnoozyDaemon letitbrew; do
+for component in Snoozy SnoozyDaemon snoozy; do
     expect_contains "$transcript" "^ok: $component does not link UserNotifications\$" \
         "verifier keeps the 1.0.x $component UserNotifications check"
 done
@@ -242,7 +242,7 @@ expect_contains "$transcript" '^ok: pre-framework restored bundle has no Framewo
     "restored mode accepts a pre-framework bundle without Frameworks"
 expect_false "restored mode reports no framework failure for a pre-framework bundle" \
     /usr/bin/grep -Eq '^FAIL: .*(LetItBrewAlerts|Frameworks)' "$transcript"
-for component in Snoozy SnoozyDaemon letitbrew; do
+for component in Snoozy SnoozyDaemon snoozy; do
     expect_contains "$transcript" "^ok: $component does not link UserNotifications\$" \
         "restored mode keeps the 1.0.x $component UserNotifications check"
 done

@@ -79,7 +79,7 @@ public enum LetItBrewDaemonHandshakeCompatibility: Equatable, Sendable {
                 return .reconciliationBlocked(message)
             }
             return .reconciliationBlocked(
-                "The daemon could not reconcile its prior sleep state."
+                "The closed-lid service could not reconcile its prior sleep state."
             )
         }
         guard receivedProtocol == expectedProtocol else {

@@ -3,7 +3,7 @@
 
 usage: scripts/check-approval-hold.py AGENT [LETITBREW_CLI]
 AGENT is claude, copilot, gemini, or qwen. LETITBREW_CLI defaults to
-.build/debug/letitbrew, so run `swift build` first.
+.build/debug/snoozy, so run `swift build` first.
 
 The agent must be installed, signed in, and connected in Settings → Agents. The
 script runs it in a hidden tmux window in a new temporary folder, asks it to run
@@ -42,7 +42,7 @@ def main():
     if len(sys.argv) < 2 or sys.argv[1] not in AGENTS:
         sys.exit(__doc__)
     agent = sys.argv[1]
-    cli = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else ".build/debug/letitbrew")
+    cli = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else ".build/debug/snoozy")
     launch, trust, trust_keys, ready, approval, approve_keys = AGENTS[agent]
     for tool in ("tmux", launch.split()[0], cli):
         if not shutil.which(tool):

@@ -199,7 +199,7 @@ struct NtfyTokenKeychain {
         delete()
         var item = query
         item[kSecValueData as String] = Data(token.utf8)
-        item[kSecAttrLabel as String] = "Let It Brew ntfy access token"
+        item[kSecAttrLabel as String] = "Snoozy ntfy access token"
         SecItemAdd(item as CFDictionary, nil)
     }
 

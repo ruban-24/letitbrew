@@ -65,8 +65,8 @@ if ! grep -qE '^[[:space:]]+CURRENT_PROJECT_VERSION: 46$' project.yml; then
     fail "project.yml CURRENT_PROJECT_VERSION is not 46"
 fi
 
-if ! grep -Fq 'print("letitbrew 1.0.1")' Sources/letitbrew/main.swift; then
-    fail "letitbrew --version source is not 1.0.1"
+if ! grep -Fq 'print("snoozy 1.0.1")' Sources/letitbrew/main.swift; then
+    fail "snoozy --version source is not 1.0.1"
 fi
 
 if ! grep -Fq '## 0.7.1 (build 28)' RELEASE-NOTES.md \
@@ -162,6 +162,10 @@ fi
 if ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" Snoozy.dmg' scripts/notarize-release.sh \
     || ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" LetItBrew.dmg' scripts/notarize-release.sh; then
     fail "notarization must publish both the Snoozy.dmg and LetItBrew.dmg download aliases"
+fi
+
+if grep -rnE --include='*.swift' 'Let It Brew|__letitbrew|Helpers/letitbrew|"letitbrew' Sources; then
+    fail "app and command sources must say Snoozy, not Let It Brew or letitbrew"
 fi
 
 if [ "$failed" -ne 0 ]; then

@@ -10,7 +10,7 @@ private struct FakeMac {
         root = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
             .resolvingSymlinksInPath()
-        let cli = root.appendingPathComponent("Applications/Let It Brew.app/Contents/Helpers/letitbrew")
+        let cli = root.appendingPathComponent("Applications/Snoozy.app/Contents/Helpers/snoozy")
         try FileManager.default.createDirectory(
             at: cli.deletingLastPathComponent(), withIntermediateDirectories: true
         )
@@ -90,17 +90,17 @@ private struct FakeMac {
 @Test func ourLinkInUsrLocalBinIsInstalled() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("usr/local/bin/letitbrew", to: mac.cli)
+    try mac.link("usr/local/bin/snoozy", to: mac.cli)
 
     #expect(mac.state == .installed)
 }
 
-@Test func linkToAnotherCopyOfLetItBrewIsStillOurs() throws {
+@Test func linkToAnotherCopyOfSnoozyIsStillOurs() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
     try mac.link(
-        "usr/local/bin/letitbrew",
-        to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+        "usr/local/bin/snoozy",
+        to: "/Applications/Snoozy.app/Contents/Helpers/snoozy"
     )
 
     #expect(mac.state == .installed)
@@ -110,10 +110,10 @@ private struct FakeMac {
     let mac = try FakeMac()
     defer { mac.remove() }
     try mac.link(
-        "opt/homebrew/bin/letitbrew",
-        to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+        "opt/homebrew/bin/snoozy",
+        to: "/Applications/Snoozy.app/Contents/Helpers/snoozy"
     )
-    try mac.directory("opt/homebrew/Caskroom/letitbrew/2.0.0")
+    try mac.directory("opt/homebrew/Caskroom/snoozy/2.0.0")
 
     #expect(mac.state == .installedByHomebrew)
 }
@@ -122,10 +122,10 @@ private struct FakeMac {
     let mac = try FakeMac()
     defer { mac.remove() }
     try mac.link(
-        "usr/local/bin/letitbrew",
-        to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+        "usr/local/bin/snoozy",
+        to: "/Applications/Snoozy.app/Contents/Helpers/snoozy"
     )
-    try mac.directory("usr/local/Caskroom/letitbrew/2.0.0")
+    try mac.directory("usr/local/Caskroom/snoozy/2.0.0")
 
     #expect(mac.state == .installedByHomebrew)
 }
@@ -134,8 +134,8 @@ private struct FakeMac {
     let mac = try FakeMac()
     defer { mac.remove() }
     try mac.link(
-        "usr/local/bin/letitbrew",
-        to: "/usr/local/Caskroom/letitbrew/2.0.0/Let It Brew.app/Contents/Helpers/letitbrew"
+        "usr/local/bin/snoozy",
+        to: "/usr/local/Caskroom/snoozy/2.0.0/Snoozy.app/Contents/Helpers/snoozy"
     )
 
     #expect(mac.state == .installedByHomebrew)
@@ -144,12 +144,12 @@ private struct FakeMac {
 @Test func ourLinkWinsOverHomebrewsSoItCanStillBeRemoved() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("usr/local/bin/letitbrew", to: mac.cli)
+    try mac.link("usr/local/bin/snoozy", to: mac.cli)
     try mac.link(
-        "opt/homebrew/bin/letitbrew",
-        to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+        "opt/homebrew/bin/snoozy",
+        to: "/Applications/Snoozy.app/Contents/Helpers/snoozy"
     )
-    try mac.directory("opt/homebrew/Caskroom/letitbrew/2.0.0")
+    try mac.directory("opt/homebrew/Caskroom/snoozy/2.0.0")
 
     #expect(mac.state == .installed)
 }
@@ -157,27 +157,27 @@ private struct FakeMac {
 @Test func anotherAppsFileOrLinkBlocksInstall() throws {
     let file = try FakeMac()
     defer { file.remove() }
-    try file.file("usr/local/bin/letitbrew")
+    try file.file("usr/local/bin/snoozy")
     #expect(file.state == .blocked)
 
     let link = try FakeMac()
     defer { link.remove() }
-    try link.link("usr/local/bin/letitbrew", to: "/opt/other/bin/letitbrew")
+    try link.link("usr/local/bin/snoozy", to: "/opt/other/bin/snoozy")
     #expect(link.state == .blocked)
 
     let dangling = try FakeMac()
     defer { dangling.remove() }
-    try dangling.link("usr/local/bin/letitbrew", to: dangling.path("nowhere/letitbrew"))
+    try dangling.link("usr/local/bin/snoozy", to: dangling.path("nowhere/snoozy"))
     #expect(dangling.state == .blocked)
 }
 
 @Test func homebrewInstallIsShownEvenWhenAnotherAppOwnsUsrLocalBin() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.file("usr/local/bin/letitbrew")
+    try mac.file("usr/local/bin/snoozy")
     try mac.link(
-        "opt/homebrew/bin/letitbrew",
-        to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew"
+        "opt/homebrew/bin/snoozy",
+        to: "/Applications/Snoozy.app/Contents/Helpers/snoozy"
     )
 
     #expect(mac.state == .installedByHomebrew)
@@ -186,7 +186,7 @@ private struct FakeMac {
 @Test func unrelatedHomebrewFormulaIsNotOurs() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("opt/homebrew/bin/letitbrew", to: "../Cellar/letitbrew/1.0/bin/letitbrew")
+    try mac.link("opt/homebrew/bin/snoozy", to: "../Cellar/snoozy/1.0/bin/snoozy")
 
     #expect(mac.state == .notInstalled)
 }
@@ -197,24 +197,24 @@ private struct FakeMac {
 
     #expect(try mac.run(CommandLineTool.installCommand(at: mac.locations)) == 0)
 
-    #expect(mac.destination("usr/local/bin/letitbrew") == mac.cli)
+    #expect(mac.destination("usr/local/bin/snoozy") == mac.cli)
     #expect(mac.state == .installed)
 }
 
 @Test func installIsOfferedOnlyWhenNothingIsThere() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("usr/local/bin/letitbrew", to: mac.cli)
+    try mac.link("usr/local/bin/snoozy", to: mac.cli)
     #expect(CommandLineTool.installCommand(at: mac.locations) == nil)
 
     let blocked = try FakeMac()
     defer { blocked.remove() }
-    try blocked.file("usr/local/bin/letitbrew")
+    try blocked.file("usr/local/bin/snoozy")
     #expect(CommandLineTool.installCommand(at: blocked.locations) == nil)
 
     let homebrew = try FakeMac()
     defer { homebrew.remove() }
-    try homebrew.link("opt/homebrew/bin/letitbrew", to: homebrew.cli)
+    try homebrew.link("opt/homebrew/bin/snoozy", to: homebrew.cli)
     #expect(CommandLineTool.installCommand(at: homebrew.locations) == nil)
 }
 
@@ -222,43 +222,43 @@ private struct FakeMac {
     let mac = try FakeMac()
     defer { mac.remove() }
     let command = CommandLineTool.installCommand(at: mac.locations)
-    try mac.link("usr/local/bin/letitbrew", to: "/opt/other/bin/letitbrew")
+    try mac.link("usr/local/bin/snoozy", to: "/opt/other/bin/snoozy")
 
     #expect(try mac.run(command) != 0)
-    #expect(mac.destination("usr/local/bin/letitbrew") == "/opt/other/bin/letitbrew")
+    #expect(mac.destination("usr/local/bin/snoozy") == "/opt/other/bin/snoozy")
 
     let directory = try FakeMac()
     defer { directory.remove() }
     let intoDirectory = CommandLineTool.installCommand(at: directory.locations)
-    try directory.directory("usr/local/bin/letitbrew")
+    try directory.directory("usr/local/bin/snoozy")
     #expect(try directory.run(intoDirectory) != 0)
-    #expect(!directory.exists("usr/local/bin/letitbrew/letitbrew"))
+    #expect(!directory.exists("usr/local/bin/snoozy/snoozy"))
 }
 
 @Test func removeDeletesOurLinkAndNothingElse() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("usr/local/bin/letitbrew", to: mac.cli)
+    try mac.link("usr/local/bin/snoozy", to: mac.cli)
     try mac.file("usr/local/bin/other")
 
     #expect(try mac.run(CommandLineTool.removeCommand(at: mac.locations)) == 0)
 
-    #expect(!mac.exists("usr/local/bin/letitbrew"))
+    #expect(!mac.exists("usr/local/bin/snoozy"))
     #expect(mac.exists("usr/local/bin/other"))
-    #expect(mac.exists("Applications/Let It Brew.app/Contents/Helpers/letitbrew"))
+    #expect(mac.exists("Applications/Snoozy.app/Contents/Helpers/snoozy"))
     #expect(mac.state == .notInstalled)
 }
 
 @Test func removeIsNeverOfferedForHomebrewOrAnotherAppsFile() throws {
     let intel = try FakeMac()
     defer { intel.remove() }
-    try intel.link("usr/local/bin/letitbrew", to: intel.cli)
-    try intel.directory("usr/local/Caskroom/letitbrew/2.0.0")
+    try intel.link("usr/local/bin/snoozy", to: intel.cli)
+    try intel.directory("usr/local/Caskroom/snoozy/2.0.0")
     #expect(CommandLineTool.removeCommand(at: intel.locations) == nil)
 
     let blocked = try FakeMac()
     defer { blocked.remove() }
-    try blocked.link("usr/local/bin/letitbrew", to: "/opt/other/bin/letitbrew")
+    try blocked.link("usr/local/bin/snoozy", to: "/opt/other/bin/snoozy")
     #expect(CommandLineTool.removeCommand(at: blocked.locations) == nil)
 
     let missing = try FakeMac()
@@ -269,13 +269,13 @@ private struct FakeMac {
 @Test func removeLeavesALinkThatWasReplacedAfterTheCheck() throws {
     let mac = try FakeMac()
     defer { mac.remove() }
-    try mac.link("usr/local/bin/letitbrew", to: mac.cli)
+    try mac.link("usr/local/bin/snoozy", to: mac.cli)
     let command = CommandLineTool.removeCommand(at: mac.locations)
-    try FileManager.default.removeItem(atPath: mac.path("usr/local/bin/letitbrew"))
-    try mac.link("usr/local/bin/letitbrew", to: "/opt/other/bin/letitbrew")
+    try FileManager.default.removeItem(atPath: mac.path("usr/local/bin/snoozy"))
+    try mac.link("usr/local/bin/snoozy", to: "/opt/other/bin/snoozy")
 
     #expect(try mac.run(command) != 0)
-    #expect(mac.destination("usr/local/bin/letitbrew") == "/opt/other/bin/letitbrew")
+    #expect(mac.destination("usr/local/bin/snoozy") == "/opt/other/bin/snoozy")
 }
 
 @Test func privilegedCommandRunsThroughAnAdministratorAppleScript() {
@@ -294,8 +294,8 @@ private struct FakeMac {
     #expect(CommandLineToolAuthorization.outcome(status: 0, output: "") == .succeeded)
     #expect(
         CommandLineToolAuthorization.outcome(
-            status: 1, output: "0:120: execution error: ln: /usr/local/bin/letitbrew: File exists (1)\n"
-        ) == .failed("ln: /usr/local/bin/letitbrew: File exists (1)")
+            status: 1, output: "0:120: execution error: ln: /usr/local/bin/snoozy: File exists (1)\n"
+        ) == .failed("ln: /usr/local/bin/snoozy: File exists (1)")
     )
 }
 
@@ -305,7 +305,7 @@ private struct FakeMac {
     #expect(!notInstalled.showsInstalledDot)
     #expect(notInstalled.action == .install)
     #expect(notInstalled.action?.title == "Install…")
-    #expect(notInstalled.footer == "Lets you run `letitbrew hold` in any terminal. Adds a link in /usr/local/bin and asks for your password.")
+    #expect(notInstalled.footer == "Lets you run `snoozy hold` in any terminal. Adds a link in /usr/local/bin and asks for your password.")
 
     let installed = CommandLineToolPresentation(state: .installed)
     #expect(installed.detail == "Installed in /usr/local/bin")
@@ -321,8 +321,21 @@ private struct FakeMac {
     #expect(homebrew.footer == nil)
 
     let blocked = CommandLineToolPresentation(state: .blocked)
-    #expect(blocked.detail == "/usr/local/bin/letitbrew belongs to another app. Let It Brew won't replace it.")
+    #expect(blocked.detail == "/usr/local/bin/snoozy belongs to another app. Snoozy won't replace it.")
     #expect(!blocked.showsInstalledDot)
     #expect(blocked.action == nil)
     #expect(blocked.footer == nil)
+}
+
+@Test func letItBrewsCommandIsLeftAlone() throws {
+    let mac = try FakeMac()
+    defer { mac.remove() }
+    try mac.link("usr/local/bin/letitbrew", to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew")
+    try mac.directory("usr/local/Caskroom/letitbrew/1.0.1")
+    #expect(mac.state == .notInstalled)
+
+    let squatter = try FakeMac()
+    defer { squatter.remove() }
+    try squatter.link("usr/local/bin/snoozy", to: "/Applications/Let It Brew.app/Contents/Helpers/letitbrew")
+    #expect(squatter.state == .blocked)
 }

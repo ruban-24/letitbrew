@@ -95,7 +95,7 @@ private struct LetItBrewSettingsPreviewApp: App {
     @StateObject private var model = LetItBrewAppModel.designPreview()
 
     var body: some Scene {
-        Window("Let It Brew Settings Preview", id: SettingsPreviewLauncher.id) {
+        Window("Snoozy Settings Preview", id: SettingsPreviewLauncher.id) {
             SettingsPreviewLauncher()
         }
 

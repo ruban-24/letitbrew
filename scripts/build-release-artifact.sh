@@ -194,7 +194,7 @@ release_build_verify_release_details() {
     local app="$1"
     local main="$app/Contents/MacOS/Snoozy"
     local daemon="$app/Contents/Library/LaunchServices/SnoozyDaemon"
-    local helper="$app/Contents/Helpers/letitbrew"
+    local helper="$app/Contents/Helpers/snoozy"
     local entitlements get_task_allow file role arch suffix key value
     entitlements="$(release_build_normalized_entitlements "$main")" || {
         release_error "release app entitlements could not be read as a dictionary."
@@ -331,7 +331,7 @@ release_build_main() {
     release_manifest_set "$manifest" DSYMS_ZIP_SHA256 "$(release_sha256 "$dsyms_zip")" || return 1
     release_manifest_set "$manifest" APP_MAIN_SHA256 "$(release_sha256 "$app/Contents/MacOS/Snoozy")" || return 1
     release_manifest_set "$manifest" DAEMON_SHA256 "$(release_sha256 "$app/Contents/Library/LaunchServices/SnoozyDaemon")" || return 1
-    release_manifest_set "$manifest" HELPER_SHA256 "$(release_sha256 "$app/Contents/Helpers/letitbrew")" || return 1
+    release_manifest_set "$manifest" HELPER_SHA256 "$(release_sha256 "$app/Contents/Helpers/snoozy")" || return 1
     release_manifest_set "$manifest" APP_ARM64_CDHASH "$APP_ARM64_CDHASH" || return 1
     release_manifest_set "$manifest" APP_X86_64_CDHASH "$APP_X86_64_CDHASH" || return 1
     release_manifest_set "$manifest" DAEMON_ARM64_CDHASH "$DAEMON_ARM64_CDHASH" || return 1

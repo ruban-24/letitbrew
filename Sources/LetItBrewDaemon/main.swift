@@ -210,6 +210,6 @@ listener.delegate = delegate
 listener.resume()
 let restoreRetryTimer = coordinator.startRestoreRetryTimer()
 logger.notice(
-    "Let It Brew daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(daemonBuildIdentity.versionDescription, privacy: .public) cdhash \(daemonBuildIdentity.codeDirectoryHash, privacy: .public) ready."
+    "Snoozy daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(daemonBuildIdentity.versionDescription, privacy: .public) cdhash \(daemonBuildIdentity.codeDirectoryHash, privacy: .public) ready."
 )
 RunLoop.current.run()

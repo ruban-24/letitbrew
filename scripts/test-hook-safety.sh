@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 
-CLI="${1:-/Applications/Snoozy Dev.app/Contents/Helpers/letitbrew}"
+CLI="${1:-/Applications/Snoozy Dev.app/Contents/Helpers/snoozy}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-power-baseline.sh
 source "$SCRIPT_DIR/lib-power-baseline.sh"
@@ -64,7 +64,7 @@ compare_ignoring_letitbrew() {
     python3 - "$1" "$2" <<'PY'
 import json, sys
 
-MARKERS = ("__letitbrew_hook", "__letitbrew_codex_hook")
+MARKERS = ("__snoozy_hook", "__snoozy_codex_hook")
 
 def owned(h):
     return isinstance(h, dict) and any(m in h.get("command", "") for m in MARKERS)
@@ -97,7 +97,7 @@ PY
 letitbrew_entry_count() {
     python3 - "$1" <<'PY'
 import json, sys
-MARKERS = ("__letitbrew_hook", "__letitbrew_codex_hook")
+MARKERS = ("__snoozy_hook", "__snoozy_codex_hook")
 doc = json.load(open(sys.argv[1]))
 n = sum(
     1
@@ -120,9 +120,9 @@ check "Codex: unrelated user config preserved" \
     compare_ignoring_letitbrew "$TEST_HOME/codex-before.json" "$TEST_HOME/.codex/hooks.json"
 claude_installed="$(letitbrew_entry_count "$TEST_HOME/.claude/settings.json")"
 codex_installed="$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")"
-echo "Let It Brew entries — Claude: $claude_installed, Codex: $codex_installed"
-check "Claude gained Let It Brew hook entries" [ "$claude_installed" -gt 0 ]
-check "Codex gained Let It Brew hook entries" [ "$codex_installed" -gt 0 ]
+echo "Snoozy entries — Claude: $claude_installed, Codex: $codex_installed"
+check "Claude gained Snoozy hook entries" [ "$claude_installed" -gt 0 ]
+check "Codex gained Snoozy hook entries" [ "$codex_installed" -gt 0 ]
 
 echo
 echo "-- doctor reports healthy --"
@@ -140,16 +140,16 @@ check "Codex entry count unchanged after reinstall" \
     [ "$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")" -eq "$codex_installed" ]
 
 echo
-echo "-- repair: damage ONLY Let It Brew's entry --"
+echo "-- repair: damage ONLY Snoozy's entry --"
 python3 - "$TEST_HOME/.claude/settings.json" <<'PY'
 import json, sys
 path = sys.argv[1]
 doc = json.load(open(path))
-# Drop Let It Brew's PreToolUse entry, leaving the user's alongside it.
+# Drop Snoozy's PreToolUse entry, leaving the user's alongside it.
 groups = doc["hooks"].get("PreToolUse", [])
 doc["hooks"]["PreToolUse"] = [
     g for g in groups
-    if not any("__letitbrew_hook" in h.get("command", "") for h in g.get("hooks", []))
+    if not any("__snoozy_hook" in h.get("command", "") for h in g.get("hooks", []))
 ]
 json.dump(doc, open(path, "w"), indent=2)
 PY
@@ -162,12 +162,12 @@ check "repair did not disturb unrelated user config" \
     compare_ignoring_letitbrew "$TEST_HOME/claude-before.json" "$TEST_HOME/.claude/settings.json"
 
 echo
-echo "-- uninstall removes only Let It Brew's entries --"
+echo "-- uninstall removes only Snoozy's entries --"
 "$CLI" uninstall >/dev/null 2>&1
 check "uninstall exits 0" [ $? -eq 0 ]
-check "Claude: no Let It Brew entries remain" \
+check "Claude: no Snoozy entries remain" \
     [ "$(letitbrew_entry_count "$TEST_HOME/.claude/settings.json")" -eq 0 ]
-check "Codex: no Let It Brew entries remain" \
+check "Codex: no Snoozy entries remain" \
     [ "$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")" -eq 0 ]
 check "Claude: user config still intact after uninstall" \
     compare_ignoring_letitbrew "$TEST_HOME/claude-before.json" "$TEST_HOME/.claude/settings.json"

@@ -132,7 +132,7 @@ targets:
           legal_dir="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Legal"
           /bin/mkdir -p "$services_dir" "$plists_dir" "$helpers_dir" "$update_support_dir" "$legal_dir"
           /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/SnoozyDaemon" "$services_dir/SnoozyDaemon"
-          /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/letitbrew" "$helpers_dir/letitbrew"
+          /usr/bin/install -m 755 "$BUILT_PRODUCTS_DIR/snoozy" "$helpers_dir/snoozy"
           /usr/bin/install -m 644 "$LETITBREW_DAEMON_PLIST" "$plists_dir/$LETITBREW_DAEMON_LABEL.plist"
           /usr/bin/install -m 755 "$SRCROOT/scripts/run-update.sh" "$update_support_dir/run-update.sh"
           /usr/bin/install -m 755 "$SRCROOT/scripts/upgrade-installed-app.sh" "$update_support_dir/upgrade-installed-app.sh"
@@ -178,7 +178,7 @@ targets:
         ENTITLEMENTS_REQUIRED: false
         CREATE_INFOPLIST_SECTION_IN_BINARY: true
         GENERATE_INFOPLIST_FILE: true
-        PRODUCT_NAME: letitbrew
+        PRODUCT_NAME: snoozy
         SKIP_INSTALL: true
       configs:
         Debug:

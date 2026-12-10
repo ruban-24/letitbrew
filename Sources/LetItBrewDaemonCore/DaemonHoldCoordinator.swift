@@ -167,7 +167,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
             }
             guard holders.isEmpty else {
                 return .failed(
-                    "Cannot prepare the daemon upgrade while a client still owns a lid-closed hold."
+                    "Cannot prepare the closed-lid service upgrade while a client still owns a lid-closed hold."
                 )
             }
 
@@ -189,7 +189,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
 
             guard let baseline = sleepControl.readDisabled() else {
                 return .failed(
-                    "Could not read disablesleep after reconciling the daemon restore record."
+                    "Could not read disablesleep after reconciling the closed-lid service restore record."
                 )
             }
             preparedUpgradeBaseline = baseline
@@ -213,7 +213,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     private func acquire(for connectionID: UUID) -> DaemonHoldResult {
         guard preparedUpgradeBaseline == nil else {
             return .failed(
-                "The daemon is quiescing for an upgrade and cannot acquire a new hold."
+                "The closed-lid service is updating and cannot acquire a new hold."
             )
         }
         if holders.contains(connectionID) { return .applied }
@@ -270,11 +270,11 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     private func acquireLowPower(for connectionID: UUID) -> DaemonLowPowerHoldResult {
         guard preparedUpgradeBaseline == nil else {
             return .failed(
-                "The daemon is quiescing for an upgrade and cannot switch to Low Power Mode."
+                "The closed-lid service is updating and cannot switch to Low Power Mode."
             )
         }
         guard let powerModeControl, let powerModeDebtStore else {
-            return .failed("This daemon cannot change Low Power Mode.")
+            return .failed("This closed-lid service cannot change Low Power Mode.")
         }
         guard holders.contains(connectionID) else {
             return .failed("Low Power Mode requires this client's lid-closed hold.")
@@ -294,7 +294,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
             return .failed("Could not read the current energy mode.")
         }
         guard !prior.sources.isEmpty else {
-            return .failed("This Mac does not report an energy mode Let It Brew can switch.")
+            return .failed("This Mac does not report an energy mode Snoozy can switch.")
         }
 
         let debt = DaemonPowerModeDebt(prior: prior, setAt: now())

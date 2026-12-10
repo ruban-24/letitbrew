@@ -11,11 +11,11 @@ enum DaemonRegistrationFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .ineligibleLocation:
-            "Refusing to manage the daemon unless this signed app is installed directly in /Applications."
+            "Refusing to manage the closed-lid service unless this signed app is installed directly in /Applications."
         case .missingBundleIdentifier:
             "The app bundle identifier is missing."
         case .invalidSigningIdentity(let message):
-            "Let It Brew's signing identity could not be verified: \(message)"
+            "Snoozy's signing identity could not be verified: \(message)"
         }
     }
 }

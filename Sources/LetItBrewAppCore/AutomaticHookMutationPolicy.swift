@@ -19,7 +19,7 @@ public enum AutomaticHookMutationPolicy {
               bundle.deletingLastPathComponent() == applications
         else {
             return .actionNeeded(details: [
-                "Let It Brew can connect agents automatically after it is installed in /Applications.",
+                "Snoozy can connect agents automatically after it is installed in /Applications.",
                 "Move the app there, reopen it, then choose Check Again.",
             ])
         }
