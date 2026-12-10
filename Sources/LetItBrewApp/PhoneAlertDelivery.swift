@@ -56,10 +56,11 @@ final class PhoneAlerts: ObservableObject {
     }
 
     func setUp() {
-        if topic == nil {
-            let topic = NtfyTopic.generate()
-            self.topic = topic
-            defaults.set(topic, forKey: Keys.topic)
+        var generator = SystemRandomNumberGenerator()
+        let resolved = NtfyTopic.resolve(existing: topic, using: &generator)
+        if resolved != topic {
+            topic = resolved
+            defaults.set(resolved, forKey: Keys.topic)
             setTestSent(nil)
         }
         setOn(true)

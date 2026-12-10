@@ -60,9 +60,10 @@ Mac and send nothing over the network.
 
 Phone alerts make the only outbound request besides the update check. Nothing
 is sent until you choose Set Up under **Settings → Alerts → On your phone** and
-press Send Test. Set Up generates a private random topic on the Mac,
-`letitbrew-` followed by 16 random lowercase letters and digits, and draws its
-QR code locally. Requests go only to the server you chose, `https://ntfy.sh` by
+press Send Test. Set Up generates a private random topic on the Mac, three
+words from the BIP39 English word list and four digits (about 46 bits), and
+draws its Android QR code (an `ntfy://` link) locally. A topic you already
+have is kept. Requests go only to the server you chose, `https://ntfy.sh` by
 default, and only over HTTPS. On a public server such as ntfy.sh, anyone who
 knows the topic can read its alerts, so keep the topic private.
 
@@ -74,7 +75,7 @@ POST https://ntfy.sh/
 Content-Type: application/json
 
 {
-  "topic": "letitbrew-k3v9q2m7x1c8d4fz",
+  "topic": "maple-otter-quiet-4821",
   "title": "Claude Code needs you",
   "message": "letitbrew · Waiting for your approval"
 }

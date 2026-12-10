@@ -3,3 +3,8 @@ Copyright 2026 Ruban
 
 The name "Let It Brew", the flask logo, and the Violet Signal app icon are
 trademarks claimed by Ruban. See TRADEMARKS.md for the brand-use policy.
+
+Phone alert topics use the BIP39 English word list from BIP-0039,
+"Mnemonic code for generating deterministic keys", by Marek Palatinus,
+Pavol Rusnak, Aaron Voisine and Sean Bowe, licensed under the MIT License.
+https://github.com/bitcoin/bips/blob/master/bip-0039/english.txt
