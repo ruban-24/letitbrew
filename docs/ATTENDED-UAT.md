@@ -597,6 +597,23 @@ signed app. Check every step in light and dark appearance (**System Settings
    (no timer icon), with "Until <time>" below and +1h and End on the right.
    End returns to the buttons.
 
+### Menu fixes (#103)
+
+`swift test` covers "22d" durations and when the closed-lid card may show.
+The wrap and the launch behaviour need the signed app with closed-lid
+support approved and running:
+
+1. Start several agents and a `hold` command so the header's second line
+   is long (for example "2 agents are working · 1 monitoring · 1 command is
+   holding · 1 waiting"). Open the menu: the line wraps onto a second line
+   and is not cut off with "…". It never takes more than two lines.
+2. Quit and relaunch the app ten times, opening the menu right away each
+   time, including once at login. "Finish closed-lid setup" never appears,
+   not even briefly.
+3. In Settings, closed-lid support still reads "Running normally". Then
+   unregister the service (Login Items & Extensions → turn Let It Brew off)
+   and relaunch: the "Finish closed-lid setup" card does appear and stays.
+
 ## v1.0.1 release scope
 
 This release replaces the input check for Claude, Copilot, Gemini, and Qwen

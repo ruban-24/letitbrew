@@ -931,3 +931,42 @@ func blockedReconciliationNeverStopsTheDaemon(
         #expect(presentation.requiresAttention == attention)
     }
 }
+
+@Test func healthyLaunchWhoseFirstHoldSyncIsLostNeverAsksToFinishClosedLidSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper did not confirm the sleep-hold change in time."
+    ))
+    let launch: [(DaemonRecoveryState, Bool)] = [
+        (.checking, false),
+        (.ready, false),
+        (lostConnection, true),
+        (.ready, false),
+    ]
+
+    for (state, reconnectPending) in launch {
+        #expect(!ClosedLidSetupAttentionPolicy.needsAttention(
+            closedLidEnabled: true,
+            recoveryState: state,
+            reconnectPending: reconnectPending
+        ))
+    }
+}
+
+@Test(arguments: [
+    DaemonRecoveryState.retryableFailure(.explicitSetupRequired(message: "Set up")),
+    .retryableFailure(.handshakeFailed(message: "Reconnect failed")),
+    .approvalRequired(message: "Approve"),
+    .ineligible(message: "Move to Applications"),
+])
+func settledClosedLidFailuresStillAskToFinishSetup(state: DaemonRecoveryState) {
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: state,
+        reconnectPending: false
+    ))
+    #expect(!ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: false,
+        recoveryState: state,
+        reconnectPending: false
+    ))
+}

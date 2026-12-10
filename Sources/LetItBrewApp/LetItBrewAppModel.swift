@@ -239,6 +239,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
+    @Published private(set) var daemonReconnectPending = false
     @Published private(set) var ownsHold = false
     @Published private(set) var isPaused: Bool
     @Published private(set) var keepAwakeRow: MenuKeepAwakeRunningPresentation?
@@ -585,8 +586,11 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     var daemonNeedsSetupAttention: Bool {
-        keepWorkingWithLidClosed
-            && DaemonRecoveryPresentation(state: daemonRecoveryState).requiresAttention
+        ClosedLidSetupAttentionPolicy.needsAttention(
+            closedLidEnabled: keepWorkingWithLidClosed,
+            recoveryState: daemonRecoveryState,
+            reconnectPending: daemonReconnectPending
+        )
     }
 
     func setKeepWorkingWithLidClosed(_ enabled: Bool) {
@@ -2085,6 +2089,7 @@ final class LetItBrewAppModel: ObservableObject {
         daemonConnection?.invalidate()
         daemonConnection = nil
         daemonAvailable = false
+        daemonReconnectPending = false
         daemonHandshakeInFlight = false
         daemonHoldRequestState.replaceConnection()
         settleLowPowerOwnershipIfItMayHaveChanged()
@@ -2419,6 +2424,7 @@ final class LetItBrewAppModel: ObservableObject {
                     case .success:
                         self.daemonWasHealthyThisRun = true
                         self.daemonAvailable = true
+                        self.daemonReconnectPending = false
                         self.applyDaemonRecoveryState(.ready)
                         self.nextDaemonHealthCheck = .distantPast
                         self.synchronizeDaemonHold()
@@ -2573,6 +2579,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func markDaemonUnavailable(_ message: String) {
+        daemonReconnectPending = daemonAvailable
         daemonAvailable = false
         applyDaemonRecoveryState(.retryableFailure(.handshakeFailed(
             message: message

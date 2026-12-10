@@ -204,6 +204,18 @@ public struct DaemonRecoveryPresentation: Equatable, Sendable {
     }
 }
 
+public enum ClosedLidSetupAttentionPolicy {
+    public static func needsAttention(
+        closedLidEnabled: Bool,
+        recoveryState: DaemonRecoveryState,
+        reconnectPending: Bool
+    ) -> Bool {
+        closedLidEnabled
+            && !reconnectPending
+            && DaemonRecoveryPresentation(state: recoveryState).requiresAttention
+    }
+}
+
 public struct BackgroundHelperPresentation: Equatable, Sendable {
     public let status: String
     public let detail: String
