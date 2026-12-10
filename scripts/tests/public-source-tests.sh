@@ -97,15 +97,30 @@ if ! awk '
     /^\[!\[License:/ { license_badge = NR }
     /^\[!\[macOS 14\+/ { macos_badge = NR }
     /^\[!\[CI\]/ { ci_badge = NR }
-    /^<a href="https:\/\/github.com\/ruban-24\/letitbrew\/releases\/latest\/download\/LetItBrew\.dmg">$/ {
+    /^\[!\[downloads\]\(https:\/\/img\.shields\.io\/github\/downloads\/ruban-24\/snoozy\/total\?label=downloads\)\]\(https:\/\/github\.com\/ruban-24\/snoozy\/releases\)$/ {
+        downloads_badge = NR
+    }
+    /^<a href="https:\/\/github.com\/ruban-24\/snoozy\/releases\/latest\/download\/Snoozy\.dmg">$/ {
         download_button = NR
     }
     END {
-        if (!license_badge || !macos_badge || !ci_badge || !download_button) exit 1
-        if (!(license_badge < macos_badge && macos_badge < ci_badge && ci_badge < download_button)) exit 1
+        if (!license_badge || !macos_badge || !ci_badge || !downloads_badge || !download_button) exit 1
+        if (!(license_badge < macos_badge && macos_badge < ci_badge && ci_badge < downloads_badge && downloads_badge < download_button)) exit 1
     }
 ' README.md; then
-    fail "README repository badges must stay grouped above the download button"
+    fail "README badges (license, macOS, CI, downloads linking to the releases page) must stay grouped above the Snoozy.dmg download button"
+fi
+
+rename_note='Let It Brew is now Snoozy. Uninstall Let It Brew from Settings → About, then download Snoozy.'
+if [ "$(grep -cF "$rename_note" README.md)" -ne 1 ]; then
+    fail "README must carry the rename note exactly once: $rename_note"
+fi
+
+if grep -vF "$rename_note" README.md \
+    | grep -vF 'Let It Brew v0.6.0 and later' \
+    | sed -E 's#Sources/LetItBrew[A-Za-z]*/##g; s#https://letitbrew\.app[^) ]*##g' \
+    | grep -qiE 'let ?it ?brew'; then
+    fail "README names Let It Brew outside the rename note, the license history, source paths and letitbrew.app links"
 fi
 
 if ! grep -Fq 'MountedUpdatePayloadValidator.validate' Sources/LetItBrewApp/OneClickUpdateOperationsLive.swift; then
@@ -153,7 +168,7 @@ if ! grep -Fq 'System Settings > Displays' docs/ATTENDED-UAT.md \
     fail "attended UAT does not name the macOS Displays > Larger Text scaling gate"
 fi
 
-release_producers="scripts/build-release-artifact.sh scripts/create-release-dmg.sh scripts/notarize-release.sh scripts/lib-direct-distribution.sh"
+release_producers="scripts/build-release-artifact.sh scripts/create-release-dmg.sh scripts/notarize-release.sh scripts/lib-direct-distribution.sh scripts/update-homebrew-tap.sh"
 # shellcheck disable=SC2086
 if grep -nE 'LetItBrew-[$*0-9]' $release_producers; then
     fail "release scripts must never name an asset LetItBrew-<version>; Let It Brew 1.0.x's updater would install it"

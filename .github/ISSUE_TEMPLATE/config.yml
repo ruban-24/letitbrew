@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: Support and troubleshooting
-    url: https://github.com/ruban-24/letitbrew/blob/main/SUPPORT.md
+    url: https://github.com/ruban-24/snoozy/blob/main/SUPPORT.md
     about: Read support expectations, setup, troubleshooting, and privacy guidance before opening an issue.
   - name: Report a security or power-safety vulnerability
-    url: https://github.com/ruban-24/letitbrew/security/advisories/new
+    url: https://github.com/ruban-24/snoozy/security/advisories/new
     about: Use private reporting. Do not open a public issue with exploit details.
   - name: letitbrew.app
     url: https://letitbrew.app
-    about: What Let It Brew does, and how it compares with Caffeine and Amphetamine.
+    about: What Snoozy does, and how it compares with Caffeine and Amphetamine.

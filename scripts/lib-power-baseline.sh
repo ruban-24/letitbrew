@@ -36,7 +36,7 @@ baseline_verify_legal_resources() {
         baseline_legal_check "Legal/NOTICE attributes Ruban" \
             /usr/bin/grep -Fq "Copyright 2026 Ruban" "$legal_dir/NOTICE"
         baseline_legal_check "Legal/TRADEMARKS.md has the trademark-policy heading" \
-            /usr/bin/grep -Fxq "# Let It Brew Trademark Policy" "$legal_dir/TRADEMARKS.md"
+            /usr/bin/grep -Fxq "# Snoozy Trademark Policy" "$legal_dir/TRADEMARKS.md"
     fi
 
     if [ "$fail" -eq 0 ]; then

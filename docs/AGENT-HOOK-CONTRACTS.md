@@ -2,7 +2,7 @@
 
 ## Product boundary
 
-Let It Brew observes local lifecycle hooks only. It does not enumerate agent
+Snoozy observes local lifecycle hooks only. It does not enumerate agent
 processes, inspect CPU use, search for installed executables, parse conversations,
 or read any supported agent's prompt and response content. Each hook
 command reads only its own parent chain to record the agent's process ID, which
@@ -18,7 +18,7 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
 
 ## Claude Code
 
-- User config managed by Let It Brew: `~/.claude/settings.json`.
+- User config managed by Snoozy: `~/.claude/settings.json`.
 - Sources: https://code.claude.com/docs/en/hooks and
   https://code.claude.com/docs/en/settings.
 - Mapping: `SessionStart`→SessionStart, `UserPromptSubmit`→UserPromptSubmit,
@@ -130,7 +130,7 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
 
 ## Codex
 
-- User config managed by Let It Brew: `~/.codex/hooks.json`, relocated by
+- User config managed by Snoozy: `~/.codex/hooks.json`, relocated by
   `CODEX_HOME`.
 - Source: https://learn.chatgpt.com/docs/hooks.
 - Mapping: `SessionStart`→SessionStart, `UserPromptSubmit`→UserPromptSubmit,
@@ -163,9 +163,9 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
 
 ## OpenCode stable 1.x
 
-- Default plugin: `~/.config/opencode/plugins/letitbrew.js`.
+- Default plugin: `~/.config/opencode/plugins/snoozy.js`.
   `OPENCODE_CONFIG_DIR` selects an additional config directory; when present,
-  Let It Brew manages its plugin beneath that explicit directory without
+  Snoozy manages its plugin beneath that explicit directory without
   claiming the standard directory stops loading.
 - Sources: https://opencode.ai/docs/config/,
   https://opencode.ai/docs/plugins/, and
@@ -182,7 +182,7 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
 
 ## GitHub Copilot CLI
 
-- Config: `~/.copilot/hooks/letitbrew.json`, relocated by `COPILOT_HOME`.
+- Config: `~/.copilot/hooks/snoozy.json`, relocated by `COPILOT_HOME`.
 - Sources: https://docs.github.com/en/copilot/reference/hooks-reference and
   https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/use-hooks
 - Use PascalCase compatibility events for snake_case payloads: SessionStart,
@@ -214,14 +214,14 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
   with `recoverable: false` maps to Idle; `true`, missing, or malformed
   recoverability preserves the prior state so a continuing turn stays Working.
 - The generated command discards hook output and unconditionally exits zero,
-  so Let It Brew observes these events without allowing, denying, or blocking
+  so Snoozy observes these events without allowing, denying, or blocking
   Copilot actions; execution tests prove both properties before release.
 - Copilot cloud agent is out of scope.
 
 ## Pi (development branch, 0.87.1+)
 
-- Owned extension: `~/.pi/agent/extensions/letitbrew.ts`, relocated by
-  `PI_CODING_AGENT_DIR` when that variable is present in Let It Brew's
+- Owned extension: `~/.pi/agent/extensions/snoozy.ts`, relocated by
+  `PI_CODING_AGENT_DIR` when that variable is present in Snoozy's
   environment. Finder-launched apps do not inherit shell-only overrides.
 - Source: https://pi.dev/docs/latest/extensions. Verified against the installed
   `@earendil-works/pi-coding-agent` 0.87.1 declarations, loader, and runtime.
@@ -245,7 +245,7 @@ command runs; see [ARCHITECTURE.md](ARCHITECTURE.md) for that rule.
   Missing, failing, or hung helpers are ignored, with a one-second timeout per
   event. No shell is involved in launching the helper.
 - Install, repair, and removal require the exact first-line ownership marker
-  `// __letitbrew_pi_extension`. Settings and other extensions are untouched.
+  `// __snoozy_pi_extension`. Settings and other extensions are untouched.
   Use `/reload` or restart Pi after connecting or refreshing the extension.
 - `--no-extensions` disables this integration. Remote agents, custom SDK hosts
   that omit extension lifecycle events, and activity such as standalone tree

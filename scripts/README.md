@@ -168,13 +168,13 @@ quarantine, offline staple, download-channel, and publication checks remain
 manual and out of scope.
 
 ```bash
-letitbrew_version="$(awk -F': ' '/^[[:space:]]+MARKETING_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
-letitbrew_build="$(awk -F': ' '/^[[:space:]]+CURRENT_PROJECT_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
-letitbrew_release_root="/private/tmp/SnoozyRelease-${letitbrew_version}-${letitbrew_build}-$(git rev-parse --short=12 HEAD)"
+snoozy_version="$(awk -F': ' '/^[[:space:]]+MARKETING_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
+snoozy_build="$(awk -F': ' '/^[[:space:]]+CURRENT_PROJECT_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
+snoozy_release_root="/private/tmp/SnoozyRelease-${snoozy_version}-${snoozy_build}-$(git rev-parse --short=12 HEAD)"
 
-scripts/build-release-artifact.sh --output-root "$letitbrew_release_root"
-scripts/create-release-dmg.sh "$letitbrew_release_root"
-scripts/notarize-release.sh "$letitbrew_release_root" \
+scripts/build-release-artifact.sh --output-root "$snoozy_release_root"
+scripts/create-release-dmg.sh "$snoozy_release_root"
+scripts/notarize-release.sh "$snoozy_release_root" \
   --keychain-profile letitbrew-release --timeout 30m
 ```
 
@@ -188,35 +188,43 @@ Right after the release is published, point the Homebrew cask at it. Preview
 the change first, then run it for real:
 
 ```bash
-scripts/update-homebrew-tap.sh "$letitbrew_version" --dry-run
-scripts/update-homebrew-tap.sh "$letitbrew_version"
+scripts/update-homebrew-tap.sh "$snoozy_version" --dry-run
+scripts/update-homebrew-tap.sh "$snoozy_version"
 ```
 
 ## `update-homebrew-tap.sh <version> [--dry-run]`
 
-Updates `Casks/letitbrew.rb` in `ruban-24/homebrew-tap` after GitHub release
-`v<version>` is published. Unlike the direct-distribution scripts it does
-publish, but only to the tap; it never creates, edits, uploads to, or deletes a
-GitHub release. Needs `gh` signed in, and git able to push to the tap over
-HTTPS (for example after `gh auth setup-git`).
+Updates `Casks/snoozy.rb` in `ruban-24/homebrew-tap` after GitHub release
+`v<version>` of `ruban-24/snoozy` is published, so it works only after the
+repository rename. Unlike the direct-distribution scripts it does publish, but
+only to the tap; it never creates, edits, uploads to, or deletes a GitHub
+release. Needs `gh` signed in, and git able to push to the tap over HTTPS (for
+example after `gh auth setup-git`).
 
 The script:
 
 1. reads the release with `gh release view` and refuses a draft, a
-   pre-release, or a release without `LetItBrew-<version>.dmg` and
-   `LetItBrew-<version>-SHA256SUMS`;
+   pre-release, or a release without `Snoozy-<version>.dmg` and
+   `Snoozy-<version>-SHA256SUMS`;
 2. downloads both assets, hashes the DMG with `shasum -a 256`, and refuses it
    unless the hash matches the DMG's line in the published checksum file;
 3. clones the tap into a temporary directory and rewrites only the cask's
    top-level `version` and `sha256` lines, refusing a cask without exactly one
    of each;
 4. prints the cask diff; with `--dry-run` it stops there; and
-5. commits `letitbrew <version>` and pushes to the tap's default branch.
+5. commits `snoozy <version>` and pushes to the tap's default branch.
 
 A tap already at that version and SHA-256 is a no-op, so a rerun is safe. Any
 failure names the failed step, says the GitHub release was not changed, and
 prints the command to finish by hand. If only the push fails, the temporary
 clone is kept and the message gives its `git -C <clone> push origin HEAD`.
+
+The first Snoozy release is special. The tap's `snoozy` cask arrives on its own
+branch with version `2.0.0` and a placeholder `sha256` of 64 zeros, and the old
+`letitbrew` cask is deprecated there, pointing to `snoozy`. Publish v2.0.0,
+merge that tap branch, then run this script for 2.0.0 straight away: it replaces
+the placeholder with the real hash. Until then, `brew install --cask snoozy`
+fails its checksum check. The script never edits `Casks/letitbrew.rb`.
 
 ## In-app updater transaction
 
@@ -327,7 +335,7 @@ the wrapper refuses before constructing cache paths or invoking Swift.
 ## `test-uninstall-safety.sh [cli]`
 
 Exercises the filesystem effects of the in-app uninstall against a throwaway
-`LETITBREW_TEST_HOME`: Let It Brew-owned hook entries removed, the user's own
+`LETITBREW_TEST_HOME`: Snoozy-owned hook entries removed, the user's own
 configuration preserved semantically, and a malformed file left byte-identical.
 It must not touch live agent configuration or move the exact power
 baseline.
@@ -374,9 +382,10 @@ stapling, Gatekeeper, installed-app, service, or power commands.
 
 `scripts/tests/homebrew-tap-update-tests.sh` runs the tap update against a local
 bare repository seeded with a copy of the real cask
-(`scripts/tests/fixtures/homebrew-tap-letitbrew.rb`) and a stand-in for `gh`
-that serves a fake release and DMG. It proves the pushed cask changes only
-`version` and `sha256` to the downloaded DMG's hash, dry run leaves the tap
+(`scripts/tests/fixtures/homebrew-tap-snoozy.rb`) and a stand-in for `gh`
+that serves a fake release and DMG. It proves the first run replaces the
+placeholder `sha256`, a later release changes only `version` and `sha256` to the
+downloaded DMG's hash, the release is read from `ruban-24/snoozy`, dry run leaves the tap
 unchanged, a rerun is a no-op, a rejected push reports the manual push command
 that then finishes the update, and checksum mismatch, draft, pre-release,
 missing-asset, and unpublished releases are refused. It never contacts GitHub,
