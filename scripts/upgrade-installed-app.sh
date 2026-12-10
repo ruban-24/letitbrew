@@ -50,7 +50,7 @@ upgrade_executable_manifest() {
     /usr/bin/shasum -a 256 \
         "$app/Contents/MacOS/Snoozy" \
         "$app/Contents/Library/LaunchServices/SnoozyDaemon" \
-        "$app/Contents/Helpers/letitbrew" \
+        "$app/Contents/Helpers/snoozy" \
         | /usr/bin/awk '{print $1}'
 }
 
@@ -198,7 +198,7 @@ upgrade_prepare_old() {
         return 0
     fi
 
-    if ! /usr/bin/grep -Eq '^Let It Brew daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"; then
+    if ! /usr/bin/grep -Eq '^Snoozy daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"; then
         echo "FAIL: old daemon produced neither strict JSON nor the authenticated legacy probe." >&2
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
@@ -279,7 +279,7 @@ upgrade_probe_restored_old() {
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
     fi
-    /usr/bin/grep -Eq '^Let It Brew daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"
+    /usr/bin/grep -Eq '^Snoozy daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"
 }
 
 upgrade_process_count_for_path() {

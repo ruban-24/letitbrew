@@ -4,10 +4,10 @@ import Testing
 
 @Test func piExtensionSelectsOneGlobalTarget() {
     let home = URL(fileURLWithPath: "/Users/me")
-    #expect(PiExtension.extensionURL(home: home, environment: [:]).path == "/Users/me/.pi/agent/extensions/letitbrew.ts")
-    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": "/custom/pi"]).path == "/custom/pi/extensions/letitbrew.ts")
-    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": "~/custom"]).path == "/Users/me/custom/extensions/letitbrew.ts")
-    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": ""]).path == "/Users/me/.pi/agent/extensions/letitbrew.ts")
+    #expect(PiExtension.extensionURL(home: home, environment: [:]).path == "/Users/me/.pi/agent/extensions/snoozy.ts")
+    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": "/custom/pi"]).path == "/custom/pi/extensions/snoozy.ts")
+    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": "~/custom"]).path == "/Users/me/custom/extensions/snoozy.ts")
+    #expect(PiExtension.extensionURL(home: home, environment: ["PI_CODING_AGENT_DIR": ""]).path == "/Users/me/.pi/agent/extensions/snoozy.ts")
 }
 
 @Test func piExtensionOwnsOnlyItsExactFirstLineAndRepairsIdempotently() throws {
@@ -30,7 +30,7 @@ import Testing
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: root) }
     let helper = root.appendingPathComponent("helper with 'quotes\" and spaces")
-    let source = root.appendingPathComponent("letitbrew.ts")
+    let source = root.appendingPathComponent("snoozy.ts")
     try PiExtension.install(into: nil, cliPath: helper.path).write(to: source)
     let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
     let process = Process()

@@ -13,7 +13,7 @@ globalThis.Bun = { spawn(args, options) {
   return { stdin: { write(value) { call.text += value }, end() { call.ended = true } }, exited: Promise.resolve(), kill() {} }
 } }
 const module = await import(`data:text/javascript;base64,${Buffer.from(source).toString("base64")}`)
-const pluginObject = await module.LetItBrew({ directory: "/project" })
+const pluginObject = await module.Snoozy({ directory: "/project" })
 const send = async event => { await pluginObject.event({ event }) }
 for (const event of [undefined, {}, { type: "unknown", properties: { sessionID: "x" } }, { type: "session.status", properties: { status: "idle" } }]) await send(event)
 await send({ type: "session.created", properties: { sessionID: "s1", info: { directory: "/work" } } })

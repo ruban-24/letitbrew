@@ -2,7 +2,7 @@ import CoreFoundation
 import Foundation
 
 public enum CopilotHooks {
-    public static let marker = "__letitbrew_copilot_hook"
+    public static let marker = "__snoozy_copilot_hook"
 
     private static func isOwnedEntry(_ entry: Any) -> Bool {
         ((entry as? [String: Any])?["bash"] as? String)?
@@ -60,7 +60,7 @@ public enum CopilotHooks {
             ?? home.appendingPathComponent(".copilot", isDirectory: true)
         return copilotHome
             .appendingPathComponent("hooks", isDirectory: true)
-            .appendingPathComponent("letitbrew.json")
+            .appendingPathComponent("snoozy.json")
     }
 
     public struct RelativeCLIPath: Error, Equatable {

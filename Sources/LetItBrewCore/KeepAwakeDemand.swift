@@ -177,10 +177,10 @@ public enum HoldWarning {
         anyway: String = "Running your command anyway."
     ) -> String? {
         if !appRunning {
-            return "letitbrew: Let It Brew isn't running, so your Mac may still sleep. \(anyway)"
+            return "snoozy: Snoozy isn't running, so your Mac may still sleep. \(anyway)"
         }
         if paused {
-            return "letitbrew: Let It Brew is paused, so your Mac may still sleep. \(anyway)"
+            return "snoozy: Snoozy is paused, so your Mac may still sleep. \(anyway)"
         }
         return nil
     }

@@ -75,7 +75,7 @@ public struct NtfyServerAccess: Equatable, Sendable {
 public typealias NtfyTransport = @Sendable (URLRequest) async throws -> Int
 
 public struct NtfyPublisher: Sendable {
-    public static let testTitle = "Let It Brew test"
+    public static let testTitle = "Snoozy test"
     public static let testBody = "Phone alerts are working."
 
     let configuration: NtfyConfiguration

@@ -13,7 +13,7 @@ public struct MenuKeepAwakeRunningPresentation: Equatable, Sendable {
 }
 
 public enum MenuKeepAwakePresentationPolicy {
-    public static let pausedCaption = "Starting one turns Let It Brew back on."
+    public static let pausedCaption = "Starting one turns Snoozy back on."
 
     public static func running(
         _ session: ManualSessionRecord,

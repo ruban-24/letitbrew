@@ -25,19 +25,19 @@ private func object(_ data: Data) throws -> [String: Any] {
 }
 
 @Test func topLevelHasOnlyDescriptionAndHooks() throws {
-    let root = try object(try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew"))
+    let root = try object(try CodexHooks.install(into: nil, cliPath: "/opt/snoozy"))
     #expect(Set(root.keys) == ["description", "hooks"])
 }
 
 @Test func installIntoAnExistingFileWithNoDescriptionDoesNotAddOne() throws {
     let existing = Data(#"{"hooks":{}}"#.utf8)
-    let root = try object(try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew"))
+    let root = try object(try CodexHooks.install(into: existing, cliPath: "/opt/snoozy"))
     #expect(root["description"] == nil)
 }
 
 @Test func uninstallPreservesAGenuineUserDescriptionVerbatim() throws {
     let existing = Data(#"{"description":"my own hooks config","hooks":{}}"#.utf8)
-    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew")
+    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/snoozy")
     let root = try object(try CodexHooks.remove(from: installed))
     let description = try #require(root["description"] as? String)
     #expect(description == "my own hooks config")
@@ -45,23 +45,23 @@ private func object(_ data: Data) throws -> [String: Any] {
 
 @Test func uninstallOnAFileWithNoDescriptionProducesNoDescriptionKey() throws {
     let existing = Data(#"{"hooks":{}}"#.utf8)
-    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew")
+    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/snoozy")
     let root = try object(try CodexHooks.remove(from: installed))
     #expect(root["description"] == nil)
     #expect(Set(root.keys) == ["hooks"])
 }
 
 @Test func uninstallDoesNotDeleteADescriptionThatCoincidentallyMatchesOurDefault() throws {
-    let installed = try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew")
+    let installed = try CodexHooks.install(into: nil, cliPath: "/opt/snoozy")
     let root = try object(try CodexHooks.remove(from: installed))
     let description = try #require(root["description"] as? String)
-    #expect(description == "Let It Brew keep-awake hooks")
+    #expect(description == "Snoozy keep-awake hooks")
 }
 
 @Test func unknownTopLevelKeyThrowsRatherThanBeingSilentlyDropped() {
     let existing = Data(#"{"description":"mine","hooks":{},"somethingElse":1}"#.utf8)
     #expect(throws: CodexHooks.HooksUnreadable(key: "somethingElse", reason: .invalidTopLevelKey)) {
-        _ = try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew")
+        _ = try CodexHooks.install(into: existing, cliPath: "/opt/snoozy")
     }
     #expect(throws: CodexHooks.HooksUnreadable(key: "somethingElse", reason: .invalidTopLevelKey)) {
         _ = try CodexHooks.remove(from: existing)
@@ -71,7 +71,7 @@ private func object(_ data: Data) throws -> [String: Any] {
 @Test func wrongTypedDescriptionThrowsRatherThanBeingCoerced() {
     let existing = Data(#"{"description":42,"hooks":{}}"#.utf8)
     #expect(throws: CodexHooks.HooksUnreadable(key: "description", reason: .invalidTopLevelKey)) {
-        _ = try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew")
+        _ = try CodexHooks.install(into: existing, cliPath: "/opt/snoozy")
     }
 }
 
@@ -80,7 +80,7 @@ private func object(_ data: Data) throws -> [String: Any] {
     {"description":"mine",
      "hooks":{"Stop":[{"hooks":[{"type":"command","command":"my own thing"}]}]}}
     """.utf8)
-    let root = try object(try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew"))
+    let root = try object(try CodexHooks.install(into: existing, cliPath: "/opt/snoozy"))
     let hooks = try #require(root["hooks"] as? [String: Any])
     let groups = try #require(hooks["Stop"] as? [Any])
     try #require(groups.count == 2)
@@ -106,7 +106,7 @@ private func object(_ data: Data) throws -> [String: Any] {
 }
 
 @Test func hookCommandUsesTheCodexMarkerAndPinsExitZero() throws {
-    let command = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/letitbrew")
+    let command = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/snoozy")
     #expect(command.contains(CodexHooks.marker))
     #expect(!command.contains(ClaudeHooks.marker))
     #expect(command.contains("hook codex Stop"))
@@ -116,10 +116,10 @@ private func object(_ data: Data) throws -> [String: Any] {
 
 @Test func codexHookCommandRejectsARelativeCLIPath() {
     #expect(throws: CodexHooks.RelativeCLIPath.self) {
-        _ = try CodexHooks.hookCommand(event: "PreToolUse", cliPath: "relative/letitbrew")
+        _ = try CodexHooks.hookCommand(event: "PreToolUse", cliPath: "relative/snoozy")
     }
     #expect(throws: CodexHooks.RelativeCLIPath.self) {
-        _ = try CodexHooks.install(into: nil, cliPath: "relative/letitbrew")
+        _ = try CodexHooks.install(into: nil, cliPath: "relative/snoozy")
     }
 }
 
@@ -132,16 +132,16 @@ private func object(_ data: Data) throws -> [String: Any] {
 }
 
 @Test func reinstallIsIdempotent() throws {
-    let once = try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew")
-    let twice = try CodexHooks.install(into: once, cliPath: "/opt/letitbrew")
-    #expect(CodexHooks.report(for: twice, cliPath: "/opt/letitbrew").isHealthy)
+    let once = try CodexHooks.install(into: nil, cliPath: "/opt/snoozy")
+    let twice = try CodexHooks.install(into: once, cliPath: "/opt/snoozy")
+    #expect(CodexHooks.report(for: twice, cliPath: "/opt/snoozy").isHealthy)
 }
 
 @Test func removeStripsOnlyOurs() throws {
     let existing = Data("""
     {"description":"mine","hooks":{"Stop":[{"hooks":[{"type":"command","command":"my own thing"}]}]}}
     """.utf8)
-    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/letitbrew")
+    let installed = try CodexHooks.install(into: existing, cliPath: "/opt/snoozy")
     let root = try object(try CodexHooks.remove(from: installed))
     let hooks = try #require(root["hooks"] as? [String: Any])
     #expect(Set(hooks.keys) == ["Stop"])
@@ -157,14 +157,14 @@ private func object(_ data: Data) throws -> [String: Any] {
 }
 
 @Test func reportsFreshInstallAsHealthyAndAbsentAsMissing() throws {
-    let data = try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew")
-    #expect(CodexHooks.report(for: data, cliPath: "/opt/letitbrew").healthy == Set(CodexHooks.events))
-    #expect(CodexHooks.report(for: nil, cliPath: "/opt/letitbrew").missing == Set(CodexHooks.events))
+    let data = try CodexHooks.install(into: nil, cliPath: "/opt/snoozy")
+    #expect(CodexHooks.report(for: data, cliPath: "/opt/snoozy").healthy == Set(CodexHooks.events))
+    #expect(CodexHooks.report(for: nil, cliPath: "/opt/snoozy").missing == Set(CodexHooks.events))
 }
 
 @Test func codexReportsADriftedPathAsStale() throws {
-    let data = try CodexHooks.install(into: nil, cliPath: "/old/letitbrew")
-    let report = CodexHooks.report(for: data, cliPath: "/new/letitbrew")
+    let data = try CodexHooks.install(into: nil, cliPath: "/old/snoozy")
+    let report = CodexHooks.report(for: data, cliPath: "/new/snoozy")
     #expect(report.stale == Set(CodexHooks.events))
     #expect(report.healthy.isEmpty)
     #expect(report.duplicated.isEmpty)
@@ -180,7 +180,7 @@ private func object(_ data: Data) throws -> [String: Any] {
       {"hooks":[{"type":"command","command":"a; : # \(CodexHooks.marker)"}]},
       {"hooks":[{"type":"command","command":"b; : # \(CodexHooks.marker)"}]}]}}
     """.utf8)
-    let report = CodexHooks.report(for: data, cliPath: "/opt/letitbrew")
+    let report = CodexHooks.report(for: data, cliPath: "/opt/snoozy")
     #expect(report.duplicated == ["Stop"])
     #expect(report.healthy.isEmpty)
     #expect(report.stale.isEmpty)
@@ -194,7 +194,7 @@ private func object(_ data: Data) throws -> [String: Any] {
     let data = Data("""
     {"hooks":{"LegacyEvent":[{"hooks":[{"type":"command","command":"x; : # \(CodexHooks.marker)"}]}]}}
     """.utf8)
-    let report = CodexHooks.report(for: data, cliPath: "/opt/letitbrew")
+    let report = CodexHooks.report(for: data, cliPath: "/opt/snoozy")
     #expect(report.orphaned == ["LegacyEvent"])
     #expect(report.missing == Set(CodexHooks.events))
     #expect(report.healthy.isEmpty)
@@ -205,8 +205,8 @@ private func object(_ data: Data) throws -> [String: Any] {
 }
 
 @Test func codexReinstallReplacesAStalePath() throws {
-    let old = try CodexHooks.install(into: nil, cliPath: "/old/letitbrew")
-    let new = try CodexHooks.install(into: old, cliPath: "/new/letitbrew")
+    let old = try CodexHooks.install(into: nil, cliPath: "/old/snoozy")
+    let new = try CodexHooks.install(into: old, cliPath: "/new/snoozy")
     let root = try object(new)
     let hooks = try #require(root["hooks"] as? [String: Any])
     let groups = try #require(hooks["PreToolUse"] as? [Any])
@@ -216,8 +216,8 @@ private func object(_ data: Data) throws -> [String: Any] {
     try #require(entries.count == 1)
     let entry = try #require(entries.first as? [String: Any])
     let command = try #require(entry["command"] as? String)
-    #expect(command.contains("/new/letitbrew"))
-    #expect(!command.contains("/old/letitbrew"))
+    #expect(command.contains("/new/snoozy"))
+    #expect(!command.contains("/old/snoozy"))
 }
 
 private func requireSoleOwnedEntry(
@@ -235,8 +235,8 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func everyEventGetsExactlyOneOwnedEntryAcrossInstallAndReinstallNoMatcher() throws {
-    let once = try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew")
-    let twice = try CodexHooks.install(into: once, cliPath: "/opt/letitbrew")
+    let once = try CodexHooks.install(into: nil, cliPath: "/opt/snoozy")
+    let twice = try CodexHooks.install(into: once, cliPath: "/opt/snoozy")
     for pass in [once, twice] {
         let root = try object(pass)
         for event in CodexHooks.events {
@@ -256,12 +256,12 @@ private func requireSoleOwnedEntry(
     ]
     for data in malformed {
         #expect(throws: CodexHooks.HooksUnreadable.self) {
-            _ = try CodexHooks.install(into: data, cliPath: "/opt/letitbrew")
+            _ = try CodexHooks.install(into: data, cliPath: "/opt/snoozy")
         }
         #expect(throws: CodexHooks.HooksUnreadable.self) {
             _ = try CodexHooks.remove(from: data)
         }
-        let report = CodexHooks.report(for: data, cliPath: "/opt/letitbrew")
+        let report = CodexHooks.report(for: data, cliPath: "/opt/snoozy")
         #expect(report.missing == Set(CodexHooks.events))
         #expect(report.healthy.isEmpty)
         #expect(report.stale.isEmpty)
@@ -279,7 +279,7 @@ private func requireSoleOwnedEntry(
     ]
     for data in malformed {
         #expect(throws: CodexHooks.HooksUnreadable.self) {
-            _ = try CodexHooks.install(into: data, cliPath: "/opt/letitbrew")
+            _ = try CodexHooks.install(into: data, cliPath: "/opt/snoozy")
         }
         #expect(throws: CodexHooks.HooksUnreadable.self) {
             _ = try CodexHooks.remove(from: data)
@@ -291,7 +291,7 @@ private func requireSoleOwnedEntry(
     let data = Data(#"{"hooks":{"PreToolUse":"not an array"}}"#.utf8)
     let expected = CodexHooks.HooksUnreadable(key: "PreToolUse", reason: .malformedEventValue)
     #expect(throws: expected) {
-        _ = try CodexHooks.install(into: data, cliPath: "/opt/letitbrew")
+        _ = try CodexHooks.install(into: data, cliPath: "/opt/snoozy")
     }
     #expect(throws: expected) {
         _ = try CodexHooks.remove(from: data)
@@ -299,12 +299,12 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func mixedMalformedEventBesideAHealthyOneReportsAsFullyAbsentNotPartial() throws {
-    let realStopCommand = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/letitbrew")
+    let realStopCommand = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/snoozy")
     let data = Data("""
     {"hooks":{"PreToolUse":"not an array",
                "Stop":[{"hooks":[{"type":"command","command":"\(realStopCommand)"}]}]}}
     """.utf8)
-    let report = CodexHooks.report(for: data, cliPath: "/opt/letitbrew")
+    let report = CodexHooks.report(for: data, cliPath: "/opt/snoozy")
     #expect(report.missing == Set(CodexHooks.events))
     #expect(report.healthy.isEmpty)
     #expect(report.stale.isEmpty)
@@ -315,12 +315,12 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func healthyHooksPlusAStrayTopLevelKeyReportsAsAbsentNotHealthy() throws {
-    let installed = try CodexHooks.install(into: nil, cliPath: "/opt/letitbrew")
+    let installed = try CodexHooks.install(into: nil, cliPath: "/opt/snoozy")
     var root = try object(installed)
     root["somethingElse"] = 1
     let tampered = try JSONSerialization.data(withJSONObject: root)
 
-    let report = CodexHooks.report(for: tampered, cliPath: "/opt/letitbrew")
+    let report = CodexHooks.report(for: tampered, cliPath: "/opt/snoozy")
     #expect(report.missing == Set(CodexHooks.events))
     #expect(report.healthy.isEmpty)
     #expect(report.stale.isEmpty)

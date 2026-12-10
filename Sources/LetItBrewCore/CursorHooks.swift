@@ -2,7 +2,7 @@ import CoreFoundation
 import Foundation
 
 public enum CursorHooks {
-    public static let marker = "__letitbrew_cursor_hook"
+    public static let marker = "__snoozy_cursor_hook"
 
     public static let events = [
         "beforeSubmitPrompt": "UserPromptSubmit",

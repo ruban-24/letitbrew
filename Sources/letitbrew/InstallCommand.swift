@@ -157,7 +157,7 @@ func runInstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                 print("\(agent.displayName): installed")
             } catch { failure(agent, target, error, .install); failures += 1 }
         }
-    } catch { FileHandle.standardError.write(Data("Let It Brew: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
+    } catch { FileHandle.standardError.write(Data("snoozy: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
     return failures == 0 ? 0 : 1
 }
 
@@ -191,7 +191,7 @@ func runUninstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                 print("\(agent.displayName): hooks removed")
             } catch { failure(agent, target, error, .uninstall); failures += 1 }
         }
-    } catch { FileHandle.standardError.write(Data("Let It Brew: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
+    } catch { FileHandle.standardError.write(Data("snoozy: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
     return failures == 0 ? 0 : 1
 }
 
@@ -248,7 +248,7 @@ private func doctorLease() -> Bool {
     switch SleepWatchdogDebtCheck.status(at: OsascriptSleepWatchdog.defaultLeaseURL) {
     case .none: print("Lid-closed watchdog: no active lease"); return true
     case .held(let debt): print("Lid-closed watchdog: held (watchdog pid \(debt.watchdogPID), armed by app pid \(debt.appPID))"); return true
-    case .orphaned: print("Lid-closed watchdog: ORPHANED — run `letitbrew repair` to fix."); return false
-    case .unreadable: print("Lid-closed watchdog: UNREADABLE lease — run `letitbrew repair`."); return false
+    case .orphaned: print("Lid-closed watchdog: ORPHANED — run `snoozy repair` to fix."); return false
+    case .unreadable: print("Lid-closed watchdog: UNREADABLE lease — run `snoozy repair`."); return false
     }
 }

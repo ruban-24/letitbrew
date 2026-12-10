@@ -80,23 +80,23 @@ public enum UpdateReleaseValidationFailure: Error, Equatable, LocalizedError, Se
     public var errorDescription: String? {
         switch self {
         case .invalidResponse:
-            "GitHub returned update information Let It Brew could not read."
+            "GitHub returned update information Snoozy could not read."
         case .draftRelease:
-            "GitHub's latest Let It Brew release is still a draft."
+            "GitHub's latest Snoozy release is still a draft."
         case .prerelease:
-            "GitHub's latest Let It Brew release is not a published update."
+            "GitHub's latest Snoozy release is not a published update."
         case .invalidStableTag(let tag):
-            "GitHub's latest Let It Brew tag '\(tag)' is not a supported numeric version."
+            "GitHub's latest Snoozy tag '\(tag)' is not a supported numeric version."
         case .missingAsset(let name):
-            "The latest Let It Brew release is missing \(name)."
+            "The latest Snoozy release is missing \(name)."
         case .duplicateAsset(let name):
-            "The latest Let It Brew release contains more than one \(name)."
+            "The latest Snoozy release contains more than one \(name)."
         case .invalidAssetURL(let name):
-            "The latest Let It Brew release has an untrusted URL for \(name)."
+            "The latest Snoozy release has an untrusted URL for \(name)."
         case .invalidAssetSize(let name):
-            "The latest Let It Brew release has an invalid size for \(name)."
+            "The latest Snoozy release has an invalid size for \(name)."
         case .invalidAssetDigest(let name):
-            "The latest Let It Brew release has an invalid digest for \(name)."
+            "The latest Snoozy release has an invalid digest for \(name)."
         }
     }
 }

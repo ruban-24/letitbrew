@@ -31,8 +31,8 @@ enum LiveCodexHookTrustInspection {
             "id": 1,
             "params": [
                 "clientInfo": [
-                    "name": "letitbrew",
-                    "title": "Let It Brew",
+                    "name": "snoozy",
+                    "title": "Snoozy",
                     "version": appVersion,
                 ],
             ],

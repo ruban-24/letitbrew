@@ -191,7 +191,7 @@ private final class FakeSleepControl: DaemonSleepSettingControlling {
         Issue.record("Expected a prepared daemon to refuse every new hold")
         return
     }
-    #expect(message.contains("quiescing"))
+    #expect(message.contains("updating"))
     #expect(coordinator.holdCount == 0)
     #expect(store.events == storeEvents)
     #expect(sleep.events == sleepEvents)

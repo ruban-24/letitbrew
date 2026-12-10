@@ -3,8 +3,8 @@ import Testing
 @testable import LetItBrewCore
 
 @Test func claudeAndCodexCommandsCarryExplicitAgentIdentity() throws {
-    let claude = try ClaudeHooks.hookCommand(event: "Stop", cliPath: "/opt/letitbrew")
-    let codex = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/letitbrew")
+    let claude = try ClaudeHooks.hookCommand(event: "Stop", cliPath: "/opt/snoozy")
+    let codex = try CodexHooks.hookCommand(event: "Stop", cliPath: "/opt/snoozy")
     #expect(claude.contains("hook claude Stop"))
     #expect(codex.contains("hook codex Stop"))
     #expect(claude.contains(">/dev/null 2>&1"))

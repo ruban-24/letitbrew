@@ -88,7 +88,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         showDesignPreviewWindow(
             rootView: content,
             size: NSSize(width: 380, height: 570),
-            title: "Let It Brew Design Preview"
+            title: "Snoozy Design Preview"
         )
     }
 
@@ -119,7 +119,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         if register {
             do {
                 try DaemonRegistration.register()
-                print("Let It Brew development daemon submitted for approval.")
+                print("Snoozy development daemon submitted for approval.")
                 fflush(stdout)
                 exit(EXIT_SUCCESS)
             } catch {
@@ -131,7 +131,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         Task {
             do {
                 try await DaemonRegistration.unregisterAndWait()
-                print("Let It Brew development daemon unregistered and stopped.")
+                print("Snoozy development daemon unregistered and stopped.")
                 fflush(stdout)
                 exit(EXIT_SUCCESS)
             } catch {
@@ -175,7 +175,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                         case .failure(let error):
                             Self.fail(error)
                         case .success:
-                            print("Let It Brew daemon hold active for client pid \(getpid()).")
+                            print("Snoozy daemon hold active for client pid \(getpid()).")
                             fflush(stdout)
                         }
                     }
@@ -212,7 +212,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                                 ])
                             } else {
                                 print(
-                                    "Let It Brew daemon prepared for upgrade; SleepDisabled baseline \(value)."
+                                    "Snoozy daemon prepared for upgrade; SleepDisabled baseline \(value)."
                                 )
                             }
                             fflush(stdout)
@@ -268,7 +268,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
             ])
         } else {
             print(
-                "Let It Brew daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(buildIdentity.versionDescription) cdhash \(buildIdentity.codeDirectoryHash) ready."
+                "Snoozy daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(buildIdentity.versionDescription) cdhash \(buildIdentity.codeDirectoryHash) ready."
             )
         }
     }
@@ -308,13 +308,13 @@ extension LetItBrewAppModel {
         return LetItBrewAppModel.preview(sessions: [
             SessionRecord(
                 id: "newest-codex", tool: "codex", state: .working,
-                detail: "running-command", cwd: "/Projects/letitbrew", pid: nil,
+                detail: "running-command", cwd: "/Projects/snoozy", pid: nil,
                 updatedAt: now, lastEvent: "PreToolUse",
                 startedAt: now.addingTimeInterval(-3_800), accumulatedWorkingTime: 3_800
             ),
             SessionRecord(
                 id: "newest-claude", tool: "claude", state: .working,
-                detail: "editing-file", cwd: "/Projects/letitbrew", pid: nil,
+                detail: "editing-file", cwd: "/Projects/snoozy", pid: nil,
                 updatedAt: now.addingTimeInterval(-5), lastEvent: "PreToolUse",
                 startedAt: now.addingTimeInterval(-2_400), accumulatedWorkingTime: 2_395
             ),

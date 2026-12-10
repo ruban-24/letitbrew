@@ -119,9 +119,9 @@ private final class TemporaryHome {
         while bundle.pathExtension != "xctest", bundle.pathComponents.count > 1 {
             bundle.deleteLastPathComponent()
         }
-        let path = bundle.deletingLastPathComponent().appendingPathComponent("letitbrew").path
+        let path = bundle.deletingLastPathComponent().appendingPathComponent("snoozy").path
         guard FileManager.default.isExecutableFile(atPath: path) else {
-            throw StatusTestError(description: "letitbrew not built at \(path)")
+            throw StatusTestError(description: "snoozy not built at \(path)")
         }
         return path
     }

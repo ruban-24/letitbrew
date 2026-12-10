@@ -440,7 +440,7 @@ public enum MenuBarToolTipCopy {
     ) -> String {
         switch mood {
         case .paused:
-            return "Let It Brew is paused"
+            return "Snoozy is paused"
         case .needsYou:
             let needs = waitingCount == 1
                 ? "1 agent needs you"

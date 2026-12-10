@@ -1,7 +1,7 @@
 import Foundation
 
 public enum OpenCodePlugin {
-    public static let marker = "__letitbrew_opencode_plugin"
+    public static let marker = "__snoozy_opencode_plugin"
 
     private static let reportKey = "plugin"
 
@@ -13,7 +13,7 @@ public enum OpenCodePlugin {
             ?? home.appendingPathComponent(".config/opencode", isDirectory: true)
         return configDirectory
             .appendingPathComponent("plugins", isDirectory: true)
-            .appendingPathComponent("letitbrew.js")
+            .appendingPathComponent("snoozy.js")
     }
 
     public struct RelativeCLIPath: Error, Equatable {
@@ -56,7 +56,7 @@ public enum OpenCodePlugin {
           } catch {}
         }
 
-        export const LetItBrew = async ({ directory }) => ({
+        export const Snoozy = async ({ directory }) => ({
           event: async ({ event }) => {
             try {
               const properties = event?.properties ?? {}

@@ -51,7 +51,7 @@ struct UserDefaultsDaemonRecoveryPersistence:
                 defaults.removeObject(forKey: Keys.automaticAttempt)
                 return defaults.synchronize()
                     ? .succeeded
-                    : .failed(message: "Could not persist the healthy daemon build.")
+                    : .failed(message: "Could not record the healthy closed-lid service build.")
             } catch {
                 return .failed(message: error.localizedDescription)
             }
@@ -67,7 +67,7 @@ struct UserDefaultsDaemonRecoveryPersistence:
                 defaults.set(try PropertyListEncoder().encode(identity), forKey: key)
                 return defaults.synchronize()
                     ? .succeeded
-                    : .failed(message: "Could not persist the daemon recovery guard.")
+                    : .failed(message: "Could not record the closed-lid service recovery guard.")
             } catch {
                 return .failed(message: error.localizedDescription)
             }
@@ -137,7 +137,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
     func prepareForRefresh() async -> DaemonRecoveryPreparationResult {
         guard let connection = takePreparableConnection() else {
             return .failed(message:
-                "No authenticated stale-daemon session is available for safe preparation."
+                "No authenticated session with the old closed-lid service is available for safe preparation."
             )
         }
         return await withCheckedContinuation { continuation in
@@ -204,7 +204,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
                 protocolVersion: received ?? LetItBrewDaemonProtocolVersion.current,
                 daemonBuild: "legacy-unidentified",
                 reconciliation: .blocked(message:
-                    "The running legacy service cannot prove that its prior power state is reconciled. Use Let It Brew’s supported upgrade workflow before replacing it."
+                    "The running legacy service cannot prove that its prior power state is reconciled. Use Snoozy’s supported upgrade workflow before replacing it."
                 )
             ))
         case .handshakeTimedOut:
@@ -218,9 +218,9 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
 struct LiveDaemonServiceController: DaemonServiceControlling {
     private static let approvalInstructions =
         "Open System Settings → General → Login Items & Extensions. "
-        + "Under App Background Activity, turn on Let It Brew. "
+        + "Under App Background Activity, turn on Snoozy. "
         + "macOS may ask for an administrator password or Touch ID. "
-        + "Return to Let It Brew when you’re done; it will check automatically."
+        + "Return to Snoozy when you’re done; it will check automatically."
 
     func stopServiceForRefresh() async -> DaemonServiceOperationResult {
         do {
@@ -349,7 +349,7 @@ enum LiveDaemonUninstallPreparer {
         }
         guard case .success(let buildIdentity) = handshake else {
             return .failed(DaemonUninstallPreparationFailure(
-                message: "The daemon handshake returned no build identity."
+                message: "The closed-lid service handshake returned no build identity."
             ))
         }
 

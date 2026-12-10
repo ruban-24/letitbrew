@@ -204,7 +204,7 @@ private func toolTip(
     #expect(toolTip(.awake, working: 2, keepingAwake: true) == "Keeping awake · 2 agents working")
     #expect(toolTip(.awake, working: 1, keepingAwake: true) == "Keeping awake · 1 agent working")
     #expect(toolTip(.awake, keepingAwake: true) == "Keeping awake")
-    #expect(toolTip(.paused, working: 2, waiting: 1) == "Let It Brew is paused")
+    #expect(toolTip(.paused, working: 2, waiting: 1) == "Snoozy is paused")
     #expect(toolTip(.needsYou, waiting: 1) == "1 agent needs you")
     #expect(toolTip(.needsYou, working: 1, waiting: 2, keepingAwake: true)
         == "Keeping awake · 2 agents need you")
