@@ -48,4 +48,9 @@ import LetItBrewCore
             alreadyConnected: []
         ).isEmpty)
     }
+
+    @Test func listsDetectedAndAlreadyConnectedAgentsInAgentOrder() {
+        #expect(WelcomeAgents.listed(detected: [.cursor, .claude], connected: ["gemini"])
+            == [.claude, .cursor, .gemini])
+    }
 }

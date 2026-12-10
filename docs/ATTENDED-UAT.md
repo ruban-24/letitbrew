@@ -68,12 +68,12 @@ runs. With the signed app:
    and Settings → General → Appearance shows the same choices.
 4. Agents: the agents installed on this Mac are listed and checked. Uncheck
    one and choose Connect. Settings → Agents shows the checked ones connected
-   and the unchecked one not connected. With Codex listed, the note to choose
-   Trust in Codex shows; open Codex and confirm it asks to trust Snoozy's
-   hooks. On a Mac with no agents, the step says none were found and Continue
-   moves on.
-5. Closed lid: the card reads "Not set up" with Turn On. Choose it: macOS asks for
-   approval and the card reads "Waiting for your approval" with Open System
+   and the unchecked one not connected. The note to choose Trust in Codex
+   always shows; with Codex connected, open Codex and confirm it asks to
+   trust Snoozy's hooks. On a Mac with no agents, the step says none were
+   found and Continue moves on.
+5. Closed lid: the card reads "Not set up" with Turn On. Choose it: macOS
+   asks for approval and the card reads "Waiting for your approval" with Open System
    Settings. Allow Snoozy under Login Items & Extensions and return: the card
    changes to "Allowed" on its own. Turn on "Open Snoozy when you log in" and
    confirm Snoozy appears in Login Items. Skip for now also moves on.
@@ -83,8 +83,8 @@ runs. With the signed app:
    chose Notch. Quit and reopen: no Welcome window.
 8. Reset the flow, turn on launch at login, log out and back in. Snoozy starts
    with no Welcome window. In Console, the `welcome` category logs
-   "login launch true". Open it by hand afterwards: the flow shows, and logs
-   "login launch false".
+   "login launch true". Quit Snoozy, then open it from Applications: the
+   flow shows, and logs "login launch false".
 9. Repeat steps 2–7 in light and dark mode: night blue and yellow in both, all
    text legible.
 10. With VoiceOver on, walk every step: the window reads "Welcome to Snoozy",

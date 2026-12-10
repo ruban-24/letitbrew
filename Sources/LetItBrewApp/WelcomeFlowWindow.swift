@@ -365,11 +365,9 @@ struct WelcomeFlowView: View {
                 .padding(.top, 40)
             }
         } extra: {
-            if listedAgents.contains(.codex) {
-                Text("Codex asks you to trust Snoozy’s hooks. Next time you open Codex, choose Trust.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(WelcomeStyle.mute)
-            }
+            Text("Codex asks you to trust Snoozy’s hooks. Next time you open Codex, choose Trust.")
+                .font(.system(size: 12))
+                .foregroundStyle(WelcomeStyle.mute)
         }
     }
 
@@ -416,9 +414,10 @@ struct WelcomeFlowView: View {
             return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
                 && isDirectory.boolValue
         }
-        listedAgents = AgentID.allCases.filter {
-            detected.contains($0) || model.isAgentWatched($0.rawValue)
-        }
+        listedAgents = WelcomeAgents.listed(
+            detected: detected,
+            connected: Set(AgentID.allCases.map(\.rawValue).filter(model.isAgentWatched))
+        )
         checkedAgents = Set(listedAgents.map(\.rawValue))
     }
 
