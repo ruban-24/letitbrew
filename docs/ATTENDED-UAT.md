@@ -75,7 +75,9 @@ without one:
    Make the built-in screen main again (or open the lid): Snoozy returns to the
    notch.
 7. Choose Menu bar again: the notch extension disappears and the status item
-   returns. Quit and relaunch: the choice is kept.
+   returns, in the same place among the other menu-bar items (if you had
+   dragged it elsewhere, note whether that position is kept). Quit and
+   relaunch: the choice is kept.
 8. With a crowded menu bar, note whether the extension covers any menu-bar
    item to the right of the notch.
 9. With VoiceOver on, focus Snoozy at the notch: it reads the app name, then
