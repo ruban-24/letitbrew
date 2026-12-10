@@ -610,6 +610,50 @@ signed app. Check every step in light and dark appearance (**System Settings
    (no timer icon), with "Until <time>" below and +1h and End on the right.
    End returns to the buttons.
 
+### Menu fixes (#103)
+
+`swift test` covers "22d" durations and when the closed-lid card may show.
+The wrap and the launch behaviour need the signed app with closed-lid
+support approved and running:
+
+1. Start several agents and a `hold` command so the header's second line
+   is long (for example "2 agents are working · 1 monitoring · 1 command is
+   holding · 1 waiting"). Open the menu: the line wraps onto a second line
+   and is not cut off with "…". It never takes more than two lines.
+2. Quit and relaunch the app ten times, opening the menu right away each
+   time, including once at login. "Finish closed-lid setup" never appears,
+   not even briefly.
+   If it does appear, note the time and run
+   `log show --last 5m --style compact --predicate 'process == "LetItBrew" AND eventMessage CONTAINS "name=com.ruban24.letitbrew.daemon"'`.
+   Two connection lines at launch is a normal start. A third line about
+   5 seconds later is the reconnect after a lost first hold sync, which #103
+   now hides. If there are only two, the card came from another path:
+   attach the log to #103.
+3. In Settings, closed-lid support still reads "Running normally". Then
+   unregister the service (Login Items & Extensions → turn Let It Brew off)
+   and relaunch: the "Finish closed-lid setup" card does appear and stays.
+
+### Night sky app icon (#96)
+
+`xcrun actool` proves the asset catalog compiles to `AppIcon.icns` with
+`CFBundleIconName`. It cannot show how the icon looks on screen. With the
+signed app, in light and dark appearance:
+
+1. Run `scripts/verify-artifact.sh` on the signed build. "CFBundleIconName is
+   set" and "compiled AppIcon.icns present" pass.
+2. In Finder list view (16 pt) and column view (32 pt), on a Retina screen
+   and, if one is available, a non-Retina one: the icon reads as the robot
+   in its yellow striped hat on navy, not a blur. Sizes up to 32 px show the
+   zoomed head; on Retina, 32 pt shows the full scene from the 64 px file. If
+   that full scene doesn't read, make the 64 px file the zoomed version too.
+3. In the Dock, at small and large Dock sizes, and in the app switcher
+   (Command-Tab): the full Night sky icon, with the stars and moon, sits on
+   the same grid as other app icons, with no white or grey fringe on its edge.
+4. In **System Settings → General → Login Items** and in a notification from
+   the app: the small icon is clear and matches the Dock icon.
+5. Get Info on the app shows the new icon. If an old brew icon still shows,
+   run `killall Dock Finder` once and check again.
+
 ## v1.0.1 release scope
 
 This release replaces the input check for Claude, Copilot, Gemini, and Qwen
