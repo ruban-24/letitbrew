@@ -936,20 +936,60 @@ func blockedReconciliationNeverStopsTheDaemon(
     let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
         message: "The background helper did not confirm the sleep-hold change in time."
     ))
-    let launch: [(DaemonRecoveryState, Bool)] = [
-        (.checking, false),
-        (.ready, false),
-        (lostConnection, true),
-        (.ready, false),
-    ]
-
-    for (state, reconnectPending) in launch {
-        #expect(!ClosedLidSetupAttentionPolicy.needsAttention(
+    var grace = ClosedLidReconnectGrace()
+    var shown: [Bool] = []
+    func observe(_ state: DaemonRecoveryState) {
+        shown.append(ClosedLidSetupAttentionPolicy.needsAttention(
             closedLidEnabled: true,
             recoveryState: state,
-            reconnectPending: reconnectPending
+            reconnectPending: grace.isPending
         ))
     }
+
+    grace.recoveryStarted()
+    observe(.checking)
+    observe(.ready)
+    grace.connected()
+    observe(.ready)
+    grace.connectionLost()
+    observe(lostConnection)
+    grace.connected()
+    observe(.ready)
+    grace.holdSyncConfirmed()
+    grace.connectionLost()
+    observe(lostConnection)
+
+    #expect(shown == [false, false, false, false, false, false])
+}
+
+@Test func closedLidServiceThatKeepsRefusingHoldSyncsStillAsksToFinishSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper refused the sleep-hold change."
+    ))
+    var grace = ClosedLidReconnectGrace()
+    grace.connected()
+    grace.connectionLost()
+    grace.connected()
+    grace.connectionLost()
+
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: lostConnection,
+        reconnectPending: grace.isPending
+    ))
+}
+
+@Test func failedReconnectSettlesTheClosedLidCard() {
+    var grace = ClosedLidReconnectGrace()
+    grace.connected()
+    grace.connectionLost()
+    grace.connectFailed()
+
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: .retryableFailure(.handshakeFailed(message: "Reconnect failed")),
+        reconnectPending: grace.isPending
+    ))
 }
 
 @Test(arguments: [

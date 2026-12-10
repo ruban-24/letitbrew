@@ -239,7 +239,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
-    @Published private(set) var daemonReconnectPending = false
+    @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
     @Published private(set) var ownsHold = false
     @Published private(set) var isPaused: Bool
     @Published private(set) var keepAwakeRow: MenuKeepAwakeRunningPresentation?
@@ -589,7 +589,7 @@ final class LetItBrewAppModel: ObservableObject {
         ClosedLidSetupAttentionPolicy.needsAttention(
             closedLidEnabled: keepWorkingWithLidClosed,
             recoveryState: daemonRecoveryState,
-            reconnectPending: daemonReconnectPending
+            reconnectPending: daemonReconnectGrace.isPending
         )
     }
 
@@ -2089,7 +2089,7 @@ final class LetItBrewAppModel: ObservableObject {
         daemonConnection?.invalidate()
         daemonConnection = nil
         daemonAvailable = false
-        daemonReconnectPending = false
+        daemonReconnectGrace.recoveryStarted()
         daemonHandshakeInFlight = false
         daemonHoldRequestState.replaceConnection()
         settleLowPowerOwnershipIfItMayHaveChanged()
@@ -2424,7 +2424,7 @@ final class LetItBrewAppModel: ObservableObject {
                     case .success:
                         self.daemonWasHealthyThisRun = true
                         self.daemonAvailable = true
-                        self.daemonReconnectPending = false
+                        self.daemonReconnectGrace.connected()
                         self.applyDaemonRecoveryState(.ready)
                         self.nextDaemonHealthCheck = .distantPast
                         self.synchronizeDaemonHold()
@@ -2469,6 +2469,7 @@ final class LetItBrewAppModel: ObservableObject {
                 else { return }
                 switch result {
                 case .success:
+                    self.daemonReconnectGrace.holdSyncConfirmed()
                     self.nextDaemonHealthCheck = Date().addingTimeInterval(desired ? 5 : 15)
                     self.updateHoldOwnership()
                     if self.requestedLidHold != desired {
@@ -2579,7 +2580,11 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func markDaemonUnavailable(_ message: String) {
-        daemonReconnectPending = daemonAvailable
+        if daemonAvailable {
+            daemonReconnectGrace.connectionLost()
+        } else {
+            daemonReconnectGrace.connectFailed()
+        }
         daemonAvailable = false
         applyDaemonRecoveryState(.retryableFailure(.handshakeFailed(
             message: message
