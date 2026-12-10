@@ -8,7 +8,7 @@ import LetItBrewDaemonCore
 import SwiftUI
 
 final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Sendable {
-    private static let logger = Logger(subsystem: "com.ruban24.letitbrew", category: "bootstrap")
+    private static let logger = Logger(subsystem: "com.ruban24.snoozy", category: "bootstrap")
     private var daemonConnection: DaemonConnection?
 #if DEBUG
     private var designPreviewWindow: NSWindow?

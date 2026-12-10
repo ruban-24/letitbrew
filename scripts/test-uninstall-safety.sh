@@ -138,7 +138,7 @@ BOUNDARY_HOME="$(mktemp -d /tmp/letitbrew-uninstall-boundary.XXXXXX)"
 mkdir -p "$BOUNDARY_HOME/.copilot/hooks"
 printf '{"version":1,"hooks":{"foreign":[1]}}' > "$BOUNDARY_HOME/.copilot/hooks/letitbrew.json"
 env LETITBREW_TEST_HOME="$BOUNDARY_HOME" "$CLI" install copilot >/dev/null
-boundary_registry="$BOUNDARY_HOME/Library/Application Support/LetItBrew/agent-hook-targets.json"
+boundary_registry="$BOUNDARY_HOME/Library/Application Support/Snoozy/agent-hook-targets.json"
 boundary_target="$BOUNDARY_HOME/.copilot/hooks/letitbrew.json"
 uninstall_status=0
 env LETITBREW_TEST_HOME="$BOUNDARY_HOME" LETITBREW_TEST_FAULT=registry-clear "$CLI" uninstall copilot >/dev/null 2>&1 || uninstall_status=$?

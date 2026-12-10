@@ -47,7 +47,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .ineligible(let message):
             return failure(
                 .unregisterDaemon,
-                "This copy of Let It Brew can't manage its background service from here. Quit it, then uninstall from a properly signed Let It Brew installed directly at /Applications/Let It Brew.app — installing it there first if needed.",
+                "This copy of Let It Brew can't manage its background service from here. Quit it, then uninstall from a properly signed Let It Brew installed directly at /Applications/Snoozy.app — installing it there first if needed.",
                 message
             )
         case .failed(let message):
@@ -158,7 +158,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         ).first else {
             return failure(
                 .deleteUserData,
-                "Let It Brew could not locate its data folder automatically. In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/LetItBrew, then move that folder to the Trash if it exists.",
+                "Let It Brew could not locate its data folder automatically. In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/Snoozy, then move that folder to the Trash if it exists.",
                 "no user Application Support URL; no path was deleted"
             )
         }
@@ -173,7 +173,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         } catch {
             return failure(
                 .deleteUserData,
-                "In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/LetItBrew, then move that folder to the Trash. It contains no personal data.",
+                "In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/Snoozy, then move that folder to the Trash. It contains no personal data.",
                 "\(directory.path): \(error.localizedDescription)"
             )
         }

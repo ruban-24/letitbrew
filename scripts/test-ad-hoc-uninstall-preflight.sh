@@ -1,16 +1,16 @@
 #!/bin/bash
 set -uo pipefail
 
-APP="${1:-/Applications/Let It Brew Dev.app}"
+APP="${1:-/Applications/Snoozy Dev.app}"
 PLIST="$APP/Contents/Info.plist"
-EXECUTABLE="$APP/Contents/MacOS/LetItBrew"
+EXECUTABLE="$APP/Contents/MacOS/Snoozy"
 
 [ -f "$PLIST" ] || { echo "FATAL: missing $PLIST" >&2; exit 1; }
 [ -x "$EXECUTABLE" ] || { echo "FATAL: missing executable $EXECUTABLE" >&2; exit 1; }
 
 identifier="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$PLIST" 2>/dev/null)"
 case "$identifier" in
-    com.ruban24.letitbrew|com.ruban24.letitbrew.dev) ;;
+    com.ruban24.snoozy|com.ruban24.snoozy.dev) ;;
     *) echo "FATAL: unsupported bundle identifier '$identifier'" >&2; exit 1 ;;
 esac
 

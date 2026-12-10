@@ -172,7 +172,7 @@ final class PhoneAlerts: ObservableObject {
 }
 
 struct NtfyTokenKeychain {
-    private let service = (Bundle.main.bundleIdentifier ?? "com.ruban24.letitbrew") + ".ntfy"
+    private let service = (Bundle.main.bundleIdentifier ?? "com.ruban24.snoozy") + ".ntfy"
     private let account = "access-token"
 
     private var query: [String: Any] {

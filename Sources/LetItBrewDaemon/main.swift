@@ -4,7 +4,7 @@ import os
 import LetItBrewDaemonCore
 
 private let logger = Logger(
-    subsystem: "com.ruban24.letitbrew.daemon",
+    subsystem: "com.ruban24.snoozy.daemon",
     category: "lifecycle"
 )
 
@@ -158,7 +158,7 @@ guard let daemonBuildIdentity = LetItBrewDaemonBuildIdentity(
 }
 
 let stateDirectory = URL(
-    fileURLWithPath: "/Library/Application Support/LetItBrew",
+    fileURLWithPath: "/Library/Application Support/Snoozy",
     isDirectory: true
 )
 let debtURL = stateDirectory.appendingPathComponent(

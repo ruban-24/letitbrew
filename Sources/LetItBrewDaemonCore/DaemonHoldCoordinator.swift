@@ -116,7 +116,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         interval: DispatchTimeInterval = .seconds(5)
     ) -> DispatchSourceTimer {
         let timer = DispatchSource.makeTimerSource(
-            queue: DispatchQueue(label: "com.ruban24.letitbrew.restore", qos: .utility)
+            queue: DispatchQueue(label: "com.ruban24.snoozy.restore", qos: .utility)
         )
         timer.schedule(deadline: .now() + interval, repeating: interval, leeway: .seconds(1))
         timer.setEventHandler { [self] in retryPendingRestoration() }

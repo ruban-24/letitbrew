@@ -4,15 +4,15 @@
 <dict>
     <key>AssociatedBundleIdentifiers</key>
     <array>
-        <string>com.ruban24.letitbrew.dev</string>
+        <string>com.ruban24.snoozy.dev</string>
     </array>
     <key>BundleProgram</key>
-    <string>Contents/Library/LaunchServices/LetItBrewDaemon</string>
+    <string>Contents/Library/LaunchServices/SnoozyDaemon</string>
     <key>Label</key>
-    <string>com.ruban24.letitbrew.dev.daemon</string>
+    <string>com.ruban24.snoozy.dev.daemon</string>
     <key>MachServices</key>
     <dict>
-        <key>com.ruban24.letitbrew.dev.daemon</key>
+        <key>com.ruban24.snoozy.dev.daemon</key>
         <true/>
     </dict>
     <key>KeepAlive</key>
