@@ -1,5 +1,5 @@
 name: Bug report
-description: Report a reproducible Let It Brew problem
+description: Report a reproducible Snoozy problem
 title: "[Bug] "
 labels:
   - bug
@@ -7,12 +7,12 @@ body:
   - type: markdown
     attributes:
       value: |
-        Do not include private project contents, credentials, or unrelated agent configuration. Use [private vulnerability reporting](https://github.com/ruban-24/letitbrew/security/advisories/new) for security issues.
+        Do not include private project contents, credentials, or unrelated agent configuration. Use [private vulnerability reporting](https://github.com/ruban-24/snoozy/security/advisories/new) for security issues.
 
   - type: input
     id: version
     attributes:
-      label: Let It Brew version and build
+      label: Snoozy version and build
       description: Settings → About.
       placeholder: "0.6.1 (22)"
     validations:
@@ -59,7 +59,7 @@ body:
         - Codex app
         - OpenCode stable 1.x
         - GitHub Copilot CLI
-        - Let It Brew only
+        - Snoozy only
         - Not sure
     validations:
       required: true
