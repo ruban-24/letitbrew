@@ -150,8 +150,8 @@ without one:
     never existed this session. Open Snoozy at the notch and choose
     Settings…: Settings comes to the front. Repeat with the orange setup
     attention row (shown when an agent needs setup) and Show Cleanup
-    Instructions (after an unfinished uninstall) when they show. Then choose Menu bar and confirm Settings… still opens
-    Settings from the menu bar.
+    Instructions (after an unfinished uninstall) when they show. Then choose
+    Menu bar and confirm Settings… still opens Settings from the menu bar.
 
 ### Needs-you desktop alerts (#63)
 
