@@ -86,7 +86,7 @@ release_dmg_create_image() {
         -srcfolder "$stage" \
         -nospotlight \
         "$working" >/dev/null || return 1
-    RELEASE_DMG_MOUNT="$(/usr/bin/mktemp -d /private/tmp/LetItBrewDMGMount.XXXXXX)" || return 1
+    RELEASE_DMG_MOUNT="$(/usr/bin/mktemp -d /private/tmp/SnoozyDMGMount.XXXXXX)" || return 1
     release_dmg_hdiutil attach \
         -readwrite \
         -noverify \
@@ -118,9 +118,9 @@ release_dmg_verify_image() {
     local dmg="$1" expected_version="$2" expected_build="$3"
     local mounted_app mounted_version mounted_build
     release_dmg_hdiutil verify "$dmg" || return 1
-    RELEASE_DMG_MOUNT="$(/usr/bin/mktemp -d /private/tmp/LetItBrewDMGMount.XXXXXX)" || return 1
+    RELEASE_DMG_MOUNT="$(/usr/bin/mktemp -d /private/tmp/SnoozyDMGMount.XXXXXX)" || return 1
     release_dmg_hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$RELEASE_DMG_MOUNT" "$dmg" >/dev/null || return 1
-    mounted_app="$RELEASE_DMG_MOUNT/Let It Brew.app"
+    mounted_app="$RELEASE_DMG_MOUNT/Snoozy.app"
     release_dmg_payload_is_valid "$RELEASE_DMG_MOUNT" || {
         release_error "DMG payload or hidden presentation assets do not match the release contract."
         return 1
@@ -181,18 +181,18 @@ release_dmg_main() {
         release_error "the manifest's exact Developer ID identity is not currently valid for Team $LETITBREW_RELEASE_TEAM_ID."
         return 1
     }
-    app="$root/export/Let It Brew.app"
+    app="$root/export/Snoozy.app"
     info="$app/Contents/Info.plist"
     background="$RELEASE_SCRIPT_DIR/assets/dmg-background.png"
     volume_icon="$app/Contents/Resources/AppIcon.icns"
-    [ -d "$app" ] && [ ! -L "$app" ] || { release_error "missing exported Let It Brew.app."; return 1; }
+    [ -d "$app" ] && [ ! -L "$app" ] || { release_error "missing exported Snoozy.app."; return 1; }
     [ -f "$background" ] && [ ! -L "$background" ] || { release_error "missing trusted DMG background."; return 1; }
     [ -f "$volume_icon" ] && [ ! -L "$volume_icon" ] || { release_error "release app is missing AppIcon.icns."; return 1; }
     [ "$(release_plist_value "$info" CFBundleShortVersionString)" = "$version" ] || { release_error "app marketing version drifted from manifest."; return 1; }
     [ "$(release_plist_value "$info" CFBundleVersion)" = "$build" ] || { release_error "app build drifted from manifest."; return 1; }
     release_dmg_verify_artifact "$app" || return 1
 
-    name="LetItBrew-${version}.dmg"
+    name="Snoozy-${version}.dmg"
     target="$root/$name"
     temporary="$root/.${name%.dmg}.new.$$.dmg"
     [ ! -e "$temporary" ] && [ ! -L "$temporary" ] || { release_error "temporary DMG path already exists."; return 1; }
@@ -213,9 +213,9 @@ release_dmg_main() {
         phase=pre-notarization
     fi
 
-    RELEASE_DMG_STAGE="$(/usr/bin/mktemp -d /private/tmp/LetItBrewDMGStage.XXXXXX)" || return 1
+    RELEASE_DMG_STAGE="$(/usr/bin/mktemp -d /private/tmp/SnoozyDMGStage.XXXXXX)" || return 1
     /bin/chmod 700 "$RELEASE_DMG_STAGE" || return 1
-    release_dmg_ditto "$app" "$RELEASE_DMG_STAGE/Let It Brew.app" || return 1
+    release_dmg_ditto "$app" "$RELEASE_DMG_STAGE/Snoozy.app" || return 1
     /bin/mkdir "$RELEASE_DMG_STAGE/.background" || return 1
     release_dmg_ditto "$background" "$RELEASE_DMG_STAGE/.background/dmg-background.png" || return 1
     release_dmg_ditto "$volume_icon" "$RELEASE_DMG_STAGE/.VolumeIcon.icns" || return 1
@@ -227,7 +227,7 @@ release_dmg_main() {
         release_error "refusing to package an installer package."
         return 1
     }
-    release_dmg_create_image "$RELEASE_DMG_STAGE" "$temporary" "Let It Brew $version" || return 1
+    release_dmg_create_image "$RELEASE_DMG_STAGE" "$temporary" "Snoozy $version" || return 1
     [ -f "$temporary" ] && [ ! -L "$temporary" ] || { release_error "hdiutil did not create the expected DMG."; return 1; }
     release_dmg_codesign --force --sign "$identity" --timestamp "$temporary" || return 1
     release_dmg_codesign --verify --strict "$temporary" || return 1

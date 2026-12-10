@@ -153,6 +153,17 @@ if ! grep -Fq 'System Settings > Displays' docs/ATTENDED-UAT.md \
     fail "attended UAT does not name the macOS Displays > Larger Text scaling gate"
 fi
 
+release_producers="scripts/build-release-artifact.sh scripts/create-release-dmg.sh scripts/notarize-release.sh scripts/lib-direct-distribution.sh"
+# shellcheck disable=SC2086
+if grep -nE 'LetItBrew-[$*0-9]' $release_producers; then
+    fail "release scripts must never name an asset LetItBrew-<version>; Let It Brew 1.0.x's updater would install it"
+fi
+
+if ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" Snoozy.dmg' scripts/notarize-release.sh \
+    || ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" LetItBrew.dmg' scripts/notarize-release.sh; then
+    fail "notarization must publish both the Snoozy.dmg and LetItBrew.dmg download aliases"
+fi
+
 if [ "$failed" -ne 0 ]; then
     exit 1
 fi

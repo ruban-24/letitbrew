@@ -1,7 +1,7 @@
 # Release and acceptance scripts
 
 These scripts are release gates for the production app installed directly at
-`/Applications/Let It Brew.app`. They never read `SMAppService.status`. Service
+`/Applications/Snoozy.app`. They never read `SMAppService.status`. Service
 Management is performed only by command modes of that signed installed app.
 
 An unreadable or ambiguous power value, unsigned/misidentified bundle, command
@@ -46,7 +46,7 @@ candidate.
 duplicated, conflicting, or malformed entries are refusals. Every live operation
 records and compares the exact value; a user baseline of `1` remains `1`.
 
-## `verify-artifact.sh <Let It Brew.app> [--release|--restored]`
+## `verify-artifact.sh <Snoozy.app> [--release|--restored]`
 
 Verifies the production product before installation:
 
@@ -64,7 +64,7 @@ Verifies the production product before installation:
   version consistency, and no UserNotifications linkage in the main executable,
   daemon, or helper (the same check Let It Brew 1.0.x runs on an update);
 - `Contents/Frameworks` holding exactly `LetItBrewAlerts.framework`, an ordinary
-  directory signed with identifier `com.ruban24.letitbrew.alerts`, Team ID,
+  directory signed with identifier `com.ruban24.snoozy.alerts`, Team ID,
   hardened runtime, no entitlements, `arm64` and `x86_64`, and the app's version
   and build; and no file other
   than that framework's binary linking UserNotifications.
@@ -106,13 +106,13 @@ The script:
    version, build, full commit, identity, per-slice CDHashes, and SHA-256s.
 
 The default workspace is
-`/private/tmp/LetItBrewRelease-<version>-<build>-<12-char-commit>`. Any explicit
+`/private/tmp/SnoozyRelease-<version>-<build>-<12-char-commit>`. Any explicit
 workspace must be new, non-symlinked, and beneath `/private/tmp`.
 
 ### `create-release-dmg.sh <release-root>`
 
-Creates the marketing-version filename `LetItBrew-<version>.dmg`. The
-compressed HFS+ image contains exactly a release-verified `Let It Brew.app` and an
+Creates the marketing-version filename `Snoozy-<version>.dmg`. The
+compressed HFS+ image contains exactly a release-verified `Snoozy.app` and an
 `Applications -> /Applications` symlink; `.pkg` content is refused. The DMG is
 signed with the exact manifest identity, signature/image-verified, mounted
 read-only, and its contained app is release-verified again.
@@ -133,12 +133,15 @@ retained submitted-DMG copy, DMG submit, journal UUID/hash, bounded wait/log,
 then final DMG staple and full validation. Apple logs must explicitly have no
 issues. A timed-out invocation resumes its saved UUID on rerun; it never blindly
 resubmits. The final manifest distinguishes submitted hashes from post-staple
-hashes and `LetItBrew-<version>-SHA256SUMS` contains exactly the final DMG and
+hashes and `Snoozy-<version>-SHA256SUMS` contains exactly the final DMG and
 manifest, one per line as `64 lowercase hex`, two spaces, and the basename. The
 in-app updater parses that exact DMG entry. Successful notarization also creates
-`LetItBrew.dmg` as a byte-identical, mode-0600 alias for the website's permanent
-`/releases/latest/download/LetItBrew.dmg` URL. The alias is not added to the
-checksum file and does not change the updater's versioned asset contract.
+`Snoozy.dmg` and `LetItBrew.dmg` as byte-identical, mode-0600 aliases for the
+permanent `/releases/latest/download/` URLs; `LetItBrew.dmg` keeps old Let It
+Brew download links working. The aliases are not added to the checksum file and
+do not change the updater's versioned asset contract. The scripts never produce
+an asset named `LetItBrew-<version>.dmg`: Let It Brew 1.0.x's updater installs
+exactly that name, so publishing one would replace Let It Brew with Snoozy.
 DMG and notarization transactions use an atomic per-release-root directory lock;
 concurrent use refuses, and cleanup removes only its matching owner token.
 
@@ -151,7 +154,7 @@ manual and out of scope.
 ```bash
 letitbrew_version="$(awk -F': ' '/^[[:space:]]+MARKETING_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
 letitbrew_build="$(awk -F': ' '/^[[:space:]]+CURRENT_PROJECT_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
-letitbrew_release_root="/private/tmp/LetItBrewRelease-${letitbrew_version}-${letitbrew_build}-$(git rev-parse --short=12 HEAD)"
+letitbrew_release_root="/private/tmp/SnoozyRelease-${letitbrew_version}-${letitbrew_build}-$(git rev-parse --short=12 HEAD)"
 
 scripts/build-release-artifact.sh --output-root "$letitbrew_release_root"
 scripts/create-release-dmg.sh "$letitbrew_release_root"
@@ -159,11 +162,11 @@ scripts/notarize-release.sh "$letitbrew_release_root" \
   --keychain-profile letitbrew-release --timeout 30m
 ```
 
-When publishing the GitHub release, upload all three public assets from that
-workspace: `LetItBrew-<version>.dmg`,
-`LetItBrew-<version>-SHA256SUMS`, and `LetItBrew.dmg`. GitHub's latest-release
-redirect then gives the website a permanent direct download while the in-app
-updater continues to select and verify the two versioned assets.
+When publishing the GitHub release, upload all four public assets from that
+workspace: `Snoozy-<version>.dmg`, `Snoozy-<version>-SHA256SUMS`, `Snoozy.dmg`
+and `LetItBrew.dmg`. GitHub's latest-release redirect then gives the website a
+permanent direct download while the in-app updater continues to select and
+verify the two versioned assets.
 
 Right after the release is published, point the Homebrew cask at it. Preview
 the change first, then run it for real:
@@ -224,9 +227,9 @@ transaction and any rollback handlers finish does it publish a new 0600
 that record for up to 60 seconds, removes a proven-success download workspace,
 and preserves failure diagnostics until the user dismisses them.
 
-## `upgrade-installed-app.sh <new-Let It Brew.app> [--relaunch] [--preserve-daemon-state]`
+## `upgrade-installed-app.sh <new-Snoozy.app> [--relaunch] [--preserve-daemon-state]`
 
-The only destination is `/Applications/Let It Brew.app`. Run as the logged-in user,
+The only destination is `/Applications/Snoozy.app`. Run as the logged-in user,
 never root. The ordinary app and command-mode processes must already be stopped.
 `--relaunch` is the only permission to start one ordinary instance afterwards.
 
@@ -265,13 +268,13 @@ are preserved.
 The EXIT trap never unconditionally deletes a backup.
 
 ```bash
-scripts/upgrade-installed-app.sh '/path/to/verified/Let It Brew.app'
-scripts/upgrade-installed-app.sh '/path/to/verified/Let It Brew.app' --relaunch
+scripts/upgrade-installed-app.sh '/path/to/verified/Snoozy.app'
+scripts/upgrade-installed-app.sh '/path/to/verified/Snoozy.app' --relaunch
 ```
 
 ## `verify-installed-app.sh`
 
-Runs only against `/Applications/Let It Brew.app` and requires exactly one ordinary
+Runs only against `/Applications/Snoozy.app` and requires exactly one ordinary
 app plus one current daemon. It verifies artifact identity, strict JSON handshake
 against the installed native CDHash/version/build, diagnostic process isolation,
 bounded command completion, hold acquire/release, and exact final baseline.

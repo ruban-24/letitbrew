@@ -26,7 +26,7 @@ expect_equal() {
 
 make_workspace() {
     local name="$1" root="$TEST_ROOT/$1"
-    /bin/mkdir -p "$root/UpdateSupport" "$root/Candidate/Let It Brew.app"
+    /bin/mkdir -p "$root/UpdateSupport" "$root/Candidate/Snoozy.app"
     for support in run-update.sh upgrade-installed-app.sh verify-artifact.sh lib-power-baseline.sh; do
         /usr/bin/printf '#!/bin/bash\n' >"$root/UpdateSupport/$support"
     done
@@ -81,18 +81,18 @@ fixture_root="$(make_workspace full)"
 /usr/bin/install -m 755 "$SCRIPT_DIR/upgrade-installed-app.sh" "$fixture_root/UpdateSupport/upgrade-installed-app.sh" || exit 1
 /usr/bin/install -m 755 "$SCRIPT_DIR/verify-artifact.sh" "$fixture_root/UpdateSupport/verify-artifact.sh" || exit 1
 /usr/bin/install -m 644 "$SCRIPT_DIR/lib-power-baseline.sh" "$fixture_root/UpdateSupport/lib-power-baseline.sh" || exit 1
-expect_false "full runner refuses a non-Let It Brew PID before any transaction" \
+expect_false "full runner refuses a non-Snoozy PID before any transaction" \
     "$fixture_root/UpdateSupport/run-update.sh" \
-        --candidate "$fixture_root/Candidate/Let It Brew.app" \
+        --candidate "$fixture_root/Candidate/Snoozy.app" \
         --app-pid $$ \
         --result "$fixture_root/result.json" \
         --log "$fixture_root/update.log"
 expect_true "PID refusal records failure without invoking the transaction" test -f "$fixture_root/result.json"
 expect_equal "$(/bin/cat "$fixture_root/result.json")" '{"status":"failure","exitCode":1}' "PID refusal records strict failure JSON"
-/bin/mkdir -p "$TEST_ROOT/outside/Let It Brew.app"
+/bin/mkdir -p "$TEST_ROOT/outside/Snoozy.app"
 expect_false "candidate outside the private runner root is rejected" \
     "$fixture_root/UpdateSupport/run-update.sh" \
-        --candidate "$TEST_ROOT/outside/Let It Brew.app" \
+        --candidate "$TEST_ROOT/outside/Snoozy.app" \
         --app-pid $$ \
         --result "$fixture_root/other-result.json" \
         --log "$fixture_root/other-log"
