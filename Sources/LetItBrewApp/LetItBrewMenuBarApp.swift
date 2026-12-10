@@ -1,18 +1,27 @@
 import AppKit
 import LetItBrewAppCore
+import LetItBrewDaemonCore
 import SwiftUI
 
 enum LetItBrewRuntimeLaunchMode {
     static let current: LetItBrewLaunchMode = {
+        let runsFromApplications = BackgroundServiceEligibility.mayManageBackgroundServices(
+            bundleURL: Bundle.main.bundleURL,
+            bundleIdentifier: Bundle.main.bundleIdentifier
+        )
 #if DEBUG
-        LetItBrewLaunchMode(
+        return LetItBrewLaunchMode(
             arguments: CommandLine.arguments,
-            allowsDesignPreview: true
+            allowsDesignPreview: true,
+            runsFromApplications: runsFromApplications,
+            requiresApplications: false
         )
 #else
-        LetItBrewLaunchMode(
+        return LetItBrewLaunchMode(
             arguments: CommandLine.arguments,
-            allowsDesignPreview: false
+            allowsDesignPreview: false,
+            runsFromApplications: runsFromApplications,
+            requiresApplications: true
         )
 #endif
     }()

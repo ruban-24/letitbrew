@@ -17,10 +17,16 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
     private weak var model: LetItBrewAppModel?
     private var launch: (isLoginLaunch: Bool, runsFromApplications: Bool)?
     private var window: NSWindow?
+    private var quitsWhenClosed = false
 
     func attach(_ model: LetItBrewAppModel) {
         self.model = model
         presentIfReady()
+    }
+
+    func showMoveToApplicationsOnly() {
+        quitsWhenClosed = true
+        show(MoveToApplicationsView())
     }
 
     func launched(isLoginLaunch: Bool, runsFromApplications: Bool) {
@@ -81,6 +87,9 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         window = nil
+        if quitsWhenClosed {
+            NSApp.terminate(nil)
+        }
     }
 }
 

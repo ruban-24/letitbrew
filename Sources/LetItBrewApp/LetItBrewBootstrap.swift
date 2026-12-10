@@ -59,6 +59,11 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                 "Design preview is available only in Debug builds."
             ))
 #endif
+        case .moveToApplications:
+            Self.logger.notice("Running outside Applications; showing only the move screen")
+            MainActor.assumeIsolated {
+                WelcomeFlowPresenter.shared.showMoveToApplicationsOnly()
+            }
         case .ordinary:
             let installed = BackgroundServiceEligibility.mayManageBackgroundServices(
                 bundleURL: Bundle.main.bundleURL,

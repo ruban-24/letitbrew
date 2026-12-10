@@ -9,10 +9,13 @@ public enum LetItBrewLaunchMode: String, CaseIterable, Equatable, Sendable {
     case probeLidDisplay
     case designPreview
     case designPreviewSettings
+    case moveToApplications
 
     public init(
         arguments: [String],
-        allowsDesignPreview: Bool
+        allowsDesignPreview: Bool,
+        runsFromApplications: Bool = true,
+        requiresApplications: Bool = false
     ) {
         if arguments.contains("--register-daemon") {
             self = .registerDaemon
@@ -34,6 +37,8 @@ public enum LetItBrewLaunchMode: String, CaseIterable, Equatable, Sendable {
         } else if allowsDesignPreview,
                   arguments.contains("--design-preview") {
             self = .designPreview
+        } else if requiresApplications, !runsFromApplications {
+            self = .moveToApplications
         } else {
             self = .ordinary
         }
