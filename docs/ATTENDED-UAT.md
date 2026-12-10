@@ -446,7 +446,10 @@ throwaway topic; never paste a real topic into an issue.
    on the topic, keep the wording. If it does something else, change "On
    Android, scan this to open the topic in ntfy." to say what happens, or
    report it so the payload can change. Also scan it with an iPhone camera
-   and record the result (nothing useful is expected).
+   and record the result (nothing useful is expected). With a self-hosted
+   server under a path (for example `https://example.com/ntfy`), the code
+   encodes `ntfy://example.com/ntfy/<topic>`; record whether Android ntfy
+   opens that topic on that server.
 4. Press Send Test. The phone shows "Let It Brew test" / "Phone alerts are
    working." Settings shows "● Working · test sent at <time>" (green dot,
    the real time), Turn Off, a "Your topic" row with the topic as selectable

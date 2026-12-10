@@ -17,11 +17,6 @@ public struct NtfyConfiguration: Equatable, Sendable {
 }
 
 public enum NtfyTopic {
-    public static func generate() -> String {
-        var generator = SystemRandomNumberGenerator()
-        return generate(using: &generator)
-    }
-
     public static func resolve<G: RandomNumberGenerator>(existing: String?, using generator: inout G) -> String {
         existing ?? generate(using: &generator)
     }

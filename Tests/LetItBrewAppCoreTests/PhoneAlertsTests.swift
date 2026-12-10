@@ -124,7 +124,7 @@ private struct ConstantRandom: RandomNumberGenerator {
     #expect(parts.prefix(3).allSatisfy(BIP39EnglishWords.all.contains))
     #expect(parts[3].count == 4)
     #expect(parts[3].allSatisfy { ("0"..."9").contains($0) })
-    #expect(NtfyTopic.generate() != NtfyTopic.generate())
+    #expect(NtfyTopic.generate(using: &system) != topic)
 }
 
 @Test func topicsUseTheWholeBIP39EnglishList() {
