@@ -132,7 +132,6 @@ private func response(
 }
 
 @Test func anOptionalEventMayBeAbsentButMustBeTrustedWhenReported() throws {
-    // Codex before 0.150 ignores the Interrupt key, so its runtime view omits it.
     let expected = expectedCodexEvents.union(["interrupt"])
     let required = expectedCodexEvents.map { hook(event: $0) }
     func classify(_ hooks: [[String: Any]]) throws -> CodexHookTrustResult {

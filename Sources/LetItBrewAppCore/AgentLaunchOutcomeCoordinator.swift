@@ -14,9 +14,6 @@ public struct AgentLaunchRowPresentation: Equatable, Sendable {
     public let disposition: AgentConnectionDisposition
 }
 
-/// Executes only immutable preparations handed to it and presents their
-/// outcomes against the original inspections.  It has no URL/environment
-/// input, so an exact refusal cannot become a fallback capture or mutation.
 public enum AgentLaunchOutcomeCoordinator {
     public static func execute(
         _ preparations: [AgentLaunchPreparation],

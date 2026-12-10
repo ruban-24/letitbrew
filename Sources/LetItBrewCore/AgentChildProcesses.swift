@@ -1,8 +1,6 @@
 import Darwin
 import Foundation
 
-/// A process an agent started, as `sysctl` reports it: no arguments,
-/// environment, or paths.
 public struct AgentChildProcess: Equatable, Sendable {
     public let pid: Int32
     public let parentPID: Int32
@@ -17,17 +15,13 @@ public struct AgentChildProcess: Equatable, Sendable {
     }
 }
 
-/// Reads the direct children of agent processes from the kernel's process
-/// table. Read only while an approval wait needs it; see `RunningApprovals`.
 public struct AgentChildProcesses: Sendable {
     public init() {}
 
-    /// The children of these agents. Nil when the table is unreadable.
     public func current(of agents: Set<Int32>) -> [AgentChildProcess]? {
         guard !agents.isEmpty else { return [] }
         var mib: [Int32] = [CTL_KERN, KERN_PROC, KERN_PROC_ALL]
         let stride = MemoryLayout<kinfo_proc>.stride
-        // The table can grow between sizing and reading it.
         for _ in 0..<3 {
             var size = 0
             guard sysctl(&mib, u_int(mib.count), nil, &size, nil, 0) == 0 else { return nil }

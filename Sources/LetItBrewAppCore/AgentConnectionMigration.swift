@@ -1,8 +1,5 @@
 import LetItBrewCore
 
-/// A deliberately small persistence boundary for the one-time move from the
-/// old negative key to V2 positive selection.  `malformed` is authoritative
-/// empty intent, never permission to consult legacy state.
 public enum AgentPersistedSelection: Equatable, Sendable {
     case missing
     case values([String])
@@ -30,9 +27,6 @@ public enum AgentConnectionMigration {
         )
     }
 
-    /// The persistence ordering is intentional: a crash after the write
-    /// leaves authoritative V2 selection; legacy intent is never the only
-    /// remaining source after this boundary starts.
     public static func persist(
         _ selectedAgentIDs: Set<String>,
         writeV2: ([String]) -> Void,

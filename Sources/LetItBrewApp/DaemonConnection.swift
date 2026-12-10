@@ -7,13 +7,6 @@ enum DaemonConnectionFailure: LocalizedError {
     case invalidAppIdentifier
     case invalidEmbeddedDaemon(String)
     case unavailable(String)
-    /// The very first proxy call of `connect()` never reached any XPC peer.
-    /// Unlike `.unavailable`, this preserves the underlying `NSError`'s
-    /// `domain`/`code` — not just its free-form description — because a
-    /// caller may need to tell "no such service" apart from "a live service
-    /// rejected or dropped us", and only the structured domain/code can do
-    /// that reliably. See `DaemonConnectionAbsenceClassifier` in
-    /// LetItBrewAppCore for how `reconcileDaemon()`'s uninstall gate uses it.
     case transportUnreachable(domain: String, code: Int, message: String)
     case incompatibleVersion(expected: Int, received: Int)
     case legacyOrUnidentified(receivedProtocol: Int?)
@@ -82,9 +75,6 @@ private final class DaemonCompletionGate: @unchecked Sendable {
     }
 }
 
-/// Owns the unauthenticated transport probe across its asynchronous XPC
-/// callbacks. The one-shot gate serializes completion, and invalidation drops
-/// the handler cycle after the first response, error, interruption, or timeout.
 private final class DaemonServiceTransportProbe: @unchecked Sendable {
     private let connection: NSXPCConnection
     private let gate = DaemonCompletionGate()
@@ -148,9 +138,6 @@ private final class DaemonServiceTransportProbe: @unchecked Sendable {
     }
 }
 
-/// A mutually authenticated client for the privileged launch daemon.
-/// Constructing this object creates only an XPC connection; it never creates,
-/// registers, or queries an `SMAppService`.
 final class DaemonConnection: @unchecked Sendable {
     typealias Completion = @Sendable (Result<Void, Error>) -> Void
     typealias HandshakeCompletion = @Sendable (
@@ -195,10 +182,6 @@ final class DaemonConnection: @unchecked Sendable {
         expectedBuild
     }
 
-    /// A read-only fallback for a copy whose own signature cannot construct
-    /// an authenticated connection. It may prove only that a known launchd
-    /// service is absent. Any peer response, authentication interruption,
-    /// timeout, or unfamiliar transport error remains a refusal.
     static func probeServiceTransport(
         machServiceName: String,
         timeout: TimeInterval = 1,
@@ -287,10 +270,6 @@ final class DaemonConnection: @unchecked Sendable {
                     self?.compatible = succeeded
                     self?.upgradePreparationAuthorized = succeeded || mayPrepareStale
                 }
-                // A same-protocol stale-build result was received only after the
-                // daemon passed the connection signing requirement and returned
-                // its complete additive handshake with healthy reconciliation.
-                // Keep exactly that session alive so recovery can quiesce it.
                 if !succeeded && !mayPrepareStale {
                     self?.connection.invalidate()
                 }
@@ -317,9 +296,6 @@ final class DaemonConnection: @unchecked Sendable {
             finish(.failure(DaemonConnectionFailure.handshakeTimedOut))
         }
 
-        // Protocol v1 predates the exact-build selector. Ask the original v1
-        // method first so a daemon that authenticates but lacks the additive
-        // handshake is reported as legacy instead of generic setup failure.
         versionProxy.protocolVersion { [weak self, expectedBuild] protocolVersion in
             guard protocolVersion == LetItBrewDaemonProtocolVersion.current else {
                 finish(.failure(DaemonConnectionFailure.incompatibleVersion(
@@ -450,7 +426,6 @@ final class DaemonConnection: @unchecked Sendable {
 
     typealias LowPowerCompletion = @Sendable (Result<Set<PowerModeSource>, Error>) -> Void
 
-    /// Succeeds with the sources that were already in Low Power Mode.
     func setLowPowerModeHold(_ enabled: Bool, completion: @escaping LowPowerCompletion) {
         guard withLock({ compatible }) else {
             completion(.failure(DaemonConnectionFailure.handshakeRequired))

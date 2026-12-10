@@ -87,7 +87,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
 }
 
 @Test func batteryAtTheFloorReleases() {
-    // The user-facing threshold says release "at" this level.
     let power = PowerState(onBattery: true, batteryPercent: 20, thermal: .nominal)
     let decision = decide(sessions: [session(.working)], now: now,
                           settings: Settings(), power: power)
@@ -97,7 +96,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
 }
 
 @Test func thermalPressureOverridesWorkingAgents() {
-    // A shut lid with no external display traps heat with no airflow.
     for state in [ProcessInfo.ThermalState.serious, .critical] {
         let power = PowerState(onBattery: false, batteryPercent: 100, thermal: state)
         let decision = decide(sessions: [session(.working)], now: now,
@@ -122,13 +120,7 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
     #expect(decision.reason == "battery 5%")
 }
 
-// MARK: - Important 4: an untrusted power reading must never bypass the floor
-
 @Test func untrustedBatteryReadingRefusesToHoldEvenWhenReportedAsPluggedIn() {
-    // Before this fix, an IOKit failure surfaced as `onBattery: false,
-    // batteryPercent: 100` — indistinguishable from a confirmed desktop —
-    // which would sail straight past the battery-floor check below and hold
-    // a laptop awake on a battery reading nothing actually confirmed.
     let untrusted = PowerState(onBattery: false, batteryPercent: 100, thermal: .nominal, trusted: false)
     let decision = decide(sessions: [session(.working)], now: now, settings: Settings(), power: untrusted)
     #expect(!decision.holdSystem)
@@ -137,9 +129,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
 }
 
 @Test func untrustedReadingTakesPrecedenceOverEverythingElse() {
-    // The conservative branch must win even over an otherwise-clear-cut
-    // "hold" case (working session, comfortable thermal state) — an unknown
-    // battery reading is the one thing this fix refuses to guess past.
     let untrusted = PowerState(onBattery: true, batteryPercent: 90, thermal: .nominal, trusted: false)
     let decision = decide(
         sessions: [session(.working), session(.idle)], now: now, settings: Settings(), power: untrusted)
@@ -148,9 +137,6 @@ private let plugged = PowerState(onBattery: false, batteryPercent: 100, thermal:
 }
 
 @Test func trustedReadingsAreCompletelyUnaffectedByTheNewField() {
-    // The default (`trusted: true`, matching every OTHER test in this file
-    // that constructs `PowerState` without naming it) must behave exactly as
-    // before.
     #expect(plugged.trusted)
     let decision = decide(sessions: [session(.working)], now: now, settings: Settings(), power: plugged)
     #expect(decision.holdSystem)
@@ -289,8 +275,6 @@ private func waiting(
     return record
 }
 
-/// A child of `agent` started at `startedAt`. An approved command leads its
-/// own process group; the agent's helpers stay in the agent's group.
 private func child(
     startedAt: Date,
     pid: Int32 = 50,
@@ -327,7 +311,6 @@ private func holds(_ sessions: [SessionRecord], _ children: [AgentChildProcess])
         #expect(!decision.holdLidClosed)
         #expect(decision.reason == "agents waiting for you")
     }
-    // Callers that read no processes default to releasing.
     #expect(!decide(
         sessions: [waiting()], now: now, settings: Settings(), power: plugged
     ).holdSystem)
@@ -344,26 +327,21 @@ private func holds(_ sessions: [SessionRecord], _ children: [AgentChildProcess])
     #expect(running.holdSystem)
     #expect(running.holdLidClosed)
     #expect(running.reason == "1 working")
-    // Nothing is remembered: once the command exits, the wait releases.
     #expect(!holds(sessions, []))
 }
 
 @Test func strayInputCanNoLongerHoldAWait() {
-    // Clicks and key presses are not an input to the decision at all; a wait
-    // with no command running releases however recently someone clicked.
     let sessions = [waiting(since: now.addingTimeInterval(-5))]
     #expect(!holds(sessions, []))
 }
 
 @Test func theAgentsOwnHelpersNeverCount() {
-    // `caffeinate`, MCP servers, and update checks stay in the agent's group.
     let since = now.addingTimeInterval(-60)
     let sessions = [waiting(since: since)]
     #expect(!holds(sessions, [child(startedAt: since.addingTimeInterval(5), ownGroup: false)]))
 }
 
 @Test func shortLivedHooksNeverCount() {
-    // Hooks also lead their own groups but finish well within the minimum run time.
     let sessions = [waiting(since: now.addingTimeInterval(-60))]
     let minimum = RunningApprovals.minimumRunTime
     #expect(!holds(sessions, [child(startedAt: now.addingTimeInterval(-minimum + 0.5))]))
@@ -376,7 +354,6 @@ private func holds(_ sessions: [SessionRecord], _ children: [AgentChildProcess])
     var notified = waiting(SessionWaitDetail.approval, since: since)
     notified.lastEvent = "Notification"
     #expect(holds([notified], [child(startedAt: since.addingTimeInterval(-tolerance))]))
-    // A command that was already running, such as a background task, does not.
     #expect(!holds([notified], [child(startedAt: since.addingTimeInterval(-tolerance - 1))]))
 }
 
@@ -393,8 +370,6 @@ private func holds(_ sessions: [SessionRecord], _ children: [AgentChildProcess])
 }
 
 @Test func aCommandFromAnEarlierApprovalDoesNotAnswerANewerOne() {
-    // A parallel tool call approved earlier keeps running while the next
-    // approval waits; the newer wait still needs the person.
     let since = now.addingTimeInterval(-30)
     let sessions = [waiting(since: since, transition: "wait-2")]
     #expect(!holds(sessions, [child(startedAt: since.addingTimeInterval(-20))]))
@@ -470,8 +445,6 @@ private func holds(_ sessions: [SessionRecord], _ children: [AgentChildProcess])
     #expect(!running.isRunning(session(.working)))
 }
 
-// MARK: - The monitoring lease
-
 private func familyID(_ parent: String, child: String? = nil) -> String {
     HookRecordID(agent: .claude, parentID: parent, childID: child)!.encoded
 }
@@ -510,7 +483,6 @@ private func monitoring(
 }
 
 @Test func monitoringMeasuresFromTheLatestEdgeNotTheTurnStart() {
-    // stateChangedAt is older than the limit in the fixture; only edges count.
     let decision = decide(sessions: [monitoring(ageSeconds: 10)], now: now,
                           settings: Settings(), power: plugged)
     #expect(decision.holdSystem)
@@ -519,7 +491,6 @@ private func monitoring(
 @Test func anyHookInTheFamilyRenewsTheLease() {
     let parent = monitoring(ageSeconds: 9_000, detail: SessionWorkDetail.backgroundAgent,
                             id: familyID("parent"))
-    // A subagent of the same session reported a moment ago.
     let child = monitoring(ageSeconds: 10, detail: "running-command",
                            id: familyID("parent", child: "helper"), lastEvent: "PostToolUse")
     let decision = decide(sessions: [parent, child], now: now,
@@ -527,7 +498,6 @@ private func monitoring(
     #expect(decision.holdSystem)
     #expect(decision.reason == "2 working")
 
-    // Another session's activity does not renew it.
     let stranger = monitoring(ageSeconds: 10, detail: nil, id: familyID("other"),
                               state: .idle, lastEvent: "Stop")
     let alone = decide(sessions: [parent, stranger], now: now,
@@ -545,7 +515,6 @@ private func monitoring(
     #expect(!quiet.holdSystem)
     #expect(quiet.reason == "monitoring hold expired")
 
-    // The parent being heard from keeps its subagent's record holding.
     let renewed = monitoring(ageSeconds: 5, detail: nil, id: familyID("parent"),
                              state: .idle, lastEvent: "Notification")
     #expect(decide(sessions: [renewed, child], now: now,
@@ -601,7 +570,6 @@ private func monitoring(
     connectedOnly.onlyWhileConnectedToPower = true
     #expect(rule(PowerState(onBattery: true, batteryPercent: 90, thermal: .nominal),
                  connectedOnly) == .connectedPowerOnly)
-    // Named even when nothing wanted the hold.
     #expect(decide(sessions: [], now: now, settings: settings,
                    power: PowerState(onBattery: false, batteryPercent: 100, thermal: .serious))
         .releasedBy == .thermal)

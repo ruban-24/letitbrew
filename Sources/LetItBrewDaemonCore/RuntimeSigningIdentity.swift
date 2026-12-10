@@ -54,9 +54,6 @@ public struct RuntimeSigningIdentity: Equatable, Sendable {
         try validatedCurrentCode().signingIdentity
     }
 
-    /// Captures the exact live code object and its signed version metadata. The
-    /// daemon calls this before opening its listener, so a later atomic bundle
-    /// replacement cannot change the identity returned by its handshake.
     public static func validatedCurrentCode() throws -> RuntimeSignedCodeIdentity {
         var code: SecCode?
         let copySelfStatus = SecCodeCopySelf([], &code)
@@ -73,9 +70,6 @@ public struct RuntimeSigningIdentity: Equatable, Sendable {
         return try validatedCode(staticCode: staticCode)
     }
 
-    /// Validates a signed executable on disk and returns the same signer and
-    /// Code Directory identity used for the live daemon. The app uses this for
-    /// its embedded daemon before comparing an authenticated XPC handshake.
     public static func validatedCode(
         executableURL: URL
     ) throws -> RuntimeSignedCodeIdentity {
@@ -164,9 +158,6 @@ public struct RuntimeSigningIdentity: Equatable, Sendable {
             return teamIdentifier
         }
 
-        // Entitlement-free command-line tools can omit
-        // kSecCodeInfoTeamIdentifier even though the validated Apple signing
-        // certificate carries the Team ID in its Organizational Unit.
         guard let certificates = values[kSecCodeInfoCertificates] as? [SecCertificate],
               let leafCertificate = certificates.first,
               let certificateValues = SecCertificateCopyValues(

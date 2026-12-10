@@ -1,22 +1,8 @@
 import Foundation
 
-/// Observes Kimi Code through `[[hooks]]` tables in its `config.toml`.
-///
-/// The file belongs to the user, so it is edited as lines rather than parsed
-/// and rewritten: every byte outside our own tables survives. A table is ours
-/// when its `command` carries our ownership comment. Block markers would not
-/// do, because Kimi drops TOML comments when it rewrites the file.
-///
-/// Kimi validates this section strictly, so a table holds only `event`,
-/// `command`, and `timeout`. Its stdout may be added to the model's context,
-/// and the generated command discards it.
 public enum KimiHooks {
-    /// Frozen ownership marker for commands in `config.toml`.
     public static let marker = "__letitbrew_kimi_hook"
 
-    /// Each event to install, and the name `HookReducer` knows it by.
-    /// `Interrupt` (Kimi 0.14.0+) fires in place of `Stop` on Esc.
-    /// `PermissionResult` reports an approval's answer.
     public static let events = [
         "SessionStart": "SessionStart",
         "UserPromptSubmit": "UserPromptSubmit",
@@ -51,8 +37,6 @@ public enum KimiHooks {
             + HookFile.ownershipComment(marker: marker)
     }
 
-    /// Removes our tables, then appends one per event, so reinstall is
-    /// idempotent and repairs a stale path or a retired event.
     public static func install(into data: Data?, cliPath: String) throws -> Data {
         let scan = try Scan(data ?? Data())
         let tables = try events.keys.sorted().map { event in
@@ -69,7 +53,6 @@ public enum KimiHooks {
         return Data(result)
     }
 
-    /// Removes exactly our tables. A file without any is returned untouched.
     public static func remove(from data: Data?) throws -> Data {
         let scan = try Scan(data ?? Data())
         guard !scan.owned.isEmpty else { return data ?? Data() }
@@ -78,8 +61,6 @@ public enum KimiHooks {
         return Data(result)
     }
 
-    /// Unreadable configuration reports as absent, because status must always
-    /// render; `install` and `remove` are the paths that refuse.
     public static func report(for data: Data?, cliPath: String) -> HookInstallReport {
         var report = HookInstallReport()
         let expected = Set(events.keys)
@@ -103,7 +84,6 @@ public enum KimiHooks {
         return report
     }
 
-    /// A TOML basic string.
     static func basicString(_ value: String) -> String {
         let escaped = value
             .replacingOccurrences(of: "\\", with: "\\\\")
@@ -120,8 +100,6 @@ public enum KimiHooks {
         return result
     }
 
-    /// The file as lines of bytes, with our tables located. Byte lines keep a
-    /// user's line endings exact, and Swift treats `\r\n` as one `Character`.
     private struct Scan {
         struct OwnedTable {
             let lines: Range<Int>
@@ -144,7 +122,6 @@ public enum KimiHooks {
             let headers = try Self.tableHeaders(in: texts)
             for (position, header) in headers.enumerated() where Self.isHooksTable(texts[header]) {
                 var end = position + 1 < headers.count ? headers[position + 1] : lines.count
-                // A table's trailing comments may describe whatever follows it.
                 while end > header + 1, Self.isBlankOrComment(texts[end - 1]) { end -= 1 }
                 let body = texts[(header + 1)..<end]
                 guard let command = Self.value(of: "command", in: body),
@@ -158,8 +135,6 @@ public enum KimiHooks {
             }
         }
 
-        /// Every line outside our tables, plus the blank lines each table's
-        /// removal would otherwise leave behind.
         func linesWithoutOwnedTables() -> [UInt8] {
             var removed = Set<Int>()
             for table in owned {
@@ -174,9 +149,6 @@ public enum KimiHooks {
             return Array(kept.joined(separator: [0x0A]))
         }
 
-        /// Line numbers of every table header outside a multi-line string.
-        /// Throws when appending `[[hooks]]` could not be valid TOML: `hooks`
-        /// is already defined some other way, or a string never closes.
         private static func tableHeaders(in texts: [String]) throws -> [Int] {
             var headers: [Int] = []
             var openString: String?
@@ -228,7 +200,6 @@ public enum KimiHooks {
             return trimmed.isEmpty || trimmed.hasPrefix("#")
         }
 
-        /// The raw TOML value of a top-level `key = value` line.
         private static func value(of key: String, in lines: ArraySlice<String>) -> String? {
             for line in lines {
                 let parts = line.split(separator: "=", maxSplits: 1)

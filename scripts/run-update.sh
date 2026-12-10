@@ -1,7 +1,4 @@
 #!/bin/bash
-# Detached bridge from the ordinary app to the guarded upgrade transaction.
-# This file and its three siblings are copied only from the signed app bundle
-# into a private per-update workspace. It never executes content from the DMG.
 set -uo pipefail
 
 RUNNER_TIMEOUT=30
@@ -51,8 +48,6 @@ update_runner_wait_for_app_exit() {
 
     while update_runner_kill_zero "$pid"; do
         command="$(update_runner_ps_command "$pid" 2>/dev/null || true)"
-        # PID reuse means the exact app exited; never wait on or signal the
-        # unrelated replacement process.
         [ "$command" = "$RUNNER_INSTALLED_BIN" ] || return 0
         [ "$waited" -lt "$RUNNER_TIMEOUT" ] || return 1
         update_runner_sleep 1
@@ -70,9 +65,6 @@ update_runner_write_result() {
     [ ! -e "$temp" ] && [ ! -L "$temp" ] || return 1
     printf '{"status":"%s","exitCode":%s}\n' "$outcome" "$status" >"$temp" || return 1
     /bin/chmod 600 "$temp" || return 1
-    # A hard link publishes without ever replacing a path created after the
-    # initial validation. The temporary and result files share one directory,
-    # so they are necessarily on the same filesystem.
     /bin/ln "$temp" "$result" || { /bin/rm -f "$temp"; return 1; }
     /bin/rm -f "$temp"
 }

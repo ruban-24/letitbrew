@@ -1,8 +1,4 @@
 #!/bin/bash
-# Point the ruban-24/homebrew-tap cask at an already-published GitHub release.
-# Run after the release is published. Reads the release, hashes the downloaded
-# DMG, rewrites the cask's version and sha256, then commits and pushes. This
-# script never creates, edits, uploads to, or deletes a GitHub release.
 set -uo pipefail
 
 # shellcheck source=lib-direct-distribution.sh
@@ -38,8 +34,6 @@ homebrew_tap_cleanup() {
     HOMEBREW_TAP_WORK=""
 }
 
-# Report a failed step. The GitHub release is already published and this
-# script never changes it, so the message says so and gives the manual finish.
 homebrew_tap_fail() {
     local step="$1" manual="${2:-}"
     {
@@ -64,7 +58,6 @@ homebrew_tap_fail() {
     return 1
 }
 
-# Prints "draft prerelease" then one asset name per line.
 homebrew_tap_release_facts() {
     /usr/bin/python3 -I -c '
 import json, sys

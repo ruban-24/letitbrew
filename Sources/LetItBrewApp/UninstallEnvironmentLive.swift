@@ -3,10 +3,6 @@ import LetItBrewAppCore
 import LetItBrewCore
 import Foundation
 
-/// The model already owns every dependency this conformance needs — the
-/// helper URL, UserDefaults, the daemon plumbing, and the hold-release path —
-/// so a separate type would exist only to receive them all as closures. It
-/// lives in its own file to keep the already-large model file from growing.
 extension LetItBrewAppModel: UninstallEnvironment {
     private func failure<Success>(
         _ step: UninstallStep,
@@ -17,12 +13,6 @@ extension LetItBrewAppModel: UninstallEnvironment {
     }
 
     func releaseHolds() async -> Result<Void, UninstallFailure> {
-        // Exactly the user-facing pause path: clears both power assertions, the
-        // lid hold, and the daemon hold, and persists the choice — but,
-        // unlike the plain Release action, this waits for connected-daemon and
-        // local releases to settle. If the live connection is already gone,
-        // the next gate performs a fresh daemon reconciliation before any
-        // removal. A real refusal still blocks instead of being discarded.
         guard await releaseHoldsAwaitingConfirmation() else {
             return failure(
                 .releaseHolds,
@@ -34,12 +24,6 @@ extension LetItBrewAppModel: UninstallEnvironment {
     }
 
     func reconcileDaemon() async -> Result<UninstallDaemonReconciliation, UninstallFailure> {
-        // Service existence is never inferred from `keepWorkingWithLidClosed`
-        // — turning that preference off releases the hold but never
-        // unregisters the daemon (see `setKeepWorkingWithLidClosed`), so a
-        // stale registered service can outlive the preference. Always ask
-        // the daemon itself; `LiveDaemonUninstallPreparer.reconcile()` tells
-        // "no service" apart from "a service exists and refused".
         switch await LiveDaemonUninstallPreparer.reconcile() {
         case .reconciled:
             return .success(.present)
@@ -55,24 +39,12 @@ extension LetItBrewAppModel: UninstallEnvironment {
     }
 
     func unregisterDaemon() async -> Result<Void, UninstallFailure> {
-        // Called only after fresh reconciliation reports a present daemon;
-        // never gate on the preference. A service can still disappear in the
-        // small gap before this request, so preserve the existing idempotent
-        // classification for that race.
-        // `stopServiceForRefresh()` already maps an absent job to `.succeeded`
-        // (see `LiveDaemonServiceController` / `DaemonRegistration.disposition`,
-        // which classifies `kSMErrorJobNotFound` as `.alreadyUnregistered`).
         switch await LiveDaemonServiceController().stopServiceForRefresh() {
         case .succeeded:
             return .success(())
         case .approvalRequired(let message):
             return failure(.unregisterDaemon, message, "approvalRequired")
         case .ineligible(let message):
-            // Correct to block (see the type's doc comment: an ineligible
-            // copy's XPC identity derives from signing identity, not
-            // location, so it cannot prove an eligible copy never registered
-            // the same service) — only the message improves here, telling
-            // the user how to actually finish instead of leaving them stuck.
             return failure(
                 .unregisterDaemon,
                 "This copy of Let It Brew can't manage its background service from here. Quit it, then uninstall from a properly signed Let It Brew installed directly at /Applications/Let It Brew.app — installing it there first if needed.",
@@ -212,17 +184,8 @@ extension LetItBrewAppModel: UninstallEnvironment {
             return failure(.clearPreferences, "Let It Brew could not identify its own preferences.", "nil bundleIdentifier")
         }
         await quiesceAutomaticUpdate()
-        // One domain removal, not a key list: a hand-maintained list would
-        // drift from HoldSettingsPreferenceKey as settings are added.
-        // ponytail: cfprefsd can re-flush a cached domain, so the app quits
-        // immediately after this. The attended UAT reads the domain back,
-        // which is the only place that re-flush is observable.
         defaults.removePersistentDomain(forName: domain)
-        // The ntfy access token is the one setting kept outside defaults.
         NtfyTokenKeychain().delete()
-        // DaemonRecoveryIntegration.swift already treats synchronize()
-        // returning false as an explicit failure; discarding it here would
-        // be inconsistent with that discipline for the exact same API.
         guard defaults.synchronize() else {
             return failure(
                 .clearPreferences,

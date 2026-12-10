@@ -1,5 +1,3 @@
-# Frozen v0.5.1 UpdateSupport inventory predicate, used by both focused tests
-# and the actual release-build verification path.
 v051_update_support_contract_accepts() {
     local app="${1:-}" support_dir support_count support support_path support_mode
 

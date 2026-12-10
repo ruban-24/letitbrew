@@ -1,8 +1,5 @@
 import Foundation
 
-/// Deterministic Codex discovery for GUI apps, whose environment commonly
-/// omits user shell setup. This inspects known install locations and PATH but
-/// never executes a login shell or sources arbitrary profile code.
 public enum CodexExecutableDiscovery {
     public static func candidateURLs(
         home: URL,
@@ -80,8 +77,6 @@ public enum CodexExecutableDiscovery {
     }
 
     private static func appExecutables(_ applicationURL: URL) -> [URL] {
-        // Preserve legacy discovery, then prefer the package entry point
-        // declared in codex-package.json over the internal native executable.
         [
             "Contents/Resources/codex",
             "Contents/Resources/codex-cli/bin/codex",

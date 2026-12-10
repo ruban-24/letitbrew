@@ -1,18 +1,11 @@
 import Foundation
 import Darwin
 
-/// Thrown when the target file changed between a caller's read and this
-/// write — another process or a hand edit landed in that window. With no
-/// lock file and no diffing, refusing is the only safe option; overwriting
-/// could silently discard whatever the other write just did.
 public struct ConcurrentModification: Error {
     public let path: String
     public init(path: String) { self.path = path }
 }
 
-/// An atomic, concurrent-edit-aware file write, shared by every command that
-/// rewrites a user's config file (Claude Code's `settings.json`, Codex's
-/// `hooks.json`).
 public enum AtomicFile {
     public enum Permissions { case preserveExisting(defaultMode: mode_t), exact(mode_t) }
     public struct RaceHooks {
@@ -23,15 +16,9 @@ public enum AtomicFile {
         public var beforePublish: ((String) throws -> Void)?
         public var beforeQuarantineCleanup: ((String) throws -> Void)?
         public var beforeTempCleanup: ((String) throws -> Void)?
-        /// Runs after the exclusive rename but before the final active-name
-        /// identity proof.  It makes the otherwise tiny rename-to-proof race
-        /// deterministic without weakening the production protocol.
         public var afterPublish: (() throws -> Void)?
-        /// Test-only deterministic name sources. Production keeps UUID names;
-        /// retries make a hostile/colliding directory entry harmless.
         public var temporaryName: ((Int) -> String)?
         public var quarantineName: ((Int) -> String)?
-        /// A narrow failure seam for the required directory durability sync.
         public var beforeParentSync: (() throws -> Void)?
         public init(beforeQuarantine: (() throws -> Void)? = nil, afterQuarantineMoveBeforeValidation: ((String) throws -> Void)? = nil, afterQuarantineValidationBeforePublish: (() throws -> Void)? = nil, beforeAbsentPublish: (() throws -> Void)? = nil, beforePublish: ((String) throws -> Void)? = nil, beforeQuarantineCleanup: ((String) throws -> Void)? = nil, beforeTempCleanup: ((String) throws -> Void)? = nil, afterPublish: (() throws -> Void)? = nil, temporaryName: ((Int) -> String)? = nil, quarantineName: ((Int) -> String)? = nil, beforeParentSync: (() throws -> Void)? = nil) {
             self.beforeQuarantine = beforeQuarantine
@@ -48,10 +35,6 @@ public enum AtomicFile {
         }
     }
 
-    /// Narrow test-only action for the command's active-replacement race.
-    /// It deliberately publishes a foreign active name through the retained
-    /// parent descriptor, after route revalidation, so a swapped lexical
-    /// component cannot redirect the test seam outside an anchored test home.
     public static func testOnlyPublishActiveReplacement(_ captured: CapturedExactFile, data: Data) throws {
         guard let parent = captured.parent, let name = captured.name,
               try captured.target.revalidates(parent) else {
@@ -74,8 +57,6 @@ public enum AtomicFile {
         guard fsync(descriptor) == 0 else { throw ConcurrentModification(path: captured.snapshot.path) }
     }
 
-    /// Descriptor-native publication for an anchored target.  The retained
-    /// parent descriptor is the only namespace used for temp/quarantine names.
     @discardableResult public static func write(_ data: Data, replacing input: CapturedExactFile, permissions: Permissions = .preserveExisting(defaultMode: 0o600), hooks: RaceHooks = RaceHooks()) throws -> CapturedExactFile {
         let captured: CapturedExactFile
         if input.parent != nil, input.name != nil {
@@ -133,8 +114,6 @@ public enum AtomicFile {
             guard restored == 0 else {
                 return ConcurrentModification(path: "\(captured.snapshot.path) (recovery preserved at \(namedPath(quarantine)))")
             }
-            // The caller still receives the conflict, but the configured name
-            // is no longer missing after a detected hand edit.
             _ = fsync(parent.descriptor.rawValue)
             return ConcurrentModification(path: captured.snapshot.path)
         }

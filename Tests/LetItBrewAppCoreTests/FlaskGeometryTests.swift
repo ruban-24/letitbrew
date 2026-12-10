@@ -15,7 +15,6 @@ import Testing
 @Test func halfFullPutsTheSurfaceAtTheMiddleOfTheConeNotTheGlyph() {
     let surface = FlaskGeometry.surfaceY(level: 0.5)
     #expect(abs(surface - (FlaskGeometry.bodyTop + FlaskGeometry.bodyHeight / 2)) < 0.0001)
-    // The neck is excluded, so the surface sits below the middle of the canvas.
     #expect(surface > FlaskGeometry.canvas / 2)
 }
 
@@ -36,8 +35,6 @@ import Testing
     #expect(outline.maxY <= FlaskGeometry.canvas)
 }
 
-/// Ink coverage at menu-bar size, as a percentage of the canvas. The glyph is a
-/// template image, so this is exactly what macOS keys off: no ink means no icon.
 private func inkPercent(level: CGFloat) -> Int {
     let side = 36
     var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -63,13 +60,10 @@ private func inkPercent(level: CGFloat) -> Int {
 }
 
 @Test func anIdleFlaskStillDrawsItsOutline() {
-    // The empty state is a visible outline, not a blank icon.
     #expect(inkPercent(level: 0) > 10)
 }
 
 @Test func theGlyphIsMostlyTransparentInBothStates() {
-    // The bug this replaced: fully opaque art, which a template image renders
-    // as a solid square.
     #expect(inkPercent(level: 0) < 60)
     #expect(inkPercent(level: 0.5) < 60)
 }

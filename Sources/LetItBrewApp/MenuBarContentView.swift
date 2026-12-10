@@ -17,11 +17,6 @@ struct MenuBarStatusIcon: View {
         icon.frameCount(for: state, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
     }
 
-    // A MenuBarExtra label must be Text or an Image. A ZStack of Shapes draws
-    // correctly everywhere else and renders as an empty status item here, so
-    // the glyph is drawn into an NSImage rather than composed in SwiftUI, and
-    // the awake animation swaps pre-rendered frames on a timer instead of
-    // tweening. The timer exists only while there is more than one frame.
     var body: some View {
         Image(nsImage: BrewIconImages.image(
             icon: icon,
@@ -52,11 +47,6 @@ struct MenuBarStatusIcon: View {
     }
 }
 
-/// Pre-rendered icon frames, for the menu bar and the Settings previews.
-/// Every state but needs-you is a template image: macOS recolours it for the
-/// current menu-bar appearance and inverts it on highlight, keying entirely off the alpha channel. Needs-you carries
-/// the orange dot, which a template would flatten, so it draws its glyph in
-/// the label colour resolved for the appearance it is drawn in.
 @MainActor
 enum BrewIconImages {
     private struct Key: Hashable {
@@ -86,21 +76,15 @@ enum BrewIconImages {
             return true
         }
         image.isTemplate = isTemplate
-        // A non-template image must redraw for each appearance so its glyph
-        // follows light and dark menu bars.
         if !isTemplate { image.cacheMode = .never }
         cache[key] = image
         return image
     }
 }
 
-/// A MenuBarExtra label ignores `.help`, so the tooltip goes straight onto
-/// the status item's button, found through the status bar window that hosts
-/// it. Missing the button only loses the tooltip.
 @MainActor
 private enum MenuBarStatusItemToolTip {
     static func apply(_ text: String) {
-        // The status item's window can appear after the label does.
         DispatchQueue.main.async {
             for window in NSApp.windows where window.className == "NSStatusBarWindow" {
                 guard let button = statusBarButton(in: window.contentView) else { continue }
@@ -133,9 +117,6 @@ private struct PopoverHoverHighlight: ViewModifier {
     }
 }
 
-/// A quiet card for setup prompts and warnings: a near-white panel in light
-/// mode, a faint lift in dark mode. Only the card's icon carries colour. It
-/// sits 4 pt inside the menu's row inset.
 private struct MenuCard: ViewModifier {
     @Environment(\.colorScheme) private var colorScheme
 
@@ -155,12 +136,10 @@ private extension View {
         modifier(MenuCard())
     }
 
-    /// The rounded, inset highlight a menu item shows under the pointer.
     func popoverHoverHighlight(_ isEnabled: Bool = true) -> some View {
         modifier(PopoverHoverHighlight(isEnabled: isEnabled))
     }
 
-    /// The row's default VoiceOver action, only when its app can be opened.
     @ViewBuilder
     func accessibilityOpenAction(_ open: (() -> Void)?) -> some View {
         if let open {
@@ -178,9 +157,6 @@ struct MenuBarContentView: View {
     @Environment(\.openSettings) private var openSettings
     @State private var expandedRepositoryID: String?
     @State private var initializedExpansion = false
-    /// Rows under the pointer that belong to an expanded folder, by the folder
-    /// they belong to. Moving between rows of one folder can report the new
-    /// row's entry before the old row's exit, so each row is tracked.
     @State private var hoveredFolderRows: [MenuRepositoryLayoutItem.ID: String] = [:]
 
     var body: some View {
@@ -200,8 +176,6 @@ struct MenuBarContentView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 12)
 
-            // Groups are separated by space; the only divider sits above the
-            // footer.
             KeepAwakeRowView()
                 .padding(.horizontal, 16)
                 .padding(.top, 2)
@@ -224,7 +198,6 @@ struct MenuBarContentView: View {
                         alertsTip
                     }
                 }
-                // Rows keep the menu's 6 pt inset; cards sit 4 pt further in.
                 .padding(.horizontal, 6)
                 .padding(.top, 4)
                 .padding(.bottom, 8)
@@ -235,8 +208,6 @@ struct MenuBarContentView: View {
                 .padding(6)
         }
         .frame(width: 344)
-        // Polling updates content in place. Only an explicit disclosure click
-        // animates layout, so background work cannot animate the scroll area.
         .onAppear {
             updateExpansionState()
         }
@@ -414,7 +385,6 @@ struct MenuBarContentView: View {
         .menuCard()
     }
 
-    /// Offered once after updating; dismissing or turning alerts on ends it.
     private var alertsTip: some View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "bell.badge")
@@ -448,8 +418,6 @@ struct MenuBarContentView: View {
     private var sessionBoard: some View {
         let items = boardItems
         return ScrollView {
-            // Plain VStack, not Lazy: this single outer scroll view is capped by
-            // the presentation policy and preserves insertion/removal transitions.
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     Group {
@@ -472,7 +440,6 @@ struct MenuBarContentView: View {
                             RepositoryGroupRowView(
                                 group: group,
                                 isExpanded: expandedRepositoryID == group.id,
-                                // Expanded, the whole folder block highlights instead.
                                 highlightsOnHover: expandedRepositoryID != group.id,
                                 onToggle: { toggle(group.id) }
                             )
@@ -507,9 +474,6 @@ struct MenuBarContentView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: MenuActivityViewportMetrics.height(for: items))
-        // A row can vanish under the pointer, for example after Stop Watching,
-        // without reporting a hover exit, and collapsing moves a row out of its
-        // folder. Keep only rows still shown in the folder they were hovered in.
         .onChange(of: items) { _, current in
             hoveredFolderRows = hoveredFolderRows.filter { id, folder in
                 current.contains { $0.id == id && expandedFolderID(of: $0) == folder }
@@ -517,7 +481,6 @@ struct MenuBarContentView: View {
         }
     }
 
-    /// The expanded folder a row belongs to: its header or one of its sessions.
     private func expandedFolderID(of item: MenuRepositoryLayoutItem) -> String? {
         switch item {
         case .header(let group):
@@ -529,11 +492,6 @@ struct MenuBarContentView: View {
         }
     }
 
-    /// An expanded folder and its sessions share one rounded, shaded block,
-    /// drawn row by row: rounded on top at the folder, at the bottom after its
-    /// last session. Its sessions keep the same left edge as every other row.
-    /// The pointer anywhere in the folder deepens the whole block, and a
-    /// session under it adds its own highlight on top.
     @ViewBuilder
     private func folderGroupBackground(
         at index: Int,
@@ -705,8 +663,6 @@ private struct RepositoryGroupRowView: View {
 
     var body: some View {
         Button(action: onToggle) {
-            // The folder sits in the same icon and text columns as a session
-            // on its own row; the disclosure chevron trails, as in system menus.
             HStack(spacing: 10) {
                 Image(systemName: "folder")
                     .foregroundStyle(.secondary)
@@ -751,7 +707,6 @@ private struct RepositoryGroupRowView: View {
         .accessibilityHint(isExpanded ? "Collapse sessions" : "Expand sessions")
     }
 
-    /// Each agent in the folder once, in row order.
     private var agentIDs: [String] {
         var seen: Set<String> = []
         return group.sessions.map(\.session.toolID).filter { seen.insert($0).inserted }
@@ -760,10 +715,8 @@ private struct RepositoryGroupRowView: View {
 
 private struct SessionRowView: View {
     let session: MenuSessionPresentation
-    /// Listed under its folder's header, so the folder name is not repeated.
     let isGrouped: Bool
     let shortID: String?
-    /// Brings the session's app forward. Nil when its agent process is unknown.
     let onOpen: (() -> Void)?
     let onStopTracking: () -> Void
     @State private var isHovered = false
@@ -783,8 +736,6 @@ private struct SessionRowView: View {
                 }
             }
 
-            // Under the pointer the active time gives way to Stop Watching;
-            // VoiceOver reaches it as an action on the row.
             ZStack(alignment: .trailing) {
                 activeTime
                     .opacity(isHovered ? 0 : 1)
@@ -822,8 +773,6 @@ private struct SessionRowView: View {
         .accessibilityAction(named: "Stop Watching", onStopTracking)
     }
 
-    /// A session on its own row is titled by its project; under a folder,
-    /// which already names the project, by its agent.
     private var summary: some View {
         HStack(spacing: 10) {
             AgentLogo(toolID: session.toolID)
@@ -845,8 +794,6 @@ private struct SessionRowView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    /// The agent's name joins the state on a row of its own, except for the
-    /// long monitoring states, where the logo already names the agent.
     private var subtitle: String {
         let isMonitoringState = session.isMonitoring || (!session.isWorking && !session.isWaiting)
         return isGrouped || isMonitoringState
@@ -882,8 +829,6 @@ private struct SessionRowView: View {
     }
 }
 
-/// A `letitbrew hold`: laid out like an agent session row, with a terminal
-/// glyph in place of the agent's logo and nothing to open or stop watching.
 private struct HoldRowView: View {
     let hold: MenuHoldPresentation
 
@@ -951,8 +896,6 @@ struct AgentLogo: View {
                     .interpolation(.high)
                     .scaledToFit()
             case "copilot":
-                // A black glyph: a template follows the label colour, so it
-                // stays visible in dark mode.
                 Image("CopilotAgent")
                     .renderingMode(.template)
                     .resizable()

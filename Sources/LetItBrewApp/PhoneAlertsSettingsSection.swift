@@ -1,7 +1,6 @@
 import LetItBrewAppCore
 import SwiftUI
 
-/// Settings → Alerts → "On your phone": ntfy setup with an inline QR code.
 struct PhoneAlertsSettingsSection: View {
     @ObservedObject var phone: PhoneAlerts
     @State private var serverText = ""
@@ -36,15 +35,12 @@ struct PhoneAlertsSettingsSection: View {
         }
         .onAppear(perform: loadFields)
         .onChange(of: phone.topic) { loadFields() }
-        // A server change drops the token, so the field must not keep it.
         .onChange(of: phone.token) { tokenText = phone.token ?? "" }
         .onChange(of: focusedField) { previous, _ in
             if previous == .server { commitServer() }
             if previous == .token { commitToken() }
         }
     }
-
-    // MARK: States
 
     private var notSetUp: some View {
         statusRow(
@@ -124,8 +120,6 @@ struct PhoneAlertsSettingsSection: View {
         }
     }
 
-    // MARK: Parts
-
     private func statusRow(_ status: Text, button: Button<Text>) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 2) {
@@ -139,7 +133,6 @@ struct PhoneAlertsSettingsSection: View {
         }
     }
 
-    /// The topic as shown, with a Copy button that copies the bare topic.
     private func topicRow(_ shown: String, topic: String) -> some View {
         HStack(spacing: 6) {
             Text(shown)
@@ -166,7 +159,6 @@ struct PhoneAlertsSettingsSection: View {
             + Text(" Working · test sent at \(time)")
     }
 
-    /// Settings only; a failed alert send is never surfaced anywhere.
     private func testFailure(_ configuration: NtfyConfiguration) -> Text? {
         guard phone.testState == .failed else { return nil }
         return Text("The test didn't reach \(NtfyServer.displayHost(configuration.server)). Check your connection and try again.")
@@ -221,14 +213,11 @@ struct PhoneAlertsSettingsSection: View {
         .padding(.leading, 16)
     }
 
-    // MARK: Fields
-
     private func loadFields() {
         serverText = phone.server.absoluteString
         tokenText = phone.token ?? ""
     }
 
-    /// An address that isn't https goes back to the saved server.
     private func commitServer() {
         if !phone.setServer(serverText) {
             serverText = phone.server.absoluteString

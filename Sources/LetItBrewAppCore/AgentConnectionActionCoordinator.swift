@@ -14,9 +14,6 @@ public enum AgentConnectionActionCoordinator {
         persist(next); refreshVisibility(next); launchHelper(action, id)
     }
 
-    /// A helper completion can change presentation only.  It deliberately has
-    /// no persistence callback, so a late connect/disconnect failure cannot
-    /// roll a user's explicit selection backward or resurrect a deselection.
     public static func complete(
         _ action: AgentConnectionAction,
         id: String,

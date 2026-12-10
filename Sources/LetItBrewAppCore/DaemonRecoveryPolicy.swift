@@ -1,8 +1,3 @@
-/// The exact app/daemon pair whose health Let It Brew is trying to establish.
-///
-/// The strings are deliberately opaque to AppCore. The application integration
-/// may use a signed build manifest or code-directory hashes without coupling the
-/// recovery policy to Security.framework.
 public struct DaemonRecoveryIdentity: Codable, Equatable, Hashable, Sendable {
     public let protocolVersion: Int
     public let appBuild: String
@@ -24,9 +19,6 @@ public enum DaemonReconciliationHealth: Equatable, Sendable {
     case blocked(message: String)
 }
 
-/// Authenticated evidence returned by the daemon. Authentication itself stays
-/// in the application/XPC adapter; this value carries only the evidence the
-/// pure policy must compare.
 public struct DaemonHandshakeEvidence: Equatable, Sendable {
     public let protocolVersion: Int
     public let daemonBuild: String
@@ -43,9 +35,6 @@ public struct DaemonHandshakeEvidence: Equatable, Sendable {
     }
 }
 
-/// `approvalRequired` must be returned only when the live adapter has positive
-/// evidence that macOS approval is the blocker. A generic XPC failure belongs
-/// in `failed`, never in `approvalRequired`.
 public enum DaemonHandshakeResult: Equatable, Sendable {
     case responded(DaemonHandshakeEvidence)
     case approvalRequired(message: String)
@@ -76,9 +65,6 @@ public enum DaemonRecoveryPersistenceWriteResult: Equatable, Sendable {
     case failed(message: String)
 }
 
-/// Result of asking the already-authenticated stale daemon session to reconcile
-/// its debt, return the exact live baseline, and reject every later acquisition
-/// until that daemon exits.
 public enum DaemonRecoveryPreparationResult: Equatable, Sendable {
     case prepared(sleepDisabledBaseline: Bool)
     case failed(message: String)
@@ -92,15 +78,10 @@ public enum DaemonServiceOperationResult: Equatable, Sendable {
 }
 
 public enum DaemonRecoveryTrigger: Equatable, Sendable {
-    /// Ordinary launch. This is the only trigger constrained by the durable
-    /// one-automatic-refresh-per-identity guard.
     case automaticLaunch
 
-    /// An explicit retry after a previously surfaced failure.
     case userRequestedRetry
 
-    /// First-install setup explicitly requested by the user. A missing service
-    /// is started directly; an authenticated stale responder is refreshed.
     case userRequestedSetup
 }
 
@@ -147,8 +128,6 @@ public enum DaemonRecoveryState: Equatable, Sendable {
     case retryableFailure(DaemonRecoveryFailure)
     case ineligible(message: String)
 
-    /// The explicit closed-lid-off preference suppresses automatic service
-    /// mutation and setup attention until the user enables the feature again.
     case deferredUntilEnabled
 }
 
@@ -158,9 +137,6 @@ public enum DaemonRecoveryUserAction: Equatable, Sendable {
     case openBackgroundItems
 }
 
-/// Copy and actions are derived solely from state, preventing the UI from
-/// turning every unavailable daemon into generic setup or Background Items
-/// guidance.
 public struct DaemonRecoveryPresentation: Equatable, Sendable {
     public let headline: String
     public let detail: String?
@@ -321,10 +297,6 @@ public enum DaemonRecoveryPolicy {
             return .approvalRequired(message: message)
         }
 
-        // An authenticated daemon with unresolved restore debt must remain in
-        // place so it can retry reconciliation. Stopping it for any automatic
-        // or explicit refresh would abandon the only component that can prove
-        // and complete the prior SleepDisabled restoration.
         if case .responded(let evidence) = handshake,
            case .blocked(let message) = evidence.reconciliation {
             return .fail(.reconciliationBlocked(message: message))
@@ -373,10 +345,6 @@ public enum DaemonRecoveryPolicy {
         }
     }
 
-    /// Service replacement is permitted only after a positive authenticated
-    /// same-protocol reply from an older exact daemon image. Generic failure,
-    /// timeout, protocol mismatch, legacy identity, and blocked reconciliation
-    /// are deliberately non-refreshable.
     private static func isAuthenticatedRefreshCandidate(
         _ handshake: DaemonHandshakeResult,
         expected: DaemonRecoveryIdentity

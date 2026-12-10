@@ -1,14 +1,3 @@
-# Shared helpers for capturing and verifying the pre-existing `disablesleep`
-# (`SleepDisabled`) value around live power operations, plus immutable app
-# Legal-resource verification. Sourced, not executed.
-#
-# The parser is deliberately three-way: exactly one canonical 0/1 value is
-# accepted; missing, duplicated, conflicting, malformed, and unreadable output
-# are refusals. Callers must check every nonzero return.
-
-# Validates the immutable Legal payload in exactly one ordinary app bundle.
-# This is intentionally callable from release fixtures, while production
-# callers still run their complete verifier after this check succeeds.
 baseline_verify_legal_resources() {
     local app="${1:-}" legal_dir legal_entries legal_path legal_mode fail=0
 
@@ -88,8 +77,6 @@ baseline_read_sleepdisabled() {
     printf '%s\n' "$value"
 }
 
-# Polls until SleepDisabled equals $1, or returns nonzero after $2 seconds.
-# An unreadable value stops immediately instead of consuming the timeout.
 baseline_wait_for() {
     local expected="$1"
     local timeout="${2:-15}"

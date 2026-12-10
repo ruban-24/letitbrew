@@ -24,8 +24,6 @@ struct LaunchAtLoginSettingsSection: View {
     }
 
     private var status: some View {
-        // Reserve space even when idle so neither progress nor errors move
-        // the toggle or the settings sections below it.
         ZStack {
             if isUpdating {
                 ProgressView()

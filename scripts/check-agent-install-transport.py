@@ -47,9 +47,6 @@ def violations(text: str) -> list[str]:
         expression = call_expression(text, match.start())
         if re.search(r"\b(?:to|ifUnchangedFrom)\s*:", expression):
             errors.append("legacy URL AtomicFile overload")
-    # `openat` is descriptor-relative. Any plain `open(` in command flow is a
-    # pathname mutation/reopen and must not be reintroduced, including across
-    # formatting changes.
     if re.search(r"(?<![A-Za-z0-9_])open\s*\(", text):
         errors.append("path-based open in agent install command flow")
     return errors

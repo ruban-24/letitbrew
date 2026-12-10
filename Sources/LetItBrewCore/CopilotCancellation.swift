@@ -1,9 +1,6 @@
 import Darwin
 import Foundation
 
-/// Copilot 1.0.103 records Esc as an abort but does not emit a Stop hook.
-/// Project that explicit cancellation into the snapshot, leaving hook storage
-/// untouched. No timeout or keyboard input is evidence that a turn ended.
 public enum CopilotCancellation {
     public static func reconcile(_ records: [SessionRecord]) -> [SessionRecord] {
         records.map { record in
@@ -39,8 +36,6 @@ public enum CopilotCancellation {
                 cancelledAt = date
             } else if event.type != "session.usage_checkpoint"
                         && event.type != "session.usage_record" {
-                // New prompts, tools, hooks, or unknown activity invalidate an
-                // earlier abort, including before their hook write arrives.
                 cancelledAt = nil
             }
         }
@@ -63,9 +58,6 @@ public enum CopilotCancellation {
         return result
     }
 
-    /// Bound every poll regardless of transcript size. Never follow a final
-    /// symlink or block on a pipe; a missing/partial/unreadable log keeps the
-    /// hook's state. Only lifecycle fields are decoded, never prompt content.
     private static func tail(of url: URL) -> Data? {
         let fd = open(url.path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK)
         guard fd >= 0 else { return nil }

@@ -6,8 +6,6 @@ import Testing
 }
 
 @Test func leavesSomeoneElsesHoldAlone() {
-    // It is already doing the job we want done, and we cannot tell a hold the
-    // user set by hand from one another app set.
     #expect(LidHold.next(desired: true, systemDisabled: true, weOwn: false) == .none)
 }
 
@@ -22,7 +20,6 @@ import Testing
 }
 
 @Test func neverClearsAHoldWeDidNotTake() {
-    // A disablesleep the user set by hand must survive our session ending.
     #expect(LidHold.next(desired: false, systemDisabled: true, weOwn: false) == .none)
     #expect(LidHold.next(desired: false, systemDisabled: false, weOwn: false) == .none)
 }

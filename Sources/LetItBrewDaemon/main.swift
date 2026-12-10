@@ -122,10 +122,6 @@ private final class DaemonListenerDelegate: NSObject, NSXPCListenerDelegate {
         )
         connection.exportedObject = session
 
-        // Enforced by Foundation for every incoming message. Both the Team ID
-        // and app identifier are derived from this daemon's live Apple-issued
-        // signature, so development and production cannot impersonate one
-        // another and no identity is trusted merely because it was hardcoded.
         connection.setCodeSigningRequirement(clientRequirement)
         connection.invalidationHandler = { [weak session] in
             session?.invalidate()
@@ -189,9 +185,6 @@ case .clearedAlreadyRestored(let priorValue):
 case .restored(let priorValue):
     logger.notice("Restored disablesleep=\(priorValue ? 1 : 0) at launch.")
 case .blocked(let message):
-    // Keep serving the XPC endpoint so clients get an actionable error.
-    // Every acquire retries reconciliation; this never silently accepts a
-    // hold while an earlier restore remains unresolved.
     logger.critical("Launch reconciliation blocked: \(message, privacy: .public)")
 }
 
@@ -203,7 +196,6 @@ case .clearedAlreadyRestored:
 case .restored:
     logger.notice("Restored the recorded energy mode at launch.")
 case .blocked(let message):
-    // Never blocks closed-lid holds; the next handshake or release retries.
     logger.error("Energy mode restore at launch failed: \(message, privacy: .public)")
 }
 

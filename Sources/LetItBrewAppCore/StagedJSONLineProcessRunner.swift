@@ -81,9 +81,6 @@ private final class JSONLineResponseCollector: @unchecked Sendable {
         responseIDs.insert(id.intValue)
     }
 
-    /// Re-scanning complete output lines keeps stage recognition resilient to
-    /// arbitrary FileHandle chunk boundaries, including a delimiter arriving
-    /// in a separate read from the JSON object it terminates.
     private func refreshResponseIDsFromOutput() {
         for line in output.split(separator: 0x0A) {
             parseResponseID(from: line)
@@ -91,10 +88,6 @@ private final class JSONLineResponseCollector: @unchecked Sendable {
     }
 }
 
-/// Runs newline-delimited JSON request stages against a long-lived child.
-/// Each next stage is withheld until the prior response id has actually been
-/// observed. All stages share one overall deadline; cleanup always closes
-/// stdin, then escalates TERM to KILL if the process does not exit, and reaps.
 public enum StagedJSONLineProcessRunner {
     public static func run(
         executableURL: URL,
@@ -178,7 +171,6 @@ public enum StagedJSONLineProcessRunner {
         }
         try? inputPipe.fileHandleForWriting.close()
 
-        // Give a cooperative app-server a brief opportunity to observe EOF.
         let cooperativeExitDeadline = min(
             overallDeadline,
             Date().addingTimeInterval(max(0, terminationGrace))

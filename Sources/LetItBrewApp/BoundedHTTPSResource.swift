@@ -39,9 +39,6 @@ private enum BoundedHTTPSResourceError: LocalizedError {
     }
 }
 
-/// One transfer per instance. URLSession invokes this delegate on the serial
-/// queue created in `load`, so mutable transfer state is never concurrently
-/// accessed. The unchecked annotation documents that confinement explicitly.
 private final class BoundedHTTPSResourceDelegate:
     NSObject,
     URLSessionDataDelegate,

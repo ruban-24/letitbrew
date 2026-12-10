@@ -1,5 +1,4 @@
 #!/bin/bash
-# Non-physical installed-candidate acceptance. Production target only.
 set -uo pipefail
 
 ACCEPT_APP="/Applications/Let It Brew.app"
@@ -50,7 +49,6 @@ acceptance_stop_hold_client() {
             waited=$((waited + 1))
         done
         if /bin/kill -0 "$ACCEPT_HOLD_PID" 2>/dev/null; then
-            # Only the exact command-mode hold client launched by this script.
             /bin/kill -KILL "$ACCEPT_HOLD_PID" 2>/dev/null || true
         fi
     fi
@@ -83,8 +81,6 @@ acceptance_main() {
     script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)" || return 1
     # shellcheck source=lib-power-baseline.sh
     source "$script_dir/lib-power-baseline.sh"
-    # Reuse the exact bounded-command, process, launchd, and strict JSON gates
-    # used by the installer. Sourcing never executes its production main.
     # shellcheck source=upgrade-installed-app.sh
     source "$script_dir/upgrade-installed-app.sh"
     UPGRADE_SCRIPT_DIR="$script_dir"

@@ -82,8 +82,6 @@ import Testing
         event: "UserPromptSubmit", payload: payload, agent: .copilot, agentPID: nil,
         observedAt: Date(timeIntervalSince1970: 100), storage: storage
     )
-    // PermissionRequest runs before allow rules decide, so it keeps Working;
-    // the prompt Copilot actually shows is the wait.
     try HookSessionUpdater.apply(
         event: "PermissionRequest", payload: payload, agent: .copilot, agentPID: nil,
         observedAt: Date(timeIntervalSince1970: 150), storage: storage
@@ -179,8 +177,6 @@ import Testing
     )
     #expect(SessionStorage(directory: directory).load(id: id) == nil)
 
-    // A fresh storage value models another hook process starting after the
-    // terminal update completed. Ordering must survive process boundaries.
     try HookSessionUpdater.apply(
         event: "PreToolUse",
         payload: payload,
@@ -404,9 +400,6 @@ import Testing
     defer { try? FileManager.default.removeItem(at: directory) }
     let id = "malformed-terminal"
     let entryURL = directory.appendingPathComponent(SessionStorage.safeFilename(for: id))
-    // This deliberately also contains every required direct-record field. A
-    // decoder that merely falls back after a malformed tagged entry would
-    // misclassify it as active and discard the tombstone's fail-closed intent.
     let malformed = Data(
         #"{"kind":"terminal","id":"malformed-terminal","tool":"codex","state":"working","cwd":"/work/app","updated_at":"1970-01-01T00:01:40Z"}"#.utf8
     )
@@ -544,14 +537,9 @@ import Testing
         try storage.mutate(id: "ordered", timeout: 0.01) { _ in
             .replace(hookUpdaterRecord(id: "ordered", observedAt: 200))
         }
-        // An unlocked implementation reaches this branch. Releasing the stale
-        // transform only after the newer write completes deterministically
-        // exposes the stale-overwrite race at the final assertion.
         releaseStaleTransform.signal()
         staleDone.wait()
     } catch SessionStorageMutationError.lockTimedOut {
-        // A per-session transaction bounds the competing attempt. Complete
-        // the stale transaction, then retry the newer observation.
         releaseStaleTransform.signal()
         staleDone.wait()
         try storage.mutate(id: "ordered") { _ in
@@ -605,10 +593,6 @@ import Testing
     }
     let elapsed = started.duration(to: clock.now)
     #expect(elapsed >= .milliseconds(5))
-    // The holder remains blocked until after this assertion, so returning at
-    // all proves the lock wait is bounded. The generous wall-clock ceiling
-    // tolerates scheduler starvation when the full test process runs hundreds
-    // of unrelated blocking tests concurrently.
     #expect(elapsed < .seconds(30))
 
     releaseTransform.signal()
@@ -716,9 +700,6 @@ import Testing
     try storage.write(record)
     let outsideSentinel = root.appendingPathComponent("outside-sentinel")
     try Data("outside-state-must-survive".utf8).write(to: outsideSentinel)
-    // Create/open the lock infrastructure before making the parent session
-    // directory read-only. Existing lock files remain usable, while unlinking
-    // the visible record from its parent must fail with EACCES/EPERM.
     try storage.mutate(id: record.id) { _ in .keep }
     #expect(chmod(directory.path, mode_t(S_IRUSR | S_IXUSR)) == 0)
 
@@ -731,8 +712,6 @@ import Testing
 }
 
 @Test func claudeIdleCompactionLeavesTheSessionIdle() throws {
-    // The hook sequence of an idle auto-compaction, and of /compact at the
-    // prompt: no Stop follows, so nothing else would release the hold.
     for (trigger, order) in [("auto", ["SessionStart", "PostCompact"]),
                              ("manual", ["PostCompact", "SessionStart"])] {
         let directory = hookUpdaterTempDirectory()
@@ -819,7 +798,6 @@ import Testing
     defer { try? FileManager.default.removeItem(at: directory) }
     let storage = SessionStorage(directory: directory)
 
-    // Claude sends no hook when Esc cancels a turn, so PreToolUse is its last.
     try applyHooks(
         [("UserPromptSubmit", ""), ("PreToolUse", #","tool_name":"Bash""#)]
             + compactionHooks(trigger: "manual"),
@@ -853,8 +831,6 @@ import Testing
     defer { try? FileManager.default.removeItem(at: directory) }
     let storage = SessionStorage(directory: directory)
 
-    // Observed: Claude sends idle_prompt about 60 s after Stop while a
-    // background shell still runs.
     try applyHooks(
         [("UserPromptSubmit", ""),
          ("Stop", #","background_tasks":[{"type":"shell","status":"running"}]"#),
@@ -866,7 +842,6 @@ import Testing
     #expect(record.state == .working)
     #expect(record.detail == SessionWorkDetail.backgroundShell)
     #expect(record.lastEvent == "Stop")
-    // The one-hour bound still runs from the Stop, not from the Notification.
     #expect(record.updatedAt == Date(timeIntervalSince1970: 101))
 }
 
@@ -886,8 +861,6 @@ import Testing
         sessionID: "parent", from: 102, storage: storage
     )
 
-    // The parent's monitoring is bounded by the family lease, so idle_prompt
-    // no longer ends it; the subagent's own record still reports Working.
     let parent = try #require(storage.load(id: hookUpdaterID("parent", agent: .claude)))
     #expect(parent.state == .working)
     #expect(parent.detail == SessionWorkDetail.backgroundAgent)
@@ -1023,7 +996,6 @@ import Testing
                    sessionID: "codex-family", from: 101, storage: storage)
     try applyHooks([("Stop", "")], agent: .codex, sessionID: "codex-family",
                    from: 102, storage: storage)
-    // Heard during the turn that just stopped: it may still be running.
     #expect(storage.load(id: early)?.state == .working)
 
     try applyHooks([("UserPromptSubmit", "")], agent: .codex, sessionID: "codex-family",
@@ -1047,7 +1019,6 @@ import Testing
                    sessionID: "codex-second", from: 100, storage: storage)
     try applyHooks([("SubagentStart", #","agent_id":"before""#)], agent: .codex,
                    sessionID: "codex-second", from: 200.1, storage: storage)
-    // The turn starts at 200.3, within the same whole second as both children.
     try applyHooks([("UserPromptSubmit", "")], agent: .codex, sessionID: "codex-second",
                    from: 200.3, storage: storage)
     try applyHooks([("SubagentStart", #","agent_id":"after""#)], agent: .codex,
@@ -1064,8 +1035,6 @@ import Testing
     defer { try? FileManager.default.removeItem(at: directory) }
     let storage = SessionStorage(directory: directory)
 
-    // Esc on a Codex without the Interrupt hook leaves the parent Working, so
-    // the next prompt does not change its state.
     try applyHooks([("UserPromptSubmit", "")], agent: .codex, sessionID: "codex-esc-child",
                    from: 100, storage: storage)
     try applyHooks([("SubagentStart", #","agent_id":"cancelled""#)], agent: .codex,
@@ -1087,7 +1056,6 @@ import Testing
 
     try applyHooks([("SubagentStart", #","agent_id":"silent""#)], agent: .codex,
                    sessionID: "codex-legacy", from: 150, storage: storage)
-    // Written before prompts were recorded: no promptObservedAt.
     var legacy = hookUpdaterRecord(id: parent, observedAt: 200)
     legacy.state = .working
     legacy.lastEvent = "UserPromptSubmit"
@@ -1130,8 +1098,6 @@ import Testing
                    sessionID: "codex-cutoff", from: 101, storage: storage)
     try applyHooks([("Stop", ""), ("UserPromptSubmit", "")], agent: .codex,
                    sessionID: "codex-cutoff", from: 102, storage: storage)
-    // Hold the real child lock while the next Stop commits the parent and
-    // attempts its bounded cleanup. No production fault-injection seam.
     try storage.mutate(id: child) { _ in
         #expect(throws: SessionStorageMutationError.lockTimedOut) {
             try applyHooks([("Stop", "")], agent: .codex, sessionID: "codex-cutoff",
@@ -1151,8 +1117,6 @@ import Testing
         power: PowerState(onBattery: false, batteryPercent: 100, thermal: .nominal)
     ).holdSystem)
 
-    // A late hook observed before the cutoff cannot revive the child; one
-    // observed after it proves the child is still running.
     try applyHooks([("PostToolUse", #","agent_id":"child""#)], agent: .codex,
                    sessionID: "codex-cutoff", from: 102.5, storage: storage)
     #expect(storage.load(id: child)?.eventObservedAt == 101)
@@ -1176,7 +1140,6 @@ import Testing
                    from: 95, storage: storage)
     try applyHooks([("UserPromptSubmit", "")], agent: .codex, sessionID: "codex-race",
                    from: 100, storage: storage)
-    // The child's hook is observed first but loses the family lock to the Stop.
     try applyHooks([("Stop", "")], agent: .codex, sessionID: "codex-race",
                    from: 150.001, storage: storage)
     #expect(storage.load(id: child) == nil)
@@ -1219,9 +1182,6 @@ import Testing
                    from: 10, storage: storage)
     try applyHooks([("SubagentStart", #","agent_id":"child""#)], agent: .codex,
                    sessionID: "codex-sweep", from: 20, storage: storage)
-    // Model a SessionEnd hook that exits after committing the parent terminal,
-    // before deleting any children. Later child hooks are rejected, so reads
-    // must treat the terminal as authoritative.
     try storage.mutate(id: parent, observedAt: 30) { _ in .delete }
     #expect(storage.load(id: child) != nil)
     #expect(storage.loadAll().isEmpty)
@@ -1293,7 +1253,6 @@ import Testing
         observedAt: Date(timeIntervalSince1970: 103),
         storage: storage
     )
-    // Scheduled crons will start more turns: the session is monitoring.
     var record = try #require(storage.load(id: id))
     #expect(record.state == .working)
     #expect(record.detail == SessionWorkDetail.scheduledTasks)
@@ -1465,8 +1424,6 @@ import Testing
 }
 
 
-// MARK: - Claude background work: shell-only holds, inventories, and child pruning
-
 @Test func claudeStopWithOnlyShellsHoldsAsABoundedBackgroundShell() throws {
     let directory = hookUpdaterTempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -1477,7 +1434,6 @@ import Testing
         event: "UserPromptSubmit", json: #"{"session_id":"parent","cwd":"/work/app"}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 100), storage: storage
     )
-    // Captured shape: a shell a subagent started outlives that subagent.
     try applyDecodedHook(
         event: "Stop",
         json: #"{"session_id":"parent","cwd":"/work/app","background_tasks":[{"id":"beyuypx27","type":"shell","status":"running","command":"private"}]}"#,
@@ -1525,7 +1481,6 @@ import Testing
             storage: storage
         )
     }
-    // child-b never sends SubagentStop, as observed for killed or handed-back agents.
     try applyDecodedHook(
         event: "Stop",
         json: #"{"session_id":"parent","cwd":"/work/app","background_tasks":[{"id":"child-a","type":"subagent","status":"running","agent_type":"general-purpose"},{"id":"sh","type":"shell","status":"running"}]}"#,
@@ -1535,7 +1490,6 @@ import Testing
     #expect(storage.load(id: orphanID) == nil)
     #expect(storage.load(id: parentID)?.detail == SessionWorkDetail.backgroundAgent)
 
-    // An empty inventory at Stop means every child has finished.
     try applyDecodedHook(
         event: "Stop", json: #"{"session_id":"parent","cwd":"/work/app","background_tasks":[]}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 300), storage: storage
@@ -1589,7 +1543,6 @@ import Testing
         json: #"{"session_id":"parent","agent_id":"child","cwd":"/work/app","tool_name":"Read"}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 300), storage: storage
     )
-    // The Stop was observed before the child's tool call but applied after it.
     try applyDecodedHook(
         event: "Stop", json: #"{"session_id":"parent","cwd":"/work/app","background_tasks":[]}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 250), storage: storage
@@ -1613,8 +1566,6 @@ import Testing
         json: #"{"session_id":"parent","agent_id":"a1ae869a95e1a9a18","cwd":"/work/app"}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 101), storage: storage
     )
-    // Captured sequence: the parent stops while its backgrounded subagent and
-    // that subagent's shell run, then the subagent stops and still lists itself.
     try applyDecodedHook(
         event: "Stop",
         json: #"{"session_id":"parent","cwd":"/work/app","background_tasks":[{"id":"a1ae869a95e1a9a18","type":"subagent","status":"running"},{"id":"beyuypx27","type":"shell","status":"running"}]}"#,
@@ -1634,7 +1585,6 @@ import Testing
     #expect(downgraded.lastEvent == "SubagentStop")
     #expect(downgraded.updatedAt == Date(timeIntervalSince1970: 260))
 
-    // A manual compact at that prompt keeps the bounded hold, as it does for Stop.
     try applyDecodedHook(
         event: "PostCompact", json: #"{"session_id":"parent","cwd":"/work/app","trigger":"manual"}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 270), storage: storage
@@ -1700,7 +1650,6 @@ import Testing
     )
     #expect(storage.load(id: parentID)?.detail == SessionWorkDetail.backgroundAgent)
 
-    // The second child leaves a shell behind: the parent monitors it from 300.
     try applyDecodedHook(
         event: "SubagentStop",
         json: #"{"session_id":"parent","agent_id":"child-b","cwd":"/work/app","background_tasks":[{"id":"sh","type":"shell","status":"running"}]}"#,
@@ -1710,7 +1659,6 @@ import Testing
     #expect(parent.detail == SessionWorkDetail.backgroundShell)
     #expect(parent.updatedAt == Date(timeIntervalSince1970: 300))
 
-    // A later subagent edge in the family renews the monitoring lease.
     try applyDecodedHook(
         event: "SubagentStart", json: #"{"session_id":"parent","agent_id":"child-c","cwd":"/work/app"}"#,
         agent: .claude, observedAt: Date(timeIntervalSince1970: 350), storage: storage
@@ -1726,8 +1674,6 @@ import Testing
 }
 
 
-// MARK: - A question is not an approval
-
 @Test func aPermissionNotificationCannotTurnAClaudeQuestionIntoAnApproval() throws {
     let directory = hookUpdaterTempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
@@ -1741,7 +1687,6 @@ import Testing
     #expect(record.state == .waiting)
     #expect(record.detail == SessionWaitDetail.question)
 
-    // Observed on Claude Code 2.1.x: the question dialog also sends this.
     try applyHooks([("Notification", #","notification_type":"permission_prompt""#)],
                    sessionID: "ask", from: 106, storage: storage)
     record = try #require(storage.load(id: id))
@@ -1750,7 +1695,6 @@ import Testing
     #expect(record.lastEvent == "PreToolUse")
     #expect(!RunningApprovals.answerIsSilent(record))
 
-    // The answer still arrives as a hook and resumes the turn.
     try applyHooks([("PostToolUse", #","tool_name":"AskUserQuestion""#), ("Stop", "")],
                    sessionID: "ask", from: 200, storage: storage)
     #expect(storage.load(id: id)?.state == .idle)
@@ -1791,7 +1735,6 @@ import Testing
     }
 }
 
-/// Applies `(event, extra payload fields)` pairs one second apart.
 private func applyHooks(
     _ events: [(String, String)],
     agent: AgentID = .claude,
@@ -1816,8 +1759,6 @@ private func compactionHooks(trigger: String) -> [(String, String)] {
      ("PostCompact", #","trigger":"\#(trigger)","compact_summary":"summary""#)]
 }
 
-/// Applies Claude events one second apart, with the payload fields Claude Code
-/// sends for each compaction edge.
 private func applyClaudeCompactHooks(
     _ events: [String],
     sessionID: String,
@@ -1940,7 +1881,6 @@ private final class LockedErrors: @unchecked Sendable {
                    sessionID: "codex-question", from: 110, storage: storage)
     #expect(storage.load(id: parent)?.state == .waiting)
 
-    // A question the turn abandons ends with Stop while the parent waits.
     try applyHooks([("Stop", "")], agent: .codex, sessionID: "codex-question",
                    from: 120, storage: storage)
     #expect(storage.load(id: parent)?.state == .idle)
@@ -1987,9 +1927,6 @@ private final class LockedErrors: @unchecked Sendable {
 }
 
 @Test func aHookWithoutAnAgentPIDDropsACarriedPIDThatHasExited() throws {
-    // A session resumed after its agent died without SessionEnd: the old
-    // record still names the dead process. The new hook proves an agent is
-    // alive, so the dead PID must not follow the record and later drop it.
     let directory = hookUpdaterTempDirectory()
     defer { try? FileManager.default.removeItem(at: directory) }
     let storage = SessionStorage(directory: directory)
@@ -2025,7 +1962,6 @@ private final class LockedErrors: @unchecked Sendable {
 
     try applyHooks([("UserPromptSubmit", ""), ("PermissionRequest", #","tool_name":"Bash""#)],
                    sessionID: "claude-wait", from: 100, storage: storage)
-    // The request alone may be settled by another hook or auto mode.
     #expect(storage.load(id: id)?.state == .working)
 
     try applyHooks([("Notification", #","notification_type":"permission_prompt""#)],
@@ -2063,6 +1999,5 @@ private final class LockedErrors: @unchecked Sendable {
     try applyHooks([("Stop", "")], agent: .codex, sessionID: "codex-answered",
                    from: 200, storage: storage)
 
-    // Heard during the turn, so it may still be running.
     #expect(storage.load(id: child)?.state == .working)
 }

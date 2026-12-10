@@ -6,12 +6,6 @@ private func object(_ data: Data) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 }
 
-/// Requires exactly one group under `event` and exactly one entry inside it,
-/// and that the entry is ours. Cardinality is pinned with `try #require`
-/// (not `#expect`) before any element is touched, so a wrong count aborts
-/// right there instead of letting `.first` read from a container that
-/// doesn't have the shape just claimed of it — an extra or malformed
-/// survivor cannot vanish silently or slip past as a masked crash.
 private func requireSoleOwnedEntry(
     _ root: [String: Any], event: String
 ) throws -> (group: [String: Any], entry: [String: Any]) {
@@ -36,14 +30,9 @@ private func requireSoleOwnedEntry(
     let command = try ClaudeHooks.hookCommand(event: "PreToolUse", cliPath: "/opt/letitbrew")
     #expect(command.contains("hook claude PreToolUse"))
     #expect(command.contains(">/dev/null 2>&1"))
-    // Anchored exactly at the end, matching how HookFile.isOurs matches
-    // ownership with hasSuffix: text appended after the sentinel is the exact
-    // thing that would make a live hook unrecognizable to uninstall.
     #expect(command.hasSuffix(HookFile.ownershipComment(marker: ClaudeHooks.marker)))
     #expect(command.contains(ClaudeHooks.shellSingleQuoted("/opt/letitbrew")))
     #expect(command.contains(ClaudeHooks.shellSingleQuoted(ClaudeHooks.fallbackCLIPath)))
-    // No PATH lookup: a stale hook left after the app is deleted must not let
-    // an unrelated binary named letitbrew run on every tool call.
     #expect(!command.contains("command -v"))
     #expect(!command.contains("which "))
 }
@@ -62,10 +51,6 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func installPreservesForeignHookSubtreesStructurallyEqual() throws {
-    // Both an rtk-shaped and a terminal-notifier-shaped foreign entry, one
-    // carrying an unknown extra field, prove install preserves complete
-    // foreign subtrees — structurally equal via NSDictionary, not merely
-    // matching command strings.
     let rtkEntry: [String: Any] = [
         "type": "command", "command": "rtk hook claude", "timeout": 10, "customField": "keep-me",
     ]
@@ -182,13 +167,10 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func rootLevelMalformationsThrowThroughBothInstallAndRemove() {
-    // The worst possible bug: treating a read failure — or a file that is
-    // there but not what we expect — as "no file yet" and atomically
-    // replacing a full settings.json with a hooks-only object.
     let malformed: [Data] = [
-        Data(),                          // exists but is empty: not "no file yet"
-        Data("this is not json".utf8),   // malformed JSON
-        Data("[1,2,3]".utf8),            // valid JSON, but not an object
+        Data(),
+        Data("this is not json".utf8),
+        Data("[1,2,3]".utf8),
     ]
     for data in malformed {
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
@@ -202,8 +184,8 @@ private func requireSoleOwnedEntry(
 
 @Test func malformedHooksShapesThrowThroughBothInstallAndRemove() {
     let malformed: [Data] = [
-        Data(#"{"hooks":[1,2,3]}"#.utf8),                       // hooks present but not a dictionary
-        Data(#"{"hooks":{"PreToolUse":"not an array"}}"#.utf8), // an event present but not an array
+        Data(#"{"hooks":[1,2,3]}"#.utf8),
+        Data(#"{"hooks":{"PreToolUse":"not an array"}}"#.utf8),
     ]
     for data in malformed {
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
@@ -216,9 +198,6 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func malformedEventValueNamesTheOffendingEventInTheError() {
-    // The mitigation that makes the fail-closed policy in requireEventArrays
-    // tolerable: a bare refusal with no way to know which key is malformed
-    // is not good enough for a file the user has to go fix by hand.
     let data = Data(#"{"hooks":{"PreToolUse":"not an array"}}"#.utf8)
     #expect(throws: ClaudeHooks.SettingsUnreadable(event: "PreToolUse")) {
         _ = try ClaudeHooks.install(into: data, cliPath: "/opt/letitbrew")

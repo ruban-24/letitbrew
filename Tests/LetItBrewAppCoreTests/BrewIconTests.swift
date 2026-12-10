@@ -5,7 +5,6 @@ import Testing
 private let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
 private let orange = CGColor(red: 1, green: 0.5, blue: 0, alpha: 1)
 
-/// The icon rendered at menu-bar size (18 pt at 2×) as raw RGBA bytes.
 private func render(_ icon: BrewIcon, _ state: BrewIconState, frame: Int = 0) -> [UInt8] {
     let side = 36
     var pixels = [UInt8](repeating: 0, count: side * side * 4)
@@ -19,7 +18,6 @@ private func render(_ icon: BrewIcon, _ state: BrewIconState, frame: Int = 0) ->
             space: CGColorSpace(name: CGColorSpace.sRGB)!,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         )!
-        // Match the menu bar's y-down drawing.
         context.translateBy(x: 0, y: CGFloat(side))
         context.scaleBy(x: 1, y: -1)
         icon.draw(
@@ -48,8 +46,6 @@ private func awakeFrames(_ icon: BrewIcon) -> [[UInt8]] {
     let count = icon.frameCount(for: .awake, reduceMotion: false, lowPowerMode: false)
     return (0..<count).map { render(icon, .awake, frame: $0) }
 }
-
-// MARK: - States
 
 @Test(arguments: BrewIcon.allCases)
 func idleAwakeNeedsYouAndPausedAllLookDifferent(icon: BrewIcon) {
@@ -91,15 +87,12 @@ func awakeAndNeedsYouAreFilledWhileIdleAndPausedAreEmpty(icon: BrewIcon) {
     #expect(inkedPixels(render(icon, .needsYou)) > idle)
 }
 
-// MARK: - Animation
-
 @Test(arguments: BrewIcon.allCases)
 func theAwakeSequenceHasSeveralFramesAndLoops(icon: BrewIcon) {
     let count = icon.frameCount(for: .awake, reduceMotion: false, lowPowerMode: false)
     #expect(count > 1)
     #expect(BrewIcon.frame(after: count - 1, count: count) == 0)
     #expect(BrewIcon.frame(after: 0, count: count) == 1)
-    // Frame indices wrap, so a frame past the end draws the start again.
     #expect(render(icon, .awake, frame: count) == render(icon, .awake, frame: 0))
 }
 
@@ -125,8 +118,6 @@ func onlyAwakeAnimates(icon: BrewIcon) {
     #expect(BrewIcon.kettle.frameCount(for: .awake, reduceMotion: false, lowPowerMode: false) == 4)
 }
 
-/// The icon rendered at menu-bar size in the middle of a bitmap three times
-/// as wide, so ink drawn past the 24-unit canvas lands somewhere visible.
 private func inkOutsideTheCanvas(_ icon: BrewIcon, _ state: BrewIconState, frame: Int) -> Int {
     let side = 36
     let bitmap = side * 3
@@ -171,14 +162,11 @@ func everyFrameOfEveryStateFitsInsideItsCanvas(icon: BrewIcon) {
     }
 }
 
-// MARK: - Choosing an icon
-
 @Test func thePickerOffersTheFamilyInOrderWithTheirNames() {
     #expect(BrewIcon.allCases.map(\.displayName) == ["Flask", "Beer mug", "Coffee", "Kettle", "Cauldron"])
 }
 
 @Test func withNoSavedChoiceOrAnUnknownOneTheIconIsTheFlask() {
-    // Existing installs have never saved a choice, so they stay on the flask.
     #expect(BrewIcon(storedValue: nil) == .flask)
     #expect(BrewIcon(storedValue: "") == .flask)
     #expect(BrewIcon(storedValue: "pint") == .flask)
@@ -189,8 +177,6 @@ func aSavedChoiceComesBackAfterRelaunch(icon: BrewIcon) {
     #expect(BrewIcon(storedValue: icon.rawValue) == icon)
 }
 
-// MARK: - State resolution
-
 @Test func pausedBeatsAWaitingAgentWhichBeatsKeepingAwake() {
     #expect(BrewIconState.resolve(isPaused: true, isKeepingAwake: true, isWaitingForYou: true) == .paused)
     #expect(BrewIconState.resolve(isPaused: false, isKeepingAwake: true, isWaitingForYou: true) == .needsYou)
@@ -198,8 +184,6 @@ func aSavedChoiceComesBackAfterRelaunch(icon: BrewIcon) {
     #expect(BrewIconState.resolve(isPaused: false, isKeepingAwake: true, isWaitingForYou: false) == .awake)
     #expect(BrewIconState.resolve(isPaused: false, isKeepingAwake: false, isWaitingForYou: false) == .idle)
 }
-
-// MARK: - Tooltip
 
 private func toolTip(
     _ state: BrewIconState,

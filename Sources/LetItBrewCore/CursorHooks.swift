@@ -1,20 +1,9 @@
 import CoreFoundation
 import Foundation
 
-/// Observes Cursor through its user-level `~/.cursor/hooks.json`.
-///
-/// Observe only: `preToolUse`, `beforeShellExecution`, and `beforeMCPExecution`
-/// are skipped because each must answer with a permission decision. Cursor has
-/// no other signal for a prompt on screen, so, like Codex, an approval keeps the
-/// session Working and the Mac awake.
-///
-/// The file belongs to the user. Unknown root keys and other tools' entries are
-/// kept exactly, and a malformed shape refuses the whole file.
 public enum CursorHooks {
-    /// Frozen ownership marker: the trailing comment of every command we write.
     public static let marker = "__letitbrew_cursor_hook"
 
-    /// Each event to install, and the name `HookReducer` knows it by.
     public static let events = [
         "beforeSubmitPrompt": "UserPromptSubmit",
         "postToolUse": "PostToolUse",
@@ -29,9 +18,6 @@ public enum CursorHooks {
             .appendingPathComponent("hooks.json")
     }
 
-    /// Cursor runs hooks in the login shell, so the command is wrapped in
-    /// `/bin/sh` to stay valid under fish. `beforeSubmitPrompt` replies before
-    /// the helper runs, so a missing helper can never hold up a prompt.
     public static func hookCommand(event: String, cliPath: String) throws -> String {
         guard cliPath.hasPrefix("/") else { throw ClaudeHooks.RelativeCLIPath(cliPath) }
         let reply = event == "beforeSubmitPrompt" ? "printf '{\"continue\":true}\\n'; " : ""
@@ -70,8 +56,6 @@ public enum CursorHooks {
         return result
     }
 
-    /// Sweeps our entries from every event, then appends one per event, so
-    /// reinstall is idempotent and repairs a stale path or a retired event.
     public static func install(into data: Data?, cliPath: String) throws -> Data {
         let parsed = try parse(data)
         var root = parsed.root
@@ -97,8 +81,6 @@ public enum CursorHooks {
         return try ClaudeHooks.serialize(root)
     }
 
-    /// Unreadable settings report as absent, because status must always
-    /// render; `install` and `remove` are the paths that refuse.
     public static func report(for data: Data?, cliPath: String) -> HookInstallReport {
         var report = HookInstallReport()
         let expected = Set(events.keys)

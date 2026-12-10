@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import LetItBrewAppCore
 
-/// Stands in for the ntfy server: records each request and answers with the
-/// next scripted outcome. No test ever reaches the network.
 private actor StubServer {
     enum Outcome {
         case status(Int)

@@ -196,8 +196,6 @@ private final class FakeSleepControl: DaemonSleepSettingControlling {
     #expect(store.events == storeEvents)
     #expect(sleep.events == sleepEvents)
 
-    // Preparation is idempotent and returns the originally verified baseline
-    // without another read or any opportunity to clear the quiescing latch.
     sleep.live = true
     #expect(coordinator.prepareForUpgrade() == .ready(baseline: false))
     #expect(store.events == storeEvents)

@@ -1,5 +1,4 @@
 #!/bin/bash
-# Build and export an exact Developer ID release without publishing it.
 set -uo pipefail
 
 RELEASE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"

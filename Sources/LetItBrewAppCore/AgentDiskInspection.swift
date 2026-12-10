@@ -1,17 +1,11 @@
 import Foundation
 import LetItBrewCore
 
-/// The registry is decoded before this boundary is entered.  A malformed
-/// registry is deliberately terminal: guessing another configuration root
-/// would make an inspection capable of changing the wrong user file later.
 public enum AgentDiskRegistry: Equatable, Sendable {
     case valid(AgentInstallRegistry?)
     case invalid(String)
 }
 
-/// One exact, already-resolved target read.  The live reader owns symlink
-/// policy; this component consumes only that single answer and never probes a
-/// second location.
 public enum AgentExactTargetRead: Equatable, Sendable {
     case absent(ExactFileSnapshot)
     case regular(ExactFileSnapshot, Data)
@@ -34,10 +28,6 @@ public struct AgentDiskInspectionResult: Equatable, Sendable {
     }
 }
 
-/// Classifies one descriptor-captured target for the app's exact preparation
-/// handoff. Absence must be decided before adapter ownership validation:
-/// OpenCode correctly refuses to remove a missing whole-file plugin, while a
-/// missing plugin is nevertheless the valid first-connect state.
 public enum AgentExactDiskInspection {
     public struct Result: Equatable, Sendable {
         public let snapshot: ExactFileSnapshot
@@ -82,8 +72,6 @@ public enum AgentExactDiskInspection {
     }
 }
 
-/// Pure, one-target configuration classification used by the app model.  It
-/// does not launch a vendor process, enumerate a directory, or write bytes.
 public enum AgentDiskInspection {
     public static func inspect(
         agent: AgentID,

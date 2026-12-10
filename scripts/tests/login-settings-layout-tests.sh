@@ -1,8 +1,6 @@
 #!/bin/sh
 set -eu
 
-# Runs the production SwiftUI section in an isolated native window. No login
-# item registration, preferences, or installed app state are touched.
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 fixture_dir=$(mktemp -d "${TMPDIR:-/tmp}/letitbrew-login-layout.XXXXXX")
 trap 'rm -rf "$fixture_dir"' EXIT HUP INT TERM

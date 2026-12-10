@@ -313,8 +313,6 @@ private func tempDirectory() -> URL {
 }
 
 @Test func sanitizesSessionIdsIntoSafeFilenames() {
-    // session_id arrives from an external tool: it is untrusted input and
-    // must never escape the sessions directory.
     #expect(SessionStorage.safeFilename(for: "../../etc/passwd")
             == "______etc_passwd-2bef2c0bbbdefdfa.json")
     #expect(SessionStorage.safeFilename(for: "a/b")
@@ -350,10 +348,6 @@ private func tempDirectory() -> URL {
 }
 
 @Test func encodesOnlyTheCanonicalUpdatedAtKey() throws {
-    // A round-trip test alone would pass even if CodingKeys used the wrong
-    // string on both the encode and decode side. Assert the wire format
-    // directly: `updated_at` is a contract other tools (the hook CLI, the
-    // watcher, potentially other-language tooling) depend on literally.
     let record = SessionRecord(id: "x", tool: "claude", state: .idle, detail: nil,
                                cwd: "/tmp", pid: nil, updatedAt: Date(timeIntervalSince1970: 0))
     let encoder = JSONEncoder()
@@ -370,9 +364,6 @@ private func tempDirectory() -> URL {
     #expect(json?["stale_child_cutoff"] == nil)
 }
 
-// Table-driven: session_id is untrusted input from another tool. Each row
-// is a distinct way a hostile or merely weird id could try to produce an
-// unsafe, colliding, or filesystem-meaningful filename.
 @Test func safeFilenameNeutralizesAdversarialIds() {
     let cases: [(id: String, expected: String, why: String)] = [
         ("", "unnamed-cbf29ce484222325.json", "empty id uses a digested unnamed sentinel"),
@@ -413,9 +404,6 @@ private func tempDirectory() -> URL {
 }
 
 @Test func sharedPrefixIdsBeyondTheBoundGetDifferentFilenames() {
-    // Two ids that agree on their first 128 characters and only diverge
-    // after that must not truncate down to the same file: one write must
-    // never silently overwrite or delete the other's session.
     let idA = String(repeating: "a", count: 128) + "X"
     let idB = String(repeating: "a", count: 128) + "Y"
 
@@ -450,9 +438,6 @@ private func tempDirectory() -> URL {
     try storage.write(SessionRecord(id: "legit", tool: "claude", state: .idle, detail: nil,
                                     cwd: "/tmp", pid: nil, updatedAt: Date()))
 
-    // Simulate a tampered or hand-planted file: valid JSON, valid grammar,
-    // but its embedded id sanitizes to a different filename than the one
-    // it's sitting under.
     let spoofed = SessionRecord(id: "not-spoof", tool: "claude", state: .idle, detail: nil,
                                 cwd: "/tmp", pid: nil, updatedAt: Date())
     let encoder = JSONEncoder()
@@ -469,7 +454,6 @@ private func tempDirectory() -> URL {
     defer { try? FileManager.default.removeItem(at: directory) }
     let storage = SessionStorage(directory: directory)
 
-    // A real, validly-named record living outside the sessions directory.
     let outside = tempDirectory()
     defer { try? FileManager.default.removeItem(at: outside) }
     let target = SessionRecord(id: "sneaky", tool: "claude", state: .idle, detail: nil,
@@ -479,8 +463,6 @@ private func tempDirectory() -> URL {
     let targetURL = outside.appendingPathComponent("sneaky.json")
     try encoder.encode(target).write(to: targetURL)
 
-    // A symlink inside the sessions directory, named exactly as
-    // safeFilename would generate for "sneaky", pointing at that file.
     try FileManager.default.createSymbolicLink(
         at: directory.appendingPathComponent(SessionStorage.safeFilename(for: "sneaky")),
         withDestinationURL: targetURL)

@@ -25,9 +25,6 @@ import Testing
     #expect(throws: PiExtension.RelativeCLIPath.self) { _ = try PiExtension.install(into: nil, cliPath: "helper") }
 }
 
-/// Executes the generated extension and its real child-process transport,
-/// then feeds captured metadata through the production reducer and storage.
-/// No hook process or test record ever touches the person's real sessions.
 @Test func piExtensionRuntimeDrivesIsolatedSessionStorage() throws {
     let root = FileManager.default.temporaryDirectory.appendingPathComponent("letitbrew-pi-\(UUID().uuidString)")
     try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

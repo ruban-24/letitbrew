@@ -18,10 +18,6 @@ cask "letitbrew" do
   app "Let It Brew.app"
   binary "#{appdir}/Let It Brew.app/Contents/Helpers/letitbrew"
 
-  # Quit first so the app releases its holds. Then, while the app bundle
-  # still exists, reconcile the sleep setting and unregister the privileged
-  # helper, like the in-app uninstaller. Skips quietly when the app is gone,
-  # the helper was never registered, or reconciliation fails.
   uninstall quit:   "com.ruban24.letitbrew",
             script: {
               executable:   "/bin/sh",

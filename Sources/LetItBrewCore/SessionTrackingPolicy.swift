@@ -1,8 +1,5 @@
 import Foundation
 
-/// The exact hook/fallback revision the person chose to stop tracking.
-/// Keeping this value instead of only a session id lets a later genuine work
-/// edge automatically re-enable tracking for the same long-lived agent chat.
 public struct SessionTrackingSuppression: Codable, Equatable, Sendable {
     public struct Key: Codable, Equatable, Hashable, Sendable {
         public let toolID: String
@@ -64,9 +61,6 @@ public struct SessionTrackingResult: Equatable, Sendable {
     }
 }
 
-/// Applies durable, per-session “Stop Tracking” choices to both the menu and
-/// hold-decision snapshot. Suppression survives app relaunches, but a newer
-/// working edge from that same session automatically clears it.
 public enum SessionTrackingPolicy {
     public static func applying(
         _ suppressions: [SessionTrackingSuppression],
@@ -93,8 +87,6 @@ public enum SessionTrackingPolicy {
                 indexed.removeValue(forKey: key)
                 visible.append(session)
             } else {
-                // Idle updates do not resurrect a row. Advance the watermark
-                // so the next genuine work edge remains newer.
                 indexed[key] = suppression.advancing(to: session)
             }
         }
@@ -107,8 +99,6 @@ public enum SessionTrackingPolicy {
         )
     }
 
-    /// A turn that ended in monitoring, or an edge that only renews it, is
-    /// not new work, so it does not bring back a row the person stopped watching.
     private static func isGenuineWorkEdge(_ session: SessionRecord) -> Bool {
         session.state == .working && !HookSessionUpdater.isWaitingOnBackgroundWork(session)
     }

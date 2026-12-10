@@ -2,16 +2,10 @@ import Foundation
 
 public enum SleepSettingResult: Equatable, Sendable {
     case applied
-    /// The user dismissed the administrator prompt. Not an error to nag about.
     case cancelled
     case failed(String)
 }
 
-/// Reads the flag with `pmset -g`.
-///
-/// Not `@MainActor`, and callers must keep it off the main thread: a
-/// synchronous `Process.waitUntilExit` spins the main run loop, where a
-/// re-entrant display-driver callback can crash the process.
 public final class PMSetSleepControl: @unchecked Sendable {
     public init() {}
 
@@ -25,8 +19,6 @@ public final class PMSetSleepControl: @unchecked Sendable {
         process.arguments = arguments
         let pipe = Pipe()
         process.standardOutput = pipe
-        // A Pipe() nothing reads can fill up and deadlock the child if it
-        // writes enough to stderr; discard it instead.
         process.standardError = FileHandle.nullDevice
         do {
             try process.run()

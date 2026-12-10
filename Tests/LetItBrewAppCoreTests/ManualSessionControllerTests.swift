@@ -70,7 +70,6 @@ private func controller(
     keepAwake.startManualSession(.until(now.addingTimeInterval(5 * hour)), now: now)
     #expect(keepAwake.manualSession?.deadline == now.addingTimeInterval(5 * hour))
 
-    // A time that has already passed starts nothing.
     var other = controller(Store())
     other.startManualSession(.until(now), now: now)
     #expect(other.manualSession == nil)
@@ -136,7 +135,6 @@ private func controller(
     #expect(keepAwake.manualSessionDemand(at: now) == nil)
     #expect(store.session == nil)
 
-    // Resuming does not bring the session back.
     keepAwake.resume()
     #expect(keepAwake.manualSession == nil)
 }
@@ -218,7 +216,6 @@ private func controller(
     #expect(tomorrow == at(18, 7, 0))
     #expect(ManualSessionUntil.dayWord(for: tomorrow, now: afternoon, calendar: calendar) == "tomorrow")
 
-    // The current minute has already started, so it means tomorrow.
     let sameMinute = ManualSessionUntil.deadline(for: at(1, 14, 5), now: afternoon, calendar: calendar)
     #expect(sameMinute == at(18, 14, 5))
 }

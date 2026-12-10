@@ -65,11 +65,6 @@ final class LiveUpdateResultStore: @unchecked Sendable {
 
         switch parsed.outcome {
         case .success:
-            // The result is published only after the upgrade transaction,
-            // rollback traps, and relaunch have completed. A strict success
-            // record therefore proves this per-run download workspace is
-            // disposable; the transaction's own recovery directory is
-            // separate and is never touched here.
             try? fileManager.removeItem(at: workspace)
             return .report(UpdateCompletionReport(
                 outcome: .success,
@@ -108,10 +103,6 @@ final class LiveUpdateResultStore: @unchecked Sendable {
     }
 
     func dismiss(_ report: UpdateCompletionReport) {
-        // Failure evidence is retained until this explicit dismissal. Success
-        // normally removed the workspace during scan, but dismissal retries a
-        // transient cleanup failure so the same success is not shown again on
-        // every later launch.
         guard let base = updateBaseURL,
               report.workspace.deletingLastPathComponent().standardizedFileURL == base,
               report.workspace.lastPathComponent.hasPrefix("Update."),
