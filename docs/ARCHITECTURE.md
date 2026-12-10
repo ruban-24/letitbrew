@@ -277,7 +277,9 @@ name. Tools below the root are never matched, because an agent may itself ship
 inside another app's bundle.
 Activation is app-level only: no Accessibility or Automation access is
 requested, so a specific window or tab is not selected, and sessions under
-tmux or screen have no reachable app.
+tmux or screen have no reachable app. Let It Brew yields activation to the app
+and asks for all of its windows, so they come in front of another app's
+overlapping window; if macOS refuses the yielded request, it asks directly.
 
 One session in a full folder
 path is a flat row; two or more in that same full path form a disclosure group.
