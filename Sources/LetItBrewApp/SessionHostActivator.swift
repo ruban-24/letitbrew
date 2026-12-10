@@ -23,11 +23,10 @@ enum SessionHostActivator {
         // names itself as the app it takes activation from. All windows come
         // forward, because the key window alone can stay behind another app's.
         NSApp.yieldActivation(to: app)
-        return SessionHostActivation.bringForward { request in
-            let options: NSApplication.ActivationOptions = request.allWindows ? .activateAllWindows : []
-            return request.fromLetItBrew
-                ? app.activate(from: .current, options: options)
-                : app.activate(options: options)
+        return SessionHostActivation.bringForward { yieldedByLetItBrew in
+            yieldedByLetItBrew
+                ? app.activate(from: .current, options: .activateAllWindows)
+                : app.activate(options: .activateAllWindows)
         }
     }
 

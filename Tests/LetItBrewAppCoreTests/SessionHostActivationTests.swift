@@ -1,21 +1,18 @@
 import Testing
 @testable import LetItBrewAppCore
 
-@Test func bringsEveryHostWindowForwardAfterLetItBrewYields() {
-    var sent: [SessionHostActivationRequest] = []
+@Test func asksAsTheAppLetItBrewYieldedToFirst() {
+    var requests: [Bool] = []
 
-    #expect(SessionHostActivation.bringForward { sent.append($0); return true })
-    #expect(sent == [SessionHostActivationRequest(fromLetItBrew: true, allWindows: true)])
+    #expect(SessionHostActivation.bringForward { requests.append($0); return true })
+    #expect(requests == [true])
 }
 
 @Test func asksDirectlyWhenMacOSRefusesTheYieldedActivation() {
-    var sent: [SessionHostActivationRequest] = []
+    var requests: [Bool] = []
 
-    #expect(SessionHostActivation.bringForward { sent.append($0); return !$0.fromLetItBrew })
-    #expect(sent == [
-        SessionHostActivationRequest(fromLetItBrew: true, allWindows: true),
-        SessionHostActivationRequest(fromLetItBrew: false, allWindows: true),
-    ])
+    #expect(SessionHostActivation.bringForward { requests.append($0); return !$0 })
+    #expect(requests == [true, false])
 }
 
 @Test func reportsFailureWhenMacOSRefusesEveryRequest() {
