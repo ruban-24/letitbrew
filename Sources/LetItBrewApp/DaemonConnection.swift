@@ -213,7 +213,7 @@ final class DaemonConnection: @unchecked Sendable {
         }
 
         let daemonURL = Bundle.main.bundleURL.appendingPathComponent(
-            "Contents/Library/LaunchServices/LetItBrewDaemon",
+            "Contents/Library/LaunchServices/SnoozyDaemon",
             isDirectory: false
         )
         let embeddedCode: RuntimeSignedCodeIdentity

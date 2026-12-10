@@ -192,8 +192,8 @@ release_build_normalized_entitlements() {
 
 release_build_verify_release_details() {
     local app="$1"
-    local main="$app/Contents/MacOS/LetItBrew"
-    local daemon="$app/Contents/Library/LaunchServices/LetItBrewDaemon"
+    local main="$app/Contents/MacOS/Snoozy"
+    local daemon="$app/Contents/Library/LaunchServices/SnoozyDaemon"
     local helper="$app/Contents/Helpers/letitbrew"
     local entitlements get_task_allow file role arch suffix key value
     entitlements="$(release_build_normalized_entitlements "$main")" || {
@@ -269,7 +269,7 @@ release_build_main() {
     }
     [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { release_error "HEAD is not a full Git commit."; return 1; }
     short_commit="${commit:0:12}"
-    default_output="/private/tmp/LetItBrewRelease-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}-${short_commit}"
+    default_output="/private/tmp/SnoozyRelease-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}-${short_commit}"
     [ -n "$requested_output" ] || requested_output="$default_output"
     output_root="$(release_canonical_new_private_tmp_path "$requested_output")" || {
         release_error "output root must be a new, non-symlinked directory directly beneath an existing /private/tmp directory."
@@ -282,13 +282,13 @@ release_build_main() {
     archive="$output_root/LetItBrew.xcarchive"
     export_dir="$output_root/export"
     export_options="$output_root/ExportOptions.plist"
-    manifest="$output_root/LetItBrew-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.manifest"
-    app="$export_dir/Let It Brew.app"
+    manifest="$output_root/Snoozy-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.manifest"
+    app="$export_dir/Snoozy.app"
     info="$app/Contents/Info.plist"
-    app_zip="$output_root/LetItBrew-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.app-notary.zip"
-    dsyms_zip="$output_root/LetItBrew-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.dSYMs.zip"
+    app_zip="$output_root/Snoozy-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.app-notary.zip"
+    dsyms_zip="$output_root/Snoozy-${RELEASE_MARKETING_VERSION}-${RELEASE_BUILD_VERSION}.dSYMs.zip"
 
-    echo "== Let It Brew Developer ID build =="
+    echo "== Snoozy Developer ID build =="
     release_note "version: $RELEASE_MARKETING_VERSION ($RELEASE_BUILD_VERSION)"
     release_note "commit: $commit"
     release_note "identity: $RELEASE_IDENTITY_NAME"
@@ -304,7 +304,7 @@ release_build_main() {
     release_build_archive "$repo" "$derived" "$archive" "$RELEASE_IDENTITY_HASH" || return 1
     [ -d "$archive/dSYMs" ] || { release_error "archive did not retain dSYMs."; return 1; }
     release_build_export "$archive" "$export_dir" "$export_options" || return 1
-    [ -d "$app" ] && [ ! -L "$app" ] || { release_error "export did not produce Let It Brew.app."; return 1; }
+    [ -d "$app" ] && [ ! -L "$app" ] || { release_error "export did not produce Snoozy.app."; return 1; }
 
     actual_version="$(release_plist_value "$info" CFBundleShortVersionString)" || return 1
     actual_build="$(release_plist_value "$info" CFBundleVersion)" || return 1
@@ -318,7 +318,7 @@ release_build_main() {
     [ -f "$app_zip" ] && [ -f "$dsyms_zip" ] || { release_error "release ZIP creation was incomplete."; return 1; }
 
     release_manifest_set "$manifest" FORMAT 1 || return 1
-    release_manifest_set "$manifest" PRODUCT "Let It Brew" || return 1
+    release_manifest_set "$manifest" PRODUCT "Snoozy" || return 1
     release_manifest_set "$manifest" TEAM_ID "$LETITBREW_RELEASE_TEAM_ID" || return 1
     release_manifest_set "$manifest" BUNDLE_ID "$LETITBREW_RELEASE_APP_ID" || return 1
     release_manifest_set "$manifest" MARKETING_VERSION "$RELEASE_MARKETING_VERSION" || return 1
@@ -329,8 +329,8 @@ release_build_main() {
     release_manifest_set "$manifest" APP_NOTARY_ZIP_SHA256 "$(release_sha256 "$app_zip")" || return 1
     release_manifest_set "$manifest" DSYMS_ZIP "$(/usr/bin/basename "$dsyms_zip")" || return 1
     release_manifest_set "$manifest" DSYMS_ZIP_SHA256 "$(release_sha256 "$dsyms_zip")" || return 1
-    release_manifest_set "$manifest" APP_MAIN_SHA256 "$(release_sha256 "$app/Contents/MacOS/LetItBrew")" || return 1
-    release_manifest_set "$manifest" DAEMON_SHA256 "$(release_sha256 "$app/Contents/Library/LaunchServices/LetItBrewDaemon")" || return 1
+    release_manifest_set "$manifest" APP_MAIN_SHA256 "$(release_sha256 "$app/Contents/MacOS/Snoozy")" || return 1
+    release_manifest_set "$manifest" DAEMON_SHA256 "$(release_sha256 "$app/Contents/Library/LaunchServices/SnoozyDaemon")" || return 1
     release_manifest_set "$manifest" HELPER_SHA256 "$(release_sha256 "$app/Contents/Helpers/letitbrew")" || return 1
     release_manifest_set "$manifest" APP_ARM64_CDHASH "$APP_ARM64_CDHASH" || return 1
     release_manifest_set "$manifest" APP_X86_64_CDHASH "$APP_X86_64_CDHASH" || return 1

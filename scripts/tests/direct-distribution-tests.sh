@@ -77,8 +77,8 @@ make_fake_app() {
         "$app/Contents/Resources/Legal"
     printf 'plist\n' >"$app/Contents/Info.plist"
     for executable in \
-        "$app/Contents/MacOS/LetItBrew" \
-        "$app/Contents/Library/LaunchServices/LetItBrewDaemon" \
+        "$app/Contents/MacOS/Snoozy" \
+        "$app/Contents/Library/LaunchServices/SnoozyDaemon" \
         "$app/Contents/Helpers/letitbrew"; do
         printf 'fake executable: %s\n' "$executable" >"$executable"
         /bin/chmod +x "$executable"
@@ -167,19 +167,19 @@ expect_equal "$(release_project_value "$inherited_project" CURRENT_PROJECT_VERSI
 
 echo
 echo "-- embedded legal resource contract --"
-legal_app="$TEST_ROOT/legal/Let It Brew.app"
+legal_app="$TEST_ROOT/legal/Snoozy.app"
 make_fake_app "$legal_app"
 expect_true "accepts exactly the three embedded legal resources" verify_legal_resources_only "$legal_app"
 
 for legal_name in LICENSE NOTICE TRADEMARKS.md; do
-    fixture="$TEST_ROOT/legal-missing-$legal_name/Let It Brew.app"
+    fixture="$TEST_ROOT/legal-missing-$legal_name/Snoozy.app"
     make_fake_app "$fixture"
     /bin/rm -f "$fixture/Contents/Resources/Legal/$legal_name"
     expect_false "rejects a missing Legal/$legal_name" verify_legal_resources_only "$fixture"
 done
 
 for legal_name in LICENSE NOTICE TRADEMARKS.md; do
-    fixture="$TEST_ROOT/legal-symlink-$legal_name/Let It Brew.app"
+    fixture="$TEST_ROOT/legal-symlink-$legal_name/Snoozy.app"
     foreign="$TEST_ROOT/foreign-$legal_name"
     make_fake_app "$fixture"
     /bin/rm -f "$fixture/Contents/Resources/Legal/$legal_name"
@@ -192,13 +192,13 @@ for legal_name in LICENSE NOTICE TRADEMARKS.md; do
     expect_false "rejects a symlinked Legal/$legal_name" verify_legal_resources_only "$fixture"
 done
 
-fixture="$TEST_ROOT/legal-wrong-family/Let It Brew.app"
+fixture="$TEST_ROOT/legal-wrong-family/Snoozy.app"
 make_fake_app "$fixture"
 /bin/mkdir -p "$fixture/Contents/Resources/Legal"
 printf 'MIT License\n' >"$fixture/Contents/Resources/Legal/LICENSE"
 expect_false "rejects a non-Apache embedded LICENSE" verify_legal_resources_only "$fixture"
 
-minimal_legal_app="$TEST_ROOT/legal-only/Let It Brew.app"
+minimal_legal_app="$TEST_ROOT/legal-only/Snoozy.app"
 make_legal_only_app "$minimal_legal_app"
 expect_false "normal verifier refuses a Legal-only app" "$SCRIPT_DIR/verify-artifact.sh" "$minimal_legal_app"
 expect_false "old Legal-only environment cannot bypass normal verification" \
@@ -224,17 +224,17 @@ printf 'int main(void) { return 0; }\n' |
 }
 
 transcript="$TEST_ROOT/no-framework-transcript"
-fixture="$TEST_ROOT/no-framework/Let It Brew.app"
+fixture="$TEST_ROOT/no-framework/Snoozy.app"
 make_fake_app "$fixture"
 verifier_transcript "$fixture" "$transcript"
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts.framework present as an ordinary directory' \
     "verifier refuses an app without the notifications framework"
-for component in LetItBrew LetItBrewDaemon letitbrew; do
+for component in Snoozy SnoozyDaemon letitbrew; do
     expect_contains "$transcript" "^ok: $component does not link UserNotifications\$" \
         "verifier keeps the 1.0.x $component UserNotifications check"
 done
 
-fixture="$TEST_ROOT/restored-no-framework/Let It Brew.app"
+fixture="$TEST_ROOT/restored-no-framework/Snoozy.app"
 make_fake_app "$fixture"
 transcript="$TEST_ROOT/restored-no-framework-transcript"
 verifier_transcript "$fixture" "$transcript" --restored
@@ -242,14 +242,14 @@ expect_contains "$transcript" '^ok: pre-framework restored bundle has no Framewo
     "restored mode accepts a pre-framework bundle without Frameworks"
 expect_false "restored mode reports no framework failure for a pre-framework bundle" \
     /usr/bin/grep -Eq '^FAIL: .*(LetItBrewAlerts|Frameworks)' "$transcript"
-for component in LetItBrew LetItBrewDaemon letitbrew; do
+for component in Snoozy SnoozyDaemon letitbrew; do
     expect_contains "$transcript" "^ok: $component does not link UserNotifications\$" \
         "restored mode keeps the 1.0.x $component UserNotifications check"
 done
 expect_contains "$transcript" '^ok: only LetItBrewAlerts.framework links UserNotifications' \
     "restored mode still scans the whole bundle for UserNotifications"
 
-fixture="$TEST_ROOT/restored-stray-linker/Let It Brew.app"
+fixture="$TEST_ROOT/restored-stray-linker/Snoozy.app"
 make_fake_app "$fixture"
 /usr/bin/install -m 755 "$notifications_linker" "$fixture/Contents/Resources/stray"
 transcript="$TEST_ROOT/restored-stray-linker-transcript"
@@ -257,7 +257,7 @@ verifier_transcript "$fixture" "$transcript" --restored
 expect_contains "$transcript" '^FAIL: Resources/stray links UserNotifications outside LetItBrewAlerts.framework' \
     "restored mode refuses UserNotifications linkage in a pre-framework bundle"
 
-fixture="$TEST_ROOT/restored-empty-frameworks/Let It Brew.app"
+fixture="$TEST_ROOT/restored-empty-frameworks/Snoozy.app"
 make_fake_app "$fixture"
 /bin/mkdir -p "$fixture/Contents/Frameworks"
 transcript="$TEST_ROOT/restored-empty-frameworks-transcript"
@@ -265,7 +265,7 @@ verifier_transcript "$fixture" "$transcript" --restored
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts.framework present as an ordinary directory' \
     "restored mode fully checks an empty Frameworks directory"
 
-fixture="$TEST_ROOT/restored-symlinked-frameworks/Let It Brew.app"
+fixture="$TEST_ROOT/restored-symlinked-frameworks/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$TEST_ROOT/restored-foreign/Frameworks/LetItBrewAlerts.framework"
 /bin/ln -s "$TEST_ROOT/restored-foreign/Frameworks" "$fixture/Contents/Frameworks"
@@ -274,7 +274,7 @@ verifier_transcript "$fixture" "$transcript" --restored
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts.framework present as an ordinary directory' \
     "restored mode fully checks a symlinked Frameworks directory"
 
-fixture="$TEST_ROOT/restored-broken-framework/Let It Brew.app"
+fixture="$TEST_ROOT/restored-broken-framework/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$fixture/Contents/Frameworks/LetItBrewAlerts.framework"
 transcript="$TEST_ROOT/restored-broken-framework-transcript"
@@ -286,7 +286,7 @@ expect_contains "$transcript" '^FAIL: LetItBrewAlerts is missing arm64' \
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts and app builds match' \
     "restored mode fully checks a present framework's build"
 
-fixture="$TEST_ROOT/symlinked-framework/Let It Brew.app"
+fixture="$TEST_ROOT/symlinked-framework/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$TEST_ROOT/foreign/LetItBrewAlerts.framework"
 /bin/mkdir -p "$fixture/Contents/Frameworks"
@@ -296,7 +296,7 @@ verifier_transcript "$fixture" "$transcript"
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts.framework present as an ordinary directory' \
     "verifier refuses a symlinked notifications framework"
 
-fixture="$TEST_ROOT/framework/Let It Brew.app"
+fixture="$TEST_ROOT/framework/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$fixture/Contents/Frameworks/LetItBrewAlerts.framework"
 transcript="$TEST_ROOT/framework-transcript"
@@ -314,7 +314,7 @@ expect_contains "$transcript" '^ok: only LetItBrewAlerts.framework links UserNot
 expect_contains "$transcript" '^FAIL: LetItBrewAlerts and app builds match' \
     "verifier checks the notifications framework build against the app"
 
-fixture="$TEST_ROOT/extra-framework/Let It Brew.app"
+fixture="$TEST_ROOT/extra-framework/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$fixture/Contents/Frameworks/LetItBrewAlerts.framework"
 /bin/mkdir -p "$fixture/Contents/Frameworks/Other.framework"
@@ -323,7 +323,7 @@ verifier_transcript "$fixture" "$transcript"
 expect_contains "$transcript" '^FAIL: Frameworks contains only LetItBrewAlerts.framework' \
     "verifier refuses an unexpected embedded framework"
 
-fixture="$TEST_ROOT/stray-linker/Let It Brew.app"
+fixture="$TEST_ROOT/stray-linker/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$fixture/Contents/Frameworks/LetItBrewAlerts.framework"
 /usr/bin/install -m 755 "$notifications_linker" "$fixture/Contents/Resources/stray"
@@ -332,7 +332,7 @@ verifier_transcript "$fixture" "$transcript"
 expect_contains "$transcript" '^FAIL: Resources/stray links UserNotifications outside LetItBrewAlerts.framework' \
     "verifier refuses UserNotifications linkage outside the framework"
 
-fixture="$TEST_ROOT/named-file/Let It Brew.app"
+fixture="$TEST_ROOT/named-file/Snoozy.app"
 make_fake_app "$fixture"
 make_fake_alerts_framework "$fixture/Contents/Frameworks/LetItBrewAlerts.framework"
 /usr/bin/install -m 755 "$SCRIPT_DIR/../LICENSE" "$fixture/Contents/Resources/UserNotifications.txt"
@@ -343,7 +343,7 @@ expect_contains "$transcript" '^ok: only LetItBrewAlerts.framework links UserNot
 
 echo
 echo "-- frozen v0.5.1 update support compatibility --"
-v051_four_file_app="$TEST_ROOT/v051-four-file/Let It Brew.app"
+v051_four_file_app="$TEST_ROOT/v051-four-file/Snoozy.app"
 make_fake_app "$v051_four_file_app"
 make_four_file_update_support "$v051_four_file_app"
 expect_true "frozen v0.5.1 exact-four predicate accepts the current inventory" \
@@ -388,7 +388,7 @@ release_build_archive() {
 }
 release_build_export() {
     event export
-    make_fake_app "$2/Let It Brew.app"
+    make_fake_app "$2/Snoozy.app"
 }
 release_build_verify() { event verify-release; }
 release_build_verify_release_details() {
@@ -429,8 +429,8 @@ clear_ledger
 expect_true "isolated Developer ID build transaction succeeds" release_build_main --output-root "$build_root"
 expect_contains "$TEST_LEDGER" '^tools$.*' "build checked required tools"
 build_events="$(/usr/bin/tr '\n' ',' <"$TEST_LEDGER")"
-expect_contains <(printf '%s\n' "$build_events") "tools,clean,xcodegen,clean,archive:0123456789ABCDEF0123456789ABCDEF01234567,export,verify-release,verify-slices-entitlements,package:LetItBrew-${TEST_VERSION}-${TEST_BUILD}\\.app-notary\\.zip,package:LetItBrew-${TEST_VERSION}-${TEST_BUILD}\\.dSYMs\\.zip," "build order is generate, archive, export, release-verify, evidence"
-build_manifest="$build_root/LetItBrew-${TEST_VERSION}-${TEST_BUILD}.manifest"
+expect_contains <(printf '%s\n' "$build_events") "tools,clean,xcodegen,clean,archive:0123456789ABCDEF0123456789ABCDEF01234567,export,verify-release,verify-slices-entitlements,package:Snoozy-${TEST_VERSION}-${TEST_BUILD}\\.app-notary\\.zip,package:Snoozy-${TEST_VERSION}-${TEST_BUILD}\\.dSYMs\\.zip," "build order is generate, archive, export, release-verify, evidence"
+build_manifest="$build_root/Snoozy-${TEST_VERSION}-${TEST_BUILD}.manifest"
 expect_equal "$(release_manifest_get "$build_manifest" MARKETING_VERSION)" "$TEST_VERSION" "manifest records marketing version"
 expect_equal "$(release_manifest_get "$build_manifest" BUILD)" "$TEST_BUILD" "manifest records build"
 expect_true "manifest records exact full commit" bash -c '[[ "$1" =~ ^[0-9a-f]{40}$ ]]' _ "$(release_manifest_get "$build_manifest" GIT_COMMIT)"
@@ -442,10 +442,10 @@ expect_true "acquires an exclusive per-release-root lock" release_lock_acquire "
 owned_lock_token="$RELEASE_WORKFLOW_LOCK_TOKEN"
 printf 'foreign-owner\n' >"$RELEASE_WORKFLOW_LOCK_DIR/owner"
 expect_false "lock cleanup refuses a changed owner token" release_lock_release
-expect_true "owner mismatch preserves the lock" test -d "$build_root/.letitbrew-direct-distribution.lock"
+expect_true "owner mismatch preserves the lock" test -d "$build_root/.snoozy-direct-distribution.lock"
 printf '%s\n' "$owned_lock_token" >"$RELEASE_WORKFLOW_LOCK_DIR/owner"
 expect_true "exact owner can release its lock" release_lock_release
-expect_false "owned lock is removed after exact cleanup" test -e "$build_root/.letitbrew-direct-distribution.lock"
+expect_false "owned lock is removed after exact cleanup" test -e "$build_root/.snoozy-direct-distribution.lock"
 
 echo
 echo "-- release-only entitlement and slice gates --"
@@ -483,35 +483,35 @@ release_build_codesign() {
     fi
 }
 TEST_GET_TASK_ALLOW=true
-expect_false "rejects get-task-allow on the release app" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects get-task-allow on the release app" release_build_verify_release_details "$build_root/export/Snoozy.app"
 expect_equal "$(/bin/cat "$TEST_ROOT/plutil-key")" 'com\.apple\.security\.get-task-allow' "escapes the dotted entitlement key for plutil"
 TEST_GET_TASK_ALLOW=false
 TEST_ENTITLEMENT_CODESIGN_FAILURE=1
-expect_false "rejects unreadable release-app entitlements" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects unreadable release-app entitlements" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_ENTITLEMENT_CODESIGN_FAILURE=0
 TEST_ENTITLEMENT_XML='not a property list'
-expect_false "rejects malformed release-app entitlements" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects malformed release-app entitlements" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_ENTITLEMENT_XML=$'<?xml version="1.0"?>\n<plist version="1.0">\n<array/>\n</plist>'
-expect_false "rejects a non-dictionary entitlement plist" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects a non-dictionary entitlement plist" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_ENTITLEMENT_XML=$'<?xml version="1.0"?>\n<plist version="1.0">\n<dict>\n<key>com.apple.security.get-task-allow</key>\n<false/>\n</dict>\n</plist>'
 TEST_PLUTIL_CONVERT_FAILURE=1
-expect_false "rejects a failed entitlement normalization" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects a failed entitlement normalization" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_PLUTIL_CONVERT_FAILURE=0
 TEST_PLUTIL_EXTRACT_FAILURE=1
-expect_false "rejects a failed get-task-allow extraction" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects a failed get-task-allow extraction" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_PLUTIL_EXTRACT_FAILURE=0
 TEST_ENTITLEMENT_XML=$'<?xml version="1.0"?>\n<plist version="1.0">\n<dict/>\n</plist>'
-expect_true "accepts a valid entitlement dictionary with no get-task-allow key" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_true "accepts a valid entitlement dictionary with no get-task-allow key" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_ENTITLEMENT_XML=$'<?xml version="1.0"?>\n<plist version="1.0">\n<dict>\n<key>com.apple.security.get-task-allow</key>\n<false/>\n</dict>\n</plist>'
 TEST_BAD_SLICE=1
-expect_false "rejects a slice without hardened runtime" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_false "rejects a slice without hardened runtime" release_build_verify_release_details "$build_root/export/Snoozy.app"
 TEST_BAD_SLICE=0
-expect_true "accepts entitlement-free runtime slices with CDHashes" release_build_verify_release_details "$build_root/export/Let It Brew.app"
+expect_true "accepts entitlement-free runtime slices with CDHashes" release_build_verify_release_details "$build_root/export/Snoozy.app"
 
 echo
 echo "-- DMG payload, naming, signing, verification, and replacement --"
 dmg_payload="$TEST_ROOT/dmg-payload"
-/bin/mkdir -p "$dmg_payload/Let It Brew.app" "$dmg_payload/.background"
+/bin/mkdir -p "$dmg_payload/Snoozy.app" "$dmg_payload/.background"
 /bin/ln -s /Applications "$dmg_payload/Applications"
 /usr/bin/touch "$dmg_payload/.DS_Store" "$dmg_payload/.VolumeIcon.icns" "$dmg_payload/.background/dmg-background.png"
 expect_true "accepts the exact styled DMG payload" release_dmg_payload_is_valid "$dmg_payload"
@@ -544,7 +544,7 @@ release_dmg_codesign() { event "dmg-codesign:$*"; }
 release_dmg_create_image() {
     local stage="$1" destination="$2"
     event create-image
-    [ -d "$stage/Let It Brew.app" ] || return 1
+    [ -d "$stage/Snoozy.app" ] || return 1
     [ -L "$stage/Applications" ] && [ "$(/usr/bin/readlink "$stage/Applications")" = /Applications ] || return 1
     [ -f "$stage/.VolumeIcon.icns" ] && [ ! -L "$stage/.VolumeIcon.icns" ] || return 1
     [ -f "$stage/.background/dmg-background.png" ] && [ ! -L "$stage/.background/dmg-background.png" ] || return 1
@@ -556,18 +556,23 @@ release_dmg_verify_image() { event verify-image; }
 TEST_UID=0
 expect_false "DMG creation refuses root" release_dmg_main "$build_root"
 TEST_UID=501
-/bin/mkdir "$build_root/.letitbrew-direct-distribution.lock"
-printf 'other-transaction\n' >"$build_root/.letitbrew-direct-distribution.lock/owner"
+/bin/mkdir "$build_root/.snoozy-direct-distribution.lock"
+printf 'other-transaction\n' >"$build_root/.snoozy-direct-distribution.lock/owner"
 expect_false "DMG creation refuses a concurrent release-root lock" release_dmg_main "$build_root"
-/bin/rm "$build_root/.letitbrew-direct-distribution.lock/owner"
-/bin/rmdir "$build_root/.letitbrew-direct-distribution.lock"
+/bin/rm "$build_root/.snoozy-direct-distribution.lock/owner"
+/bin/rmdir "$build_root/.snoozy-direct-distribution.lock"
 clear_ledger
 expect_true "creates isolated stable version-named DMG" release_dmg_main "$build_root"
-expect_true "DMG has stable marketing-version name" test -f "$build_root/LetItBrew-${TEST_VERSION}.dmg"
+expect_true "DMG has stable marketing-version name" test -f "$build_root/Snoozy-${TEST_VERSION}.dmg"
 dmg_events="$(/usr/bin/tr '\n' ',' <"$TEST_LEDGER")"
 expect_contains <(printf '%s\n' "$dmg_events") 'dmg-app-verify,create-image,dmg-codesign:--force --sign 0123456789ABCDEF0123456789ABCDEF01234567 --timestamp .*\.new\.[0-9]+\.dmg,dmg-codesign:--verify --strict .*\.new\.[0-9]+\.dmg,verify-image,' "DMG is release-verified, built, signed, then image-verified"
-expect_equal "$(release_manifest_get "$build_manifest" DMG_TOP_LEVEL_ENTRIES)" ".DS_Store,.VolumeIcon.icns,.background,Applications,Let It Brew.app" "manifest records the exact visible and hidden DMG payload"
+expect_equal "$(release_manifest_get "$build_manifest" DMG_TOP_LEVEL_ENTRIES)" ".DS_Store,.VolumeIcon.icns,.background,Applications,Snoozy.app" "manifest records the exact visible and hidden DMG payload"
 expect_equal "$(release_manifest_get "$build_manifest" DMG_BACKGROUND_ENTRY)" ".background/dmg-background.png" "manifest records the trusted Finder background"
+background_metadata="$(/usr/bin/sips -g pixelWidth -g pixelHeight -g dpiWidth -g dpiHeight "$SCRIPT_DIR/assets/dmg-background.png" | /usr/bin/awk 'NR > 1 { printf "%s=%s,", $1, $2 }')"
+expect_equal "$background_metadata" "pixelWidth:=1320,pixelHeight:=800,dpiWidth:=144.000,dpiHeight:=144.000," \
+    "install-window background is one 2x Night sky PNG for a 660x400 pt window"
+expect_true "Finder places Snoozy.app and Applications on the background's arrow row" \
+    /usr/bin/grep -Fq 'set position of item "Snoozy.app" of container window to {165, 180}' "$SCRIPT_DIR/configure-release-dmg.applescript"
 expect_false "ordinary DMG creation refuses overwrite" release_dmg_main "$build_root"
 release_dmg_cleanup >/dev/null 2>&1 || true
 release_manifest_set "$build_manifest" APP_STAPLED 1
@@ -689,33 +694,41 @@ clear_ledger
 expect_false "app staple failure stops notarization" release_notary_main "$staple_failure_root" --keychain-profile letitbrew-release --timeout 30m
 expect_false "app staple failure prevents final DMG construction" /usr/bin/grep -q create-final-dmg "$TEST_LEDGER"
 release_notary_cleanup >/dev/null 2>&1 || true
-expect_false "failed notarization cleanup removes its owned lock" test -e "$staple_failure_root/.letitbrew-direct-distribution.lock"
+expect_false "failed notarization cleanup removes its owned lock" test -e "$staple_failure_root/.snoozy-direct-distribution.lock"
 TEST_STAPLE_FAIL=0
 TEST_SUBMIT_COUNT=0
-/bin/mkdir "$build_root/.letitbrew-direct-distribution.lock"
-printf 'other-notarizer\n' >"$build_root/.letitbrew-direct-distribution.lock/owner"
+/bin/mkdir "$build_root/.snoozy-direct-distribution.lock"
+printf 'other-notarizer\n' >"$build_root/.snoozy-direct-distribution.lock/owner"
 expect_false "notarization refuses a concurrent release-root lock" release_notary_main "$build_root" --keychain-profile letitbrew-release
-/bin/rm "$build_root/.letitbrew-direct-distribution.lock/owner"
-/bin/rmdir "$build_root/.letitbrew-direct-distribution.lock"
+/bin/rm "$build_root/.snoozy-direct-distribution.lock/owner"
+/bin/rmdir "$build_root/.snoozy-direct-distribution.lock"
 clear_ledger
 expect_true "two-submission notarization transaction succeeds" release_notary_main "$build_root" --keychain-profile letitbrew-release --timeout 30m
 notary_events="$(/usr/bin/tr '\n' ',' <"$TEST_LEDGER")"
-expect_contains <(printf '%s\n' "$notary_events") "submit:LetItBrew-${TEST_VERSION}-${TEST_BUILD}\\.app-notary\\.zip:.*--keychain-profile letitbrew-release --no-wait --output-format json,wait:11111111-1111-1111-1111-111111111111:.*--keychain-profile letitbrew-release --timeout 30m --output-format json,log:.*11111111-1111-1111-1111-111111111111.*app-notary-log\\.json\\.new\\.[0-9]+,stapler:staple:Let It Brew\\.app,stapler:validate:Let It Brew\\.app,notary-verify-app,notary-copy:LetItBrew-${TEST_VERSION}-${TEST_BUILD}\\.stapled-app\\.zip,create-final-dmg,notary-copy:LetItBrew-${TEST_VERSION}\\.notary-submission\\.dmg,submit:LetItBrew-${TEST_VERSION}\\.notary-submission\\.dmg:.*--keychain-profile letitbrew-release --no-wait --output-format json,wait:22222222-2222-2222-2222-222222222222:.*--keychain-profile letitbrew-release --timeout 30m --output-format json,log:.*22222222-2222-2222-2222-222222222222.*dmg-notary-log\\.json\\.new\\.[0-9]+,stapler:validate:LetItBrew-${TEST_VERSION}\\.dmg,stapler:staple:LetItBrew-${TEST_VERSION}\\.dmg,final-dmg-verify," "order is app submit/wait/log/staple, final DMG build, DMG submit/wait/log/staple"
+expect_contains <(printf '%s\n' "$notary_events") "submit:Snoozy-${TEST_VERSION}-${TEST_BUILD}\\.app-notary\\.zip:.*--keychain-profile letitbrew-release --no-wait --output-format json,wait:11111111-1111-1111-1111-111111111111:.*--keychain-profile letitbrew-release --timeout 30m --output-format json,log:.*11111111-1111-1111-1111-111111111111.*app-notary-log\\.json\\.new\\.[0-9]+,stapler:staple:Snoozy\\.app,stapler:validate:Snoozy\\.app,notary-verify-app,notary-copy:Snoozy-${TEST_VERSION}-${TEST_BUILD}\\.stapled-app\\.zip,create-final-dmg,notary-copy:Snoozy-${TEST_VERSION}\\.notary-submission\\.dmg,submit:Snoozy-${TEST_VERSION}\\.notary-submission\\.dmg:.*--keychain-profile letitbrew-release --no-wait --output-format json,wait:22222222-2222-2222-2222-222222222222:.*--keychain-profile letitbrew-release --timeout 30m --output-format json,log:.*22222222-2222-2222-2222-222222222222.*dmg-notary-log\\.json\\.new\\.[0-9]+,stapler:validate:Snoozy-${TEST_VERSION}\\.dmg,stapler:staple:Snoozy-${TEST_VERSION}\\.dmg,final-dmg-verify," "order is app submit/wait/log/staple, final DMG build, DMG submit/wait/log/staple"
 expect_equal "$(release_manifest_get "$build_manifest" NOTARIZATION_COMPLETE)" 1 "completion is journaled only after final verification"
-expect_true "notarization creates the permanent website DMG alias" \
-    test -f "$build_root/LetItBrew.dmg"
-expect_equal "$(release_sha256 "$build_root/LetItBrew.dmg")" \
-    "$(release_sha256 "$build_root/LetItBrew-${TEST_VERSION}.dmg")" \
-    "permanent website alias is byte-identical to the versioned DMG"
-/bin/chmod 0644 "$build_root/LetItBrew.dmg"
-expect_true "completed notarization revalidates the existing website alias" \
+for alias_name in Snoozy.dmg LetItBrew.dmg; do
+    expect_true "notarization creates the permanent $alias_name download alias" \
+        test -f "$build_root/$alias_name"
+    expect_equal "$(release_sha256 "$build_root/$alias_name")" \
+        "$(release_sha256 "$build_root/Snoozy-${TEST_VERSION}.dmg")" \
+        "permanent $alias_name alias is byte-identical to the versioned Snoozy DMG"
+    expect_equal "$(/usr/bin/stat -f '%Lp' "$build_root/$alias_name")" 600 \
+        "permanent $alias_name alias has mode 0600"
+done
+/bin/chmod 0644 "$build_root/Snoozy.dmg" "$build_root/LetItBrew.dmg"
+expect_true "completed notarization revalidates the existing download aliases" \
     release_notary_main "$build_root" --keychain-profile letitbrew-release --timeout 30m
-expect_equal "$(/usr/bin/stat -f '%Lp' "$build_root/LetItBrew.dmg")" 600 \
-    "completed notarization restores the existing website alias to mode 0600"
-expect_true "final checksum file exists" test -f "$build_root/LetItBrew-${TEST_VERSION}-SHA256SUMS"
-checksum_file="$build_root/LetItBrew-${TEST_VERSION}-SHA256SUMS"
+expect_equal "$(/usr/bin/stat -f '%Lp' "$build_root/Snoozy.dmg"),$(/usr/bin/stat -f '%Lp' "$build_root/LetItBrew.dmg")" 600,600 \
+    "completed notarization restores the existing download aliases to mode 0600"
+expect_equal "$(cd "$build_root" && /usr/bin/find . -maxdepth 1 -name 'LetItBrew-*.dmg' -print)" "" \
+    "notarization never produces a LetItBrew-<version>.dmg that Let It Brew 1.0.x would install"
+expect_equal "$(cd "$build_root" && /usr/bin/find . -maxdepth 1 -name 'LetItBrew-*' -print)" "" \
+    "notarization produces no LetItBrew-versioned release asset"
+expect_true "final checksum file exists" test -f "$build_root/Snoozy-${TEST_VERSION}-SHA256SUMS"
+checksum_file="$build_root/Snoozy-${TEST_VERSION}-SHA256SUMS"
 expect_equal "$(/usr/bin/sed -n '1p' "$checksum_file")" \
-    "$(release_sha256 "$build_root/LetItBrew-${TEST_VERSION}.dmg")  LetItBrew-${TEST_VERSION}.dmg" \
+    "$(release_sha256 "$build_root/Snoozy-${TEST_VERSION}.dmg")  Snoozy-${TEST_VERSION}.dmg" \
     "checksum publishes the updater's exact two-space DMG entry"
 expect_equal "$(/usr/bin/sed -n '2p' "$checksum_file")" \
     "$(release_sha256 "$build_manifest")  $(/usr/bin/basename "$build_manifest")" \
@@ -728,7 +741,7 @@ echo
 echo "-- timeout resume never duplicates a submission --"
 resume_root="$TEST_ROOT/resume"
 /bin/mkdir "$resume_root"
-resume_manifest="$resume_root/LetItBrew-resume.manifest"
+resume_manifest="$resume_root/Snoozy-resume.manifest"
 resume_artifact="$resume_root/app.zip"
 printf 'resume bytes\n' >"$resume_artifact"
 release_manifest_set "$resume_manifest" FORMAT 1

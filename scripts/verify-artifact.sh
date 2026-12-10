@@ -2,10 +2,10 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"
-APP="${1:?usage: verify-artifact.sh <Let It Brew.app> [--release|--restored]}"
+APP="${1:?usage: verify-artifact.sh <Snoozy.app> [--release|--restored]}"
 MODE="${2:-}"
 EXPECTED_TEAM="MV2UL94MDC"
-EXPECTED_APP_ID="com.ruban24.letitbrew"
+EXPECTED_APP_ID="com.ruban24.snoozy"
 EXPECTED_DAEMON_ID="$EXPECTED_APP_ID.daemon"
 EXPECTED_HELPER_ID="$EXPECTED_APP_ID.cli"
 EXPECTED_ALERTS_ID="$EXPECTED_APP_ID.alerts"
@@ -77,8 +77,8 @@ embedded_plist_string() {
     '
 }
 
-MAIN="$APP/Contents/MacOS/LetItBrew"
-DAEMON="$APP/Contents/Library/LaunchServices/LetItBrewDaemon"
+MAIN="$APP/Contents/MacOS/Snoozy"
+DAEMON="$APP/Contents/Library/LaunchServices/SnoozyDaemon"
 HELPER="$APP/Contents/Helpers/letitbrew"
 INFO_PLIST="$APP/Contents/Info.plist"
 PLISTS_DIR="$APP/Contents/Library/LaunchDaemons"
@@ -218,23 +218,23 @@ done
 
 if [ "$MODE" = "--release" ]; then
     if ! main_entitlements="$(normalized_entitlements "$MAIN")"; then
-        echo "FAIL: Let It Brew release app entitlements could not be read as a dictionary" >&2
+        echo "FAIL: Snoozy release app entitlements could not be read as a dictionary" >&2
         fail=1
     elif [ -z "$main_entitlements" ] || ! printf '%s\n' "$main_entitlements" | /usr/bin/grep -Fq '<key>com.apple.security.get-task-allow</key>'; then
-        echo "ok: Let It Brew release app does not enable get-task-allow"
+        echo "ok: Snoozy release app does not enable get-task-allow"
     elif ! main_get_task_allow="$(printf '%s' "$main_entitlements" | \
         /usr/bin/plutil -extract 'com\.apple\.security\.get-task-allow' raw -o - - 2>/dev/null)"; then
-        echo "FAIL: Let It Brew release app get-task-allow entitlement could not be parsed" >&2
+        echo "FAIL: Snoozy release app get-task-allow entitlement could not be parsed" >&2
         fail=1
     else
         case "$main_get_task_allow" in
-            false) echo "ok: Let It Brew release app does not enable get-task-allow" ;;
+            false) echo "ok: Snoozy release app does not enable get-task-allow" ;;
             true)
-                echo "FAIL: Let It Brew release app carries com.apple.security.get-task-allow=true" >&2
+                echo "FAIL: Snoozy release app carries com.apple.security.get-task-allow=true" >&2
                 fail=1
                 ;;
             *)
-                echo "FAIL: Let It Brew release app get-task-allow entitlement is not Boolean" >&2
+                echo "FAIL: Snoozy release app get-task-allow entitlement is not Boolean" >&2
                 fail=1
                 ;;
         esac
@@ -292,7 +292,7 @@ if [ -n "$DAEMON_PLIST" ]; then
     check "launch daemon plist filename" test "$(basename "$DAEMON_PLIST")" = "$EXPECTED_DAEMON_ID.plist"
     check "launch daemon label" test "$label" = "$EXPECTED_DAEMON_ID"
     check "associated bundle identifier" test "$(plist_value "$DAEMON_PLIST" AssociatedBundleIdentifiers:0)" = "$EXPECTED_APP_ID"
-    check "embedded daemon program path" test "$(plist_value "$DAEMON_PLIST" BundleProgram)" = "Contents/Library/LaunchServices/LetItBrewDaemon"
+    check "embedded daemon program path" test "$(plist_value "$DAEMON_PLIST" BundleProgram)" = "Contents/Library/LaunchServices/SnoozyDaemon"
     check "Mach service label" test "$(plist_value "$DAEMON_PLIST" MachServices:$EXPECTED_DAEMON_ID)" = true
     check "RunAtLoad enabled" test "$(plist_value "$DAEMON_PLIST" RunAtLoad)" = true
     check "KeepAlive successful-exit restart policy" test "$(plist_value "$DAEMON_PLIST" KeepAlive:SuccessfulExit)" = false

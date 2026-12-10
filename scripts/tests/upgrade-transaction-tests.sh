@@ -9,6 +9,8 @@ source "$SCRIPT_DIR/upgrade-installed-app.sh"
 # shellcheck source=../verify-installed-app.sh
 source "$SCRIPT_DIR/verify-installed-app.sh"
 
+SNOOZY_INSTALL_DESTINATION="$UPGRADE_DEST"
+SNOOZY_EXPECTED_ID="$UPGRADE_EXPECTED_ID"
 TEST_ROOT="$(/usr/bin/mktemp -d /private/tmp/letitbrew-release-script-tests.XXXXXX)"
 test_cleanup() { /bin/rm -rf "$TEST_ROOT"; }
 trap test_cleanup EXIT
@@ -63,13 +65,13 @@ expect_false "rejects a non-decimal candidate build" upgrade_build_is_strictly_n
 
 echo
 echo "-- Service Management BundleProgram representation --"
-launch_state=$'system/com.ruban24.letitbrew.daemon = {\n\tstate = running\n\tprogram identifier = Contents/Library/LaunchServices/LetItBrewDaemon (mode: 2)\n\tparent bundle identifier = com.ruban24.letitbrew\n\tparent bundle version = 2\n}'
+launch_state=$'system/com.ruban24.snoozy.daemon = {\n\tstate = running\n\tprogram identifier = Contents/Library/LaunchServices/SnoozyDaemon (mode: 2)\n\tparent bundle identifier = com.ruban24.snoozy\n\tparent bundle version = 2\n}'
 expect_true "accepts exact relative mode-2 BundleProgram job" \
     upgrade_launch_job_matches_bundle_program \
-        "$launch_state" Contents/Library/LaunchServices/LetItBrewDaemon 2
+        "$launch_state" Contents/Library/LaunchServices/SnoozyDaemon 2
 expect_false "rejects a stale parent bundle build" \
     upgrade_launch_job_matches_bundle_program \
-        "$launch_state" Contents/Library/LaunchServices/LetItBrewDaemon 1
+        "$launch_state" Contents/Library/LaunchServices/SnoozyDaemon 1
 expect_false "rejects a wrong relative BundleProgram" \
     upgrade_launch_job_matches_bundle_program \
         "$launch_state" Contents/Library/LaunchServices/OtherDaemon 2
@@ -84,8 +86,8 @@ register_test_lsregister="$register_test_root/lsregister"
 printf '%s\n' \
     '#!/bin/sh' \
     'printf "app:%s\\n" "$*" >>"$REGISTER_TEST_EVENTS"' \
-    'exit 0' >"$register_test_app/Contents/MacOS/LetItBrew"
-/bin/chmod +x "$register_test_app/Contents/MacOS/LetItBrew"
+    'exit 0' >"$register_test_app/Contents/MacOS/Snoozy"
+/bin/chmod +x "$register_test_app/Contents/MacOS/Snoozy"
 printf '%s\n' \
     '#!/bin/sh' \
     'printf "ls:%s\\n" "$*" >>"$REGISTER_TEST_EVENTS"' \
@@ -100,20 +102,20 @@ UPGRADE_WORKDIR="$register_test_root"
 UPGRADE_COMMAND_COUNTER=0
 UPGRADE_TIMEOUT=2
 expect_true "registers the exact installed bundle before submitting its service" \
-    upgrade_register_service "$register_test_app/Contents/MacOS/LetItBrew"
+    upgrade_register_service "$register_test_app/Contents/MacOS/Snoozy"
 expect_equal "$(/bin/cat "$register_test_events")" \
     "$(printf 'ls:-f -R -trusted %s\napp:--register-daemon' "$register_test_app")" \
     "LaunchServices registration strictly precedes the app command"
 
 : >"$register_test_events"
 expect_false "rejects service registration from a non-installed app path" \
-    upgrade_register_service "$register_test_root/other.app/Contents/MacOS/LetItBrew"
+    upgrade_register_service "$register_test_root/other.app/Contents/MacOS/Snoozy"
 expect_false "path refusal performs no LaunchServices or app command" test -s "$register_test_events"
 
 : >"$register_test_events"
 export REGISTER_LS_STATUS=1
 expect_false "refuses when LaunchServices registration fails" \
-    upgrade_register_service "$register_test_app/Contents/MacOS/LetItBrew"
+    upgrade_register_service "$register_test_app/Contents/MacOS/Snoozy"
 expect_equal "$(/bin/cat "$register_test_events")" \
     "$(printf 'ls:-f -R -trusted %s' "$register_test_app")" \
     "LaunchServices failure prevents the app registration command"
@@ -213,8 +215,8 @@ make_fake_bundle() {
         "$path/Contents/Helpers"
     printf '%s\n' "$kind" >"$path/kind"
     for executable in \
-        "$path/Contents/MacOS/LetItBrew" \
-        "$path/Contents/Library/LaunchServices/LetItBrewDaemon" \
+        "$path/Contents/MacOS/Snoozy" \
+        "$path/Contents/Library/LaunchServices/SnoozyDaemon" \
         "$path/Contents/Helpers/letitbrew"; do
         printf '#!/bin/sh\nexit 0\n' >"$executable"
         /bin/chmod +x "$executable"
@@ -354,6 +356,17 @@ for baseline in 0 1; do
     expect_false "baseline $baseline deletes backup only after health" test -e "$UPGRADE_BACKUP"
     expect_true "baseline $baseline was asserted after old stop and new health" /usr/bin/grep -q "baseline-$baseline.*baseline-$baseline" <<<"$TEST_EVENTS"
 done
+
+echo
+echo "-- Snoozy installs and updates in place --"
+expect_equal "$SNOOZY_INSTALL_DESTINATION" "/Applications/Snoozy.app" "updates install to /Applications/Snoozy.app"
+expect_equal "$SNOOZY_EXPECTED_ID" "com.ruban24.snoozy" "updates accept only the Snoozy bundle identifier"
+setup_transaction snoozy-2-0-x 0
+upgrade_transaction 2.0.0 47 oldhash 2.0.1 48 newhash manifest >/dev/null 2>&1
+status=$?
+expect_equal "$status" 0 "Snoozy 2.0.0 to 2.0.1 update succeeds"
+expect_equal "$(test_bundle_kind "$UPGRADE_DEST")" new "Snoozy 2.0.1 replaces 2.0.0 in place"
+expect_false "Snoozy 2.0.0 backup is removed after a healthy update" test -e "$UPGRADE_BACKUP"
 
 echo
 echo "-- absent daemon remains absent on success and rollback --"

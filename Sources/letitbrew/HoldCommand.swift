@@ -154,8 +154,8 @@ private func runHold(command: [String], storage: HoldStorage) -> Int32 {
 }
 
 enum HoldAppState {
-    private static let appExecutableSuffix = "/Contents/MacOS/LetItBrew"
-    private static let pauseKey = "letitbrewPaused"
+    private static let appExecutableSuffix = "/Contents/MacOS/Snoozy"
+    private static let pauseKey = "snoozyPaused"
 
     static func isAppRunning() -> Bool {
         if let forced = testOverride("LETITBREW_TEST_APP_RUNNING") { return forced }
@@ -177,7 +177,7 @@ enum HoldAppState {
 
     private static var appBundleIdentifier: String {
         let cli = Bundle.main.bundleIdentifier ?? ""
-        return cli.hasSuffix(".cli") ? String(cli.dropLast(4)) : "com.ruban24.letitbrew"
+        return cli.hasSuffix(".cli") ? String(cli.dropLast(4)) : "com.ruban24.snoozy"
     }
 
     private static func testOverride(_ name: String) -> Bool? {

@@ -75,7 +75,7 @@ public enum OperationRecoveryCatalog {
                 steps: [
                     "Open Releases and download the signed versioned DMG.",
                     "Quit Let It Brew before replacing the app in Applications.",
-                    "Replace only Let It Brew.app, then reopen it normally.",
+                    "Replace only Snoozy.app, then reopen it normally.",
                     "Your Let It Brew settings stay in place.",
                 ],
                 actions: [.openURL(ProductLinks.releases), .revealApplication],
@@ -89,7 +89,7 @@ public enum OperationRecoveryCatalog {
                 steps: [
                     "Open Releases and download the signed versioned DMG.",
                     "Quit Let It Brew before replacing the app in Applications.",
-                    "Replace only Let It Brew.app, then reopen it normally.",
+                    "Replace only Snoozy.app, then reopen it normally.",
                     "Your Let It Brew settings stay in place.",
                 ],
                 actions: [.openURL(ProductLinks.releases), .revealApplication],
@@ -193,7 +193,7 @@ public enum OperationRecoveryCatalog {
                 summary: "Let It Brew's user data may remain.",
                 steps: [
                     "In Finder, choose Go → Go to Folder…",
-                    "Enter ~/Library/Application Support/LetItBrew.",
+                    "Enter ~/Library/Application Support/Snoozy.",
                     "Move only that Let It Brew folder to the Trash.",
                 ],
                 actions: [],
@@ -219,7 +219,7 @@ public enum OperationRecoveryCatalog {
                 summary: "The background service was already handled.",
                 steps: [
                     "Open Applications in Finder.",
-                    "Move only Let It Brew.app to the Trash.",
+                    "Move only Snoozy.app to the Trash.",
                 ],
                 actions: [.revealApplication],
                 diagnostic: diagnostic

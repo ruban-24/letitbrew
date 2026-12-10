@@ -171,7 +171,7 @@ release_notary_finalize_app() {
     if [ "$(release_manifest_get "$manifest" APP_STAPLED 2>/dev/null || true)" = 1 ]; then
         release_notary_xcrun stapler validate "$app" || return 1
         release_notary_verify_artifact "$app" || return 1
-        stapled_zip="$root/LetItBrew-${version}-${build}.stapled-app.zip"
+        stapled_zip="$root/Snoozy-${version}-${build}.stapled-app.zip"
         [ -f "$stapled_zip" ] && [ ! -L "$stapled_zip" ] || { release_error "stapled app evidence ZIP is missing."; return 1; }
         stored_sha="$(release_manifest_get "$manifest" APP_STAPLED_ZIP_SHA256)" || return 1
         [ "$(release_sha256 "$stapled_zip")" = "$stored_sha" ] || { release_error "stapled app evidence ZIP drifted."; return 1; }
@@ -181,7 +181,7 @@ release_notary_finalize_app() {
     release_notary_xcrun stapler staple "$app" || return 1
     release_notary_xcrun stapler validate "$app" || return 1
     release_notary_verify_artifact "$app" || return 1
-    stapled_zip="$root/LetItBrew-${version}-${build}.stapled-app.zip"
+    stapled_zip="$root/Snoozy-${version}-${build}.stapled-app.zip"
     [ ! -e "$stapled_zip" ] && [ ! -L "$stapled_zip" ] || { release_error "$stapled_zip already exists."; return 1; }
     release_notary_ditto -c -k --sequesterRsrc --keepParent "$app" "$stapled_zip" || return 1
     release_manifest_set "$manifest" APP_STAPLED_ZIP "$(/usr/bin/basename "$stapled_zip")" || return 1
@@ -195,9 +195,9 @@ release_notary_final_verify_dmg() {
     release_notary_xcrun stapler validate "$dmg" || return 1
     release_notary_codesign --verify --strict "$dmg" || return 1
     release_notary_hdiutil verify "$dmg" || return 1
-    RELEASE_NOTARY_MOUNT="$(/usr/bin/mktemp -d /private/tmp/LetItBrewNotaryMount.XXXXXX)" || return 1
+    RELEASE_NOTARY_MOUNT="$(/usr/bin/mktemp -d /private/tmp/SnoozyNotaryMount.XXXXXX)" || return 1
     release_notary_hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$RELEASE_NOTARY_MOUNT" "$dmg" >/dev/null || return 1
-    mounted_app="$RELEASE_NOTARY_MOUNT/Let It Brew.app"
+    mounted_app="$RELEASE_NOTARY_MOUNT/Snoozy.app"
     release_dmg_payload_is_valid "$RELEASE_NOTARY_MOUNT" || return 1
     [ "$(release_plist_value "$mounted_app/Contents/Info.plist" CFBundleShortVersionString)" = "$version" ] || return 1
     [ "$(release_plist_value "$mounted_app/Contents/Info.plist" CFBundleVersion)" = "$build" ] || return 1
@@ -227,8 +227,12 @@ release_notary_write_sums() {
 }
 
 release_notary_write_latest_alias() {
-    local root="$1" dmg="$2" alias temp dmg_sha
-    alias="$root/LetItBrew.dmg"
+    local root="$1" dmg="$2" alias_name="$3" alias temp dmg_sha
+    case "$alias_name" in
+        Snoozy.dmg|LetItBrew.dmg) ;;
+        *) return 1 ;;
+    esac
+    alias="$root/$alias_name"
     temp="${alias}.new.$$"
     [ -f "$dmg" ] && [ ! -L "$dmg" ] || return 1
     [ "$(cd "$root" && /bin/pwd -P)" = "$(cd "$(dirname "$dmg")" && /bin/pwd -P)" ] || return 1
@@ -297,7 +301,7 @@ release_notary_main() {
     [[ "$build" =~ ^[0-9]+$ ]] || { release_error "manifest build is not decimal."; return 1; }
     release_require_manifest_identity "$manifest" TEAM_ID "$LETITBREW_RELEASE_TEAM_ID" || return 1
     release_require_manifest_identity "$manifest" BUNDLE_ID "$LETITBREW_RELEASE_APP_ID" || return 1
-    app="$root/export/Let It Brew.app"
+    app="$root/export/Snoozy.app"
     [ -d "$app" ] && [ ! -L "$app" ] || { release_error "missing exported app."; return 1; }
     release_notary_verify_artifact "$app" || return 1
     app_zip_name="$(release_manifest_get "$manifest" APP_NOTARY_ZIP)" || return 1
@@ -308,7 +312,7 @@ release_notary_main() {
     [ "$(release_sha256 "$app_zip")" = "$app_zip_sha" ] || { release_error "app notarization ZIP drifted from build manifest."; return 1; }
     dmg_name="$(release_manifest_get "$manifest" DMG_FILENAME)" || return 1
     case "$dmg_name" in */*|.|..) release_error "unsafe DMG filename in manifest."; return 1 ;; esac
-    [ "$dmg_name" = "LetItBrew-${version}.dmg" ] || { release_error "DMG filename is not the required versioned name."; return 1; }
+    [ "$dmg_name" = "Snoozy-${version}.dmg" ] || { release_error "DMG filename is not the required versioned name."; return 1; }
     dmg="$root/$dmg_name"
     [ -f "$dmg" ] && [ ! -L "$dmg" ] || { release_error "create and verify the pre-notarization DMG first."; return 1; }
 
@@ -319,13 +323,14 @@ release_notary_main() {
         already_complete=1
     fi
     if [ "$already_complete" -eq 1 ]; then
-        release_notary_write_latest_alias "$root" "$dmg" || return 1
+        release_notary_write_latest_alias "$root" "$dmg" Snoozy.dmg || return 1
+        release_notary_write_latest_alias "$root" "$dmg" LetItBrew.dmg || return 1
         echo "PASS: notarization was already complete and final evidence still verifies"
         release_notary_cleanup || return 1
         return 0
     fi
 
-    echo "== Let It Brew notarization =="
+    echo "== Snoozy notarization =="
     release_note "app submission: $app_zip_name"
     release_note "profile: named Keychain profile (name is not recorded)"
     release_note "timeout: $timeout"
@@ -336,7 +341,7 @@ release_notary_main() {
     fi
     [ "$(release_manifest_get "$manifest" DMG_PHASE)" = app-stapled ] || { release_error "final DMG was not built from the stapled app."; return 1; }
     current_sha="$(release_sha256 "$dmg")" || return 1
-    submitted_dmg="$root/LetItBrew-${version}.notary-submission.dmg"
+    submitted_dmg="$root/Snoozy-${version}.notary-submission.dmg"
     if [ -e "$submitted_dmg" ] || [ -L "$submitted_dmg" ]; then
         [ -f "$submitted_dmg" ] && [ ! -L "$submitted_dmg" ] || return 1
         submitted_sha="$(release_sha256 "$submitted_dmg")" || return 1
@@ -360,16 +365,17 @@ release_notary_main() {
     release_manifest_set "$manifest" DMG_FINAL_STAPLED_SHA256 "$(release_sha256 "$dmg")" || return 1
     release_manifest_set "$manifest" DMG_SHA256 "$(release_sha256 "$dmg")" || return 1
     release_manifest_set "$manifest" NOTARIZATION_COMPLETE 1 || return 1
-    sums="$root/LetItBrew-${version}-SHA256SUMS"
+    sums="$root/Snoozy-${version}-SHA256SUMS"
     release_notary_write_sums "$root" "$dmg" "$manifest" "$sums" || return 1
-    release_notary_write_latest_alias "$root" "$dmg" || return 1
+    release_notary_write_latest_alias "$root" "$dmg" Snoozy.dmg || return 1
+    release_notary_write_latest_alias "$root" "$dmg" LetItBrew.dmg || return 1
 
     release_notary_cleanup || return 1
     RELEASE_NOTARY_MOUNT=""
 
     echo "PASS: app and DMG notarization, stapling, and validation complete"
     release_note "final DMG: $dmg"
-    release_note "website alias: $root/LetItBrew.dmg"
+    release_note "download aliases: $root/Snoozy.dmg $root/LetItBrew.dmg"
     release_note "checksums: $sums"
     release_note "nothing was uploaded to a publication channel"
 }
