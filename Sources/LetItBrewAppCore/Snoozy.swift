@@ -1,7 +1,6 @@
 import CoreGraphics
 import Foundation
 
-/// What Snoozy is doing, shown by its face in the menu bar.
 public enum SnoozyMood: Equatable, Sendable, CaseIterable {
     case asleep
     case awake
@@ -20,14 +19,11 @@ public enum SnoozyMood: Equatable, Sendable, CaseIterable {
     }
 }
 
-/// How a look is painted: a single-colour template for the menu bar, or the
-/// full-colour robot for Settings and the Welcome flow.
 public enum SnoozyStyle: Sendable {
     case template(ink: CGColor, dot: CGColor)
     case colour(dot: CGColor)
 }
 
-/// One of Snoozy's four designs, drawn on a 24-unit grid with y pointing down.
 public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
     case nightcap
     case tvHead
@@ -50,9 +46,6 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         }
     }
 
-    // MARK: Animation
-
-    /// The awake loop: 24 frames of 200 ms, two slow bobs and one blink.
     public static let frameInterval: Duration = .milliseconds(200)
     static let awakeFrameCount = 24
     private static let bobPeriod = 12
@@ -77,8 +70,6 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
     static func eyeScale(frame: Int) -> CGFloat {
         frame % awakeFrameCount == blinkFrame ? blinkScale : 1
     }
-
-    // MARK: Drawing
 
     public func draw(
         in context: CGContext,
@@ -272,8 +263,6 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         }
     }
 
-    /// Template parts are solid ink with no outline; colour parts get a fill
-    /// and the look's line colour around them.
     private func fillAndStroke(
         _ path: CGPath,
         fill: CGColor,
@@ -293,7 +282,6 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
     }
 }
 
-/// The colours of one look in one style. In template style every part is ink.
 private struct SnoozyPalette {
     let isTemplate: Bool
     let ink: CGColor
@@ -349,7 +337,6 @@ private struct SnoozyPalette {
     }
 }
 
-/// Shapes from the approved mockups (docs/design/snoozy-2.0/mockups), in grid units.
 private enum SnoozyShapes {
     static func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> CGRect {
         CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
@@ -357,23 +344,23 @@ private enum SnoozyShapes {
 
     static var head: CGPath {
         CGPath(
-        roundedRect: CGRect(x: 4, y: 7, width: 16, height: 11),
-        cornerWidth: 3.5, cornerHeight: 3.5, transform: nil
-    )
+            roundedRect: CGRect(x: 4, y: 7, width: 16, height: 11),
+            cornerWidth: 3.5, cornerHeight: 3.5, transform: nil
+        )
     }
 
     static var screen: CGPath {
         CGPath(
-        roundedRect: CGRect(x: 6, y: 9, width: 12, height: 7),
-        cornerWidth: 2, cornerHeight: 2, transform: nil
-    )
+            roundedRect: CGRect(x: 6, y: 9, width: 12, height: 7),
+            cornerWidth: 2, cornerHeight: 2, transform: nil
+        )
     }
 
     static var body: CGPath {
         CGPath(
-        roundedRect: CGRect(x: 8, y: 17.4, width: 8, height: 4.6),
-        cornerWidth: 1.6, cornerHeight: 1.6, transform: nil
-    )
+            roundedRect: CGRect(x: 8, y: 17.4, width: 8, height: 4.6),
+            cornerWidth: 1.6, cornerHeight: 1.6, transform: nil
+        )
     }
 
     static var slash: CGPath {
@@ -401,9 +388,9 @@ private enum SnoozyShapes {
 
     static var capBrim: CGPath {
         CGPath(
-        roundedRect: CGRect(x: 3.6, y: 7.1, width: 16.4, height: 2),
-        cornerWidth: 1, cornerHeight: 1, transform: nil
-    )
+            roundedRect: CGRect(x: 3.6, y: 7.1, width: 16.4, height: 2),
+            cornerWidth: 1, cornerHeight: 1, transform: nil
+        )
     }
 
     static var catEars: [CGPath] { [
@@ -440,25 +427,6 @@ private enum SnoozyShapes {
         path.addLines(between: points.map { CGPoint(x: $0.0, y: $0.1) })
         path.closeSubpath()
         return path
-    }
-}
-
-/// The preference that remembers the chosen look. A missing or unknown value,
-/// such as a Let It Brew icon name, is Nightcap.
-public struct SnoozyLookPreference {
-    public static let key = "snoozyLook"
-    private let defaults: UserDefaults
-
-    public init(defaults: UserDefaults) {
-        self.defaults = defaults
-    }
-
-    public func load() -> SnoozyLook {
-        SnoozyLook(storedValue: defaults.string(forKey: Self.key))
-    }
-
-    public func save(_ look: SnoozyLook) {
-        defaults.set(look.rawValue, forKey: Self.key)
     }
 }
 

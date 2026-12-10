@@ -59,8 +59,6 @@ enum SnoozyImages {
 
     private static var cache: [Key: NSImage] = [:]
 
-    /// The menu-bar template image, or with `colour` the full-colour robot
-    /// used by Settings previews.
     static func image(
         look: SnoozyLook,
         mood: SnoozyMood,

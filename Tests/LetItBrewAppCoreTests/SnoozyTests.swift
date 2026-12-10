@@ -1,5 +1,4 @@
 import CoreGraphics
-import Foundation
 import Testing
 @testable import LetItBrewAppCore
 
@@ -55,7 +54,6 @@ private func hasOrange(_ pixels: [UInt8]) -> Bool {
     }
 }
 
-/// Total ink inside the screen, where only the eyes and mouth are drawn.
 private func eyeInk(_ pixels: [UInt8]) -> Int {
     let unit = CGFloat(side) / 24
     var total = 0
@@ -134,8 +132,6 @@ func onlyNeedsYouShowsTheOrangeDot(look: SnoozyLook) {
 
 @Test(arguments: SnoozyLook.allCases)
 func pausedTurnsTheScreenOffSoNoEyesShowInIt(look: SnoozyLook) {
-    // The screen's centre row, away from the slash: eyes are ink there in every
-    // other mood, and paused leaves it a clear hole.
     func screenInk(_ pixels: [UInt8]) -> Int {
         let y = Int(12.4 * CGFloat(side) / 24)
         return (Int(8 * CGFloat(side) / 24)..<Int(11 * CGFloat(side) / 24)).count { x in
@@ -177,32 +173,15 @@ func theColourPreviewIsInColourAndDiffersFromTheTemplate(look: SnoozyLook) {
     #expect(tinted)
 }
 
-private func freshDefaults() -> UserDefaults {
-    let suite = "SnoozyTests.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: suite)!
-    defaults.removePersistentDomain(forName: suite)
-    return defaults
-}
-
-@Test func withNoSavedChoiceSnoozyIsANightcap() {
-    #expect(SnoozyLookPreference(defaults: freshDefaults()).load() == .nightcap)
-    #expect(SnoozyLook(storedValue: nil) == .nightcap)
-    #expect(SnoozyLook(storedValue: "") == .nightcap)
-}
-
-@Test func anUnknownOrOldBrewIconChoiceBecomesNightcap() {
-    let defaults = freshDefaults()
-    for old in ["flask", "beerMug", "coffee", "kettle", "cauldron", "pint"] {
-        defaults.set(old, forKey: SnoozyLookPreference.key)
-        #expect(SnoozyLookPreference(defaults: defaults).load() == .nightcap)
+@Test func withNoSavedChoiceOrAnUnknownOneSnoozyIsANightcap() {
+    for stored in [nil, "", "flask", "beerMug", "coffee", "kettle", "cauldron", "pint"] {
+        #expect(SnoozyLook(storedValue: stored) == .nightcap)
     }
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func aChosenLookIsSavedAtOnceAndComesBackAfterRelaunch(look: SnoozyLook) {
-    let defaults = freshDefaults()
-    SnoozyLookPreference(defaults: defaults).save(look)
-    #expect(SnoozyLookPreference(defaults: defaults).load() == look)
+func aSavedLookComesBackAfterRelaunch(look: SnoozyLook) {
+    #expect(SnoozyLook(storedValue: look.rawValue) == look)
 }
 
 private func toolTip(
