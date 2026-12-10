@@ -402,6 +402,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var daemonConnection: DaemonConnection?
     private var daemonRecoveryTask: Task<Void, Never>?
     private var daemonRecoveryGeneration: UInt64 = 0
+    private var daemonRecoveryRequests = DaemonRecoveryRequests()
     private var daemonWasHealthyThisRun = false
     private var daemonHandshakeInFlight = false
     private var daemonHoldRequestState = DaemonHoldRequestState()
@@ -2122,7 +2123,10 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func runDaemonRecovery(trigger: DaemonRecoveryTrigger) {
-        guard daemonRecoveryTask == nil else { return }
+        guard let trigger = daemonRecoveryRequests.request(
+            trigger,
+            whileRunning: daemonRecoveryTask != nil
+        ) else { return }
 
         let context: DaemonRecoveryContext
         do {
@@ -2170,6 +2174,10 @@ final class LetItBrewAppModel: ObservableObject {
                   self.daemonRecoveryGeneration == generation
             else { return }
             self.daemonRecoveryTask = nil
+            if let next = self.daemonRecoveryRequests.next() {
+                self.runDaemonRecovery(trigger: next)
+                return
+            }
             self.applyDaemonRecoveryState(finalState)
             if finalState == .ready {
                 self.connectToDaemon()

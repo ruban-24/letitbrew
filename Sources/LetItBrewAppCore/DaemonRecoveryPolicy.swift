@@ -204,6 +204,28 @@ public struct DaemonRecoveryPresentation: Equatable, Sendable {
     }
 }
 
+public struct DaemonRecoveryRequests: Equatable, Sendable {
+    private var queued: DaemonRecoveryTrigger?
+
+    public init() {}
+
+    public mutating func request(
+        _ trigger: DaemonRecoveryTrigger,
+        whileRunning running: Bool
+    ) -> DaemonRecoveryTrigger? {
+        guard running else { return trigger }
+        if trigger != .automaticLaunch {
+            queued = trigger
+        }
+        return nil
+    }
+
+    public mutating func next() -> DaemonRecoveryTrigger? {
+        defer { queued = nil }
+        return queued
+    }
+}
+
 public struct ClosedLidReconnectGrace: Equatable, Sendable {
     public private(set) var isPending = false
     private var startupCheckSettled = false

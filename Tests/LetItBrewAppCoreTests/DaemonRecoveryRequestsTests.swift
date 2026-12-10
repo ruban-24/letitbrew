@@ -1,0 +1,24 @@
+import Testing
+@testable import LetItBrewAppCore
+
+@Test func aRecoveryStartsAtOnceWhenNoneIsRunning() {
+    var requests = DaemonRecoveryRequests()
+    #expect(requests.request(.automaticLaunch, whileRunning: false) == .automaticLaunch)
+    #expect(requests.next() == nil)
+}
+
+@Test func turnOnDuringAnAutomaticRecoveryRunsSetUpWhenItEnds() {
+    var requests = DaemonRecoveryRequests()
+
+    #expect(requests.request(.userRequestedSetup, whileRunning: true) == nil)
+    #expect(requests.request(.automaticLaunch, whileRunning: true) == nil)
+    #expect(requests.next() == .userRequestedSetup)
+    #expect(requests.next() == nil)
+}
+
+@Test func anAutomaticRequestDuringARecoveryIsDropped() {
+    var requests = DaemonRecoveryRequests()
+
+    #expect(requests.request(.automaticLaunch, whileRunning: true) == nil)
+    #expect(requests.next() == nil)
+}
