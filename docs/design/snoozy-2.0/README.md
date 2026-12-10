@@ -50,3 +50,4 @@ Full-resolution originals from the Codex image tool, behind the page's JPEGs.
 resizes. The full scene is mush at 16 and 32 px, so those three files (16 pt
 @1x and @2x, 32 pt @1x) use a simplified version of the same render: zoomed in
 on the head and hat, inside the same tile shape.
+The files keep their `letitbrew-*.png` names until the app's files are renamed.

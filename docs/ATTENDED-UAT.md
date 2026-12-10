@@ -605,9 +605,11 @@ signed app, in light and dark appearance:
 
 1. Run `scripts/verify-artifact.sh` on the signed build. "CFBundleIconName is
    set" and "compiled AppIcon.icns present" pass.
-2. In Finder, list view and icon view at the smallest size (16 pt), and in
-   column view (32 pt): the icon is the zoomed Nightcap head with its yellow
-   striped hat on navy. It reads as the robot, not a blur.
+2. In Finder list view (16 pt) and column view (32 pt), on a Retina screen
+   and, if one is available, a non-Retina one: the icon reads as the robot
+   in its yellow striped hat on navy, not a blur. Sizes up to 32 px show the
+   zoomed head; on Retina, 32 pt shows the full scene from the 64 px file. If
+   that full scene doesn't read, make the 64 px file the zoomed version too.
 3. In the Dock, at small and large Dock sizes, and in the app switcher
    (Command-Tab): the full Night sky icon, with the stars and moon, sits on
    the same grid as other app icons, with no white or grey fringe on its edge.
