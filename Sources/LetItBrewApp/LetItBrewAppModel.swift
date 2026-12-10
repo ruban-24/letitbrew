@@ -110,7 +110,7 @@ private struct UserDefaultsLaunchAtLoginChoicePersistence: LaunchAtLoginChoicePe
 }
 
 private enum HoldSettingsPreferenceKey {
-    static let pause = "letitbrewPaused"
+    static let pause = "snoozyPaused"
     static let closedLidEnabled = "keepWorkingWithLidClosed"
     static let migrationCompleted = "holdSettingsMigrationV1Completed"
     static let legacySystemMode = "keepAwakeMode"

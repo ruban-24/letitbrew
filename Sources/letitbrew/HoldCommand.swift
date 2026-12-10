@@ -155,7 +155,7 @@ private func runHold(command: [String], storage: HoldStorage) -> Int32 {
 
 enum HoldAppState {
     private static let appExecutableSuffix = "/Contents/MacOS/Snoozy"
-    private static let pauseKey = "letitbrewPaused"
+    private static let pauseKey = "snoozyPaused"
 
     static func isAppRunning() -> Bool {
         if let forced = testOverride("LETITBREW_TEST_APP_RUNNING") { return forced }

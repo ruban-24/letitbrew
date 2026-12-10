@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 
-CLI="${1:-/Applications/Let It Brew Dev.app/Contents/Helpers/letitbrew}"
+CLI="${1:-/Applications/Snoozy Dev.app/Contents/Helpers/letitbrew}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib-power-baseline.sh
 source "$SCRIPT_DIR/lib-power-baseline.sh"
