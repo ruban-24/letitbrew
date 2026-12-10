@@ -235,7 +235,7 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var mood: SnoozyMood = .asleep
     @Published private(set) var menuBarToolTip = "Watching for agents"
     @Published var look: SnoozyLook {
-        didSet { defaults.set(look.rawValue, forKey: Keys.snoozyLook) }
+        didSet { look.save(to: defaults) }
     }
     @Published var snoozyHome: SnoozyHome {
         didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
@@ -359,7 +359,6 @@ final class LetItBrewAppModel: ObservableObject {
         static let respectLowPowerMode = "respectLowPowerMode"
         static let allowDisplaysToSleep = "allowDisplaysToSleep"
         static let useLowPowerModeWithLidClosed = "useLowPowerModeWithLidClosed"
-        static let snoozyLook = "snoozyLook"
         static let snoozyHome = "snoozyHome"
         static let automaticUpdateSnapshot = "automaticUpdateSnapshotV1"
         static let desktopAlerts = "desktopAlerts"
@@ -486,7 +485,7 @@ final class LetItBrewAppModel: ObservableObject {
             key: Keys.useLowPowerModeWithLidClosed,
             fallback: true
         )
-        look = SnoozyLook(storedValue: defaults.string(forKey: Keys.snoozyLook))
+        look = SnoozyLook(defaults: defaults)
         snoozyHome = SnoozyHome(storedValue: defaults.string(forKey: Keys.snoozyHome))
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults

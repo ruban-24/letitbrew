@@ -37,6 +37,16 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         self = storedValue.flatMap(Self.init(rawValue:)) ?? .default
     }
 
+    private static let defaultsKey = "snoozyLook"
+
+    public init(defaults: UserDefaults) {
+        self.init(storedValue: defaults.string(forKey: Self.defaultsKey))
+    }
+
+    public func save(to defaults: UserDefaults) {
+        defaults.set(rawValue, forKey: Self.defaultsKey)
+    }
+
     public var displayName: String {
         switch self {
         case .nightcap: "Nightcap"

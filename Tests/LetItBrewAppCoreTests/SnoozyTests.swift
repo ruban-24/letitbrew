@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import LetItBrewAppCore
 
@@ -218,4 +219,36 @@ private func toolTip(
     #expect(toolTip(.needsYou, working: 1, waiting: 2, keepingAwake: true)
         == "Keeping awake · 2 agents need you")
     #expect(toolTip(.asleep, idleReason: "Low Power Mode is on") == "Low Power Mode is on")
+}
+
+@Suite struct SnoozyLookPreferenceTests {
+    private let suiteName = "SnoozyLookPreferenceTests.\(UUID().uuidString)"
+
+    private func withDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try body(defaults)
+    }
+
+    @Test func aFreshMacStartsWithTheNightcap() {
+        withDefaults { defaults in
+            #expect(SnoozyLook(defaults: defaults) == .nightcap)
+        }
+    }
+
+    @Test(arguments: SnoozyLook.allCases)
+    func aChosenLookIsStillChosenAfterRelaunch(look: SnoozyLook) {
+        withDefaults { defaults in
+            look.save(to: defaults)
+            let relaunched = UserDefaults(suiteName: suiteName)!
+            #expect(SnoozyLook(defaults: relaunched) == look)
+        }
+    }
+
+    @Test func aLookSavedByAnEarlierBuildIsKept() {
+        withDefaults { defaults in
+            defaults.set("bearBot", forKey: "snoozyLook")
+            #expect(SnoozyLook(defaults: defaults) == .bearBot)
+        }
+    }
 }
