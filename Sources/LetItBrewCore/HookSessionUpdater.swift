@@ -29,8 +29,6 @@ public enum HookSessionUpdater {
             try storage.withHookFamilyLock(parentID: parent.encoded) {
                 let endedAt = try storage.terminalObservation(id: parent.encoded)
                 if identity.childID != nil {
-                    // Even a previously unseen child cannot outlive its ended
-                    // parent. A fresh SessionStart/UserPromptSubmit reopens it.
                     guard endedAt == nil else { return }
                     if let cutoff = storage.load(id: parent.encoded)?.childCutoff,
                        observedAt.timeIntervalSince1970 < cutoff { return }
@@ -52,9 +50,6 @@ public enum HookSessionUpdater {
                 var prunesUnlistedChildren = false
                 if event == "SessionEnd", identity.childID == nil {
                     children = familyChildren()
-                    // A newer child edge also makes this a stale family end.
-                    // Otherwise the parent's terminal marker would freeze that
-                    // surviving child's subsequent completion hooks.
                     guard !children.contains(where: {
                         ($0.eventObservedAt ?? $0.updatedAt.timeIntervalSince1970)
                             > observedAt.timeIntervalSince1970
@@ -64,32 +59,12 @@ public enum HookSessionUpdater {
                           let turn = storage.load(id: parent.encoded), turn.state.isInTurn,
                           let turnStartedAt = turn.promptObservedAt
                               ?? turn.stateChangedAt?.timeIntervalSince1970 {
-                    // Codex can omit a child's SubagentStop. A child silent for
-                    // the parent's whole turn, ended by Stop or Interrupt, is not
-                    // running; one heard during this turn may be, so it waits for
-                    // a later turn's end or SessionEnd.
-                    // The latest prompt starts the turn even when an earlier one
-                    // ended without a hook and left the parent Working. A wait and
-                    // its answer move stateChangedAt inside the turn, so the prompt
-                    // wins whenever it is known. Legacy records fall back to
-                    // stateChangedAt, which persists rounded down to whole seconds:
-                    // that can only keep a child longer.
-                    // The parent keeps the cutoff, which reads and later child
-                    // hooks honor, so an interrupted deletion below is only tidying.
-                    // Each deletion is ordered at the cutoff, not this edge: a child
-                    // hook observed after the cutoff but applied after this edge
-                    // proves the child is still running and must recreate it.
                     staleChildCutoff = turnStartedAt
                     children = familyChildren().filter {
                         ($0.eventObservedAt ?? $0.updatedAt.timeIntervalSince1970) < turnStartedAt
                     }
                 } else if agent == .claude, event == "Stop", identity.childID == nil,
                           let listed = payload.runningBackgroundTaskIDs {
-                    // Claude's Stop snapshot inventories every task still in
-                    // flight for the session, and a running subagent is listed
-                    // under its own agent_id. A child the complete inventory
-                    // omits has finished even if its SubagentStop never came.
-                    // A snapshot with an unidentified entry proves nothing.
                     prunesUnlistedChildren = true
                     children = familyChildren().filter { child in
                         guard let childID = HookRecordID(encoded: child.id)?.childID
@@ -130,8 +105,6 @@ public enum HookSessionUpdater {
                 } else if prunesUnlistedChildren,
                           storage.load(id: parent.encoded)?.eventObservedAt
                               == observedAt.timeIntervalSince1970 {
-                    // Only the Stop that became the parent's latest edge may
-                    // prune, and a child heard after it is still running.
                     for record in children {
                         try storage.mutate(id: record.id, observedAt: observedAt.timeIntervalSince1970) { previous in
                             guard let previous,
@@ -143,9 +116,6 @@ public enum HookSessionUpdater {
                     }
                 }
 
-                // The stopping child's record is gone, so the parent keeps its
-                // edge for the family's monitoring lease, with or without a
-                // background-task snapshot.
                 if event == "SubagentStop", identity.childID != nil {
                     let edge = observedAt.timeIntervalSince1970
                     try storage.mutate(id: parent.encoded, observedAt: edge) { previous in
@@ -157,9 +127,6 @@ public enum HookSessionUpdater {
                 }
 
                 if event == "SubagentStop", payload.hasBackgroundTaskSnapshot {
-                    // The snapshot is scoped to the parent and, for a
-                    // backgrounded child, still lists the child that is
-                    // stopping right now. Judge the parent without it.
                     try reconcileStoppedParent(
                         id: parent.encoded,
                         remainingWork: payload.backgroundWork(excludingTaskID: identity.childID),
@@ -176,9 +143,6 @@ public enum HookSessionUpdater {
         }
     }
 
-    /// Whether a Working record holds only for background work its `Stop`
-    /// reported. Records written before detail tokens existed carry `Stop`
-    /// as their latest edge instead.
     public static func isWaitingOnBackgroundWork(_ record: SessionRecord) -> Bool {
         record.state == .working && (
             record.lastEvent == "Stop" || SessionWorkDetail.isMonitoring(record.detail)
@@ -190,26 +154,19 @@ public enum HookSessionUpdater {
         observedAt: Date, storage: SessionStorage
     ) throws {
         try storage.mutate(id: id, observedAt: observedAt.timeIntervalSince1970) { previous in
-            // A foreground turn may have continued since Stop. Only the parent
-            // whose latest edge was Stop can be waiting solely on background work.
             guard var record = previous, isWaitingOnBackgroundWork(record) else { return .keep }
             switch remainingWork {
             case .agent:
-                // Other agent work remains. This child's record is gone, so
-                // the parent keeps its edge for the family's monitoring lease.
                 record.updatedAt = observedAt
                 record.eventObservedAt = observedAt.timeIntervalSince1970
                 return .replace(record)
             case .shellOnly:
-                // Only shells remain. Like any family edge, this renews the
-                // monitoring lease.
                 record.detail = SessionWorkDetail.backgroundShell
                 record.lastEvent = "SubagentStop"
                 record.updatedAt = observedAt
                 record.eventObservedAt = observedAt.timeIntervalSince1970
                 return .replace(record)
             case .none where hasSessionCrons:
-                // Scheduled crons will still start more turns.
                 record.detail = SessionWorkDetail.scheduledTasks
                 record.lastEvent = "SubagentStop"
                 record.updatedAt = observedAt
@@ -243,9 +200,6 @@ public enum HookSessionUpdater {
             id: id,
             observedAt: observedAt.timeIntervalSince1970
         ) { previous in
-            // Qwen sends idle_prompt as a tool starts, within milliseconds of
-            // its PreToolUse. It does not mean the turn ended, so that
-            // PreToolUse still applies if it lands second.
             if let previousObservedAt = previous?.eventObservedAt,
                previousObservedAt > observedAt.timeIntervalSince1970,
                !(agent == .qwen && event == "PreToolUse"
@@ -260,31 +214,18 @@ public enum HookSessionUpdater {
                 return .keep
             }
 
-            // Copilot may run its independent hook commands out of lifecycle
-            // order, and Kimi awaits SessionStart while submitting a session's
-            // first prompt. A delayed SessionStart is still a creation edge,
-            // not evidence that a prompt already in its turn became idle.
             if [.copilot, .gemini, .qwen, .kimi].contains(agent),
                event == "SessionStart",
                previous?.state.isInTurn == true {
                 return .keep
             }
 
-            // Neither edge starts a turn, and each can land after its turn
-            // ended: Kimi does not wait for PermissionResult before firing
-            // Interrupt, and Cursor does not order postToolUse against stop.
-            // Reopening the turn would hold the Mac with no end edge to come.
             if previous?.state == .idle,
                (agent == .kimi && event == "UserInputResolved")
                 || (agent == .cursor && event == "PostToolUse") {
                 return .keep
             }
 
-            // Stop stays Working only while it reports background work. A
-            // manual compact at that prompt, or the idle_prompt Notification
-            // Claude sends about a minute after every turn ends, does not end
-            // the work; only the work's own completion edge may release the
-            // hold, and `Settings.monitoringHoldLimit` bounds it.
             if agent == .claude,
                event == "PostCompact"
                 || (event == "Notification" && payload.notificationType == "idle_prompt"),
@@ -292,11 +233,6 @@ public enum HookSessionUpdater {
                 return .keep
             }
 
-            // Claude, Copilot, and Qwen also announce their question dialog with a
-            // permission-style Notification about six seconds in. The question
-            // is already Waiting and its answer arrives as a hook, so it must
-            // not become an approval wait, which would ask for the wrong thing
-            // and be judged by a running command instead of that hook.
             if event == "Notification",
                case .set(.waiting, SessionWaitDetail.approval) = effect,
                previous?.state == .waiting,
@@ -319,10 +255,6 @@ public enum HookSessionUpdater {
                     state: state,
                     detail: detail,
                     cwd: payload.cwd ?? FileManager.default.currentDirectoryPath,
-                    // A hook whose ancestry walk failed keeps the known agent,
-                    // but this hook proves the agent is alive right now, so a
-                    // carried PID that has exited belonged to an earlier
-                    // process of a resumed session and must not be trusted.
                     pid: agentPID ?? previous?.pid.flatMap {
                         KillZeroLiveness().isAlive(pid: $0) ? $0 : nil
                     },

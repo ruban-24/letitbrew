@@ -1,16 +1,10 @@
 import CoreGraphics
 import Foundation
 
-/// What the menu-bar icon is telling the person, in priority order: paused
-/// beats an agent needing you, which beats keeping awake.
 public enum BrewIconState: Equatable, Sendable, CaseIterable {
-    /// Nothing is held: an empty, still icon.
     case idle
-    /// The Mac is held awake: a looping frame sequence.
     case awake
-    /// An agent is Waiting on the person: filled, still, with an orange dot.
     case needsYou
-    /// Let It Brew is paused: empty with a slash.
     case paused
 
     public static func resolve(
@@ -25,9 +19,6 @@ public enum BrewIconState: Equatable, Sendable, CaseIterable {
     }
 }
 
-/// The family of menu-bar icons, in the order Settings offers them. Each one
-/// draws every state on the shared 24×24 y-down canvas; only `awake` has more
-/// than one frame.
 public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
     case flask
     case beerMug
@@ -35,13 +26,10 @@ public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
     case kettle
     case cauldron
 
-    /// The saved choice (its `rawValue`), or the flask when nothing (or
-    /// nothing known) was saved: installs from before the picker never saved one.
     public init(storedValue: String?) {
         self = storedValue.flatMap(Self.init(rawValue:)) ?? .flask
     }
 
-    /// The name under the icon's tile in Settings.
     public var displayName: String {
         switch self {
         case .flask: "Flask"
@@ -52,12 +40,8 @@ public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
         }
     }
 
-    /// How often the menu-bar label swaps to the next awake frame.
     public static let frameInterval: Duration = .milliseconds(160)
 
-    /// Frames to cycle through for `state`. A count of one means a still icon
-    /// and no animation timer: everything but `awake`, and `awake` itself when
-    /// Reduce Motion or Low Power Mode is on.
     public func frameCount(
         for state: BrewIconState,
         reduceMotion: Bool,
@@ -67,7 +51,6 @@ public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
         return awakeFrameCount
     }
 
-    /// The frame after `frame` in a sequence of `count`, wrapping to the start.
     public static func frame(after frame: Int, count: Int) -> Int {
         count > 1 ? (frame + 1) % count : 0
     }
@@ -80,9 +63,6 @@ public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
         }
     }
 
-    /// Draw `state` at `frame` into a y-down context. `ink` is the glyph (a
-    /// template colour in the menu bar); `dot` is the needs-you dot, the only
-    /// element that is not template-coloured.
     public func draw(
         in context: CGContext,
         state: BrewIconState,
@@ -106,18 +86,11 @@ public enum BrewIcon: String, Equatable, Sendable, CaseIterable {
     }
 }
 
-/// The flask's four states, built on `FlaskGeometry`.
 enum FlaskIcon {
     static let awakeFrameCount = 9
 
-    /// A fraction of the cone's height, not its area: the cone widens
-    /// downward, so this covers well over half the glyph and reads as clearly
-    /// filled next to the empty idle outline at 18 pt.
     static let fillLevel: CGFloat = 0.62
 
-    /// Three bubbles, a third of a cycle apart, each rising from near the base
-    /// through the liquid and on up the neck. Under the surface a bubble is a
-    /// hole in the liquid; above it, a small dot of ink.
     private static let bubbleXs: [CGFloat] = [11.3, 12.9, 12.1]
     private static let bubbleStartY: CGFloat = 19.4
     private static let bubbleEndY: CGFloat = 5.2
@@ -175,7 +148,6 @@ enum FlaskIcon {
             } else if y + risenRadius < surface {
                 context.fillEllipse(in: circle(center, risenRadius, scale))
             }
-            // A bubble breaking the surface is hidden for that frame.
         }
     }
 
@@ -185,7 +157,6 @@ enum FlaskIcon {
         slash.addLine(to: CGPoint(x: slashEnd.x * scale, y: slashEnd.y * scale))
         context.setLineCap(.round)
 
-        // A clear channel either side so the slash reads against the outline.
         context.saveGState()
         context.setBlendMode(.clear)
         context.setLineWidth(FlaskGeometry.strokeWidth * 2.6 * scale)
@@ -215,7 +186,6 @@ enum FlaskIcon {
     }
 }
 
-/// The menu-bar icon's tooltip: the current state in a few words.
 public enum MenuBarToolTipCopy {
     public static func resolve(
         state: BrewIconState,

@@ -1,7 +1,4 @@
 #!/bin/bash
-# Regression for the one-click uninstall preflight used by certificate-free
-# development builds. The test refuses to run when the app's daemon service is
-# present, then exercises the real app command and requires affirmative absence.
 set -uo pipefail
 
 APP="${1:-/Applications/Let It Brew Dev.app}"

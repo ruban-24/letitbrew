@@ -5,9 +5,6 @@ import Darwin
 
 private func anchoredRoot() throws -> URL { let u = FileManager.default.temporaryDirectory.appendingPathComponent("exact-target-\(UUID().uuidString)"); try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true); return u }
 
-/// Changes a file's bytes in place while deliberately putting the original
-/// nanosecond mtime back.  This proves the descriptor publication path does
-/// not reduce exact evidence to a size/mtime check.
 private func overwriteInPlacePreservingModificationTime(_ url: URL, with data: Data) throws {
     let fd = open(url.path, O_WRONLY | O_NOFOLLOW | O_CLOEXEC)
     guard fd >= 0 else { throw POSIXError(.EIO) }
@@ -419,8 +416,6 @@ private enum DescriptorTestFailure: Error { case parentSync }
             try overwriteInPlacePreservingModificationTime(file, with: Data("foreign!".utf8))
         }))
     }
-    // A late mismatch must put the user's edited bytes back under the
-    // configured name, not strand them under an opaque recovery name.
     #expect(try String(contentsOf: file, encoding: .utf8) == "foreign!")
     #expect(try recoveryContents(in: root, marker: "quarantine") == nil)
 }

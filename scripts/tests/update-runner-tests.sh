@@ -1,6 +1,4 @@
 #!/bin/bash
-# Isolated tests for the detached updater bridge. No test touches /Applications,
-# a real Let It Brew process, launchd, Service Management, or pmset.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && /bin/pwd -P)"
@@ -56,9 +54,6 @@ update_runner_upgrade() {
     return "$RUNNER_TEST_UPGRADE_STATUS"
 }
 
-# Main derives support/root from BASH_SOURCE, so function-level tests validate
-# waiting and results, while a subprocess fixture below validates full path
-# confinement using a copied real runner/support set.
 RUNNER_TIMEOUT=2
 RUNNER_TEST_EXIT_AFTER=1
 expect_true "waits until the exact app exits" update_runner_wait_for_app_exit 123

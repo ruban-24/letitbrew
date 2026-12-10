@@ -8,7 +8,6 @@ private func jsonObject(_ data: Data) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
 }
 
-/// Runs a generated hook command the way the agent would.
 private func run(
     _ command: String, environment: [String: String] = [:], shell: String = "/bin/sh"
 ) throws -> (status: Int32, stdout: String) {
@@ -28,7 +27,6 @@ private func run(
     return (process.terminationStatus, stdout)
 }
 
-/// A helper that records each argument list, then fails. Hooks must hide both.
 private func makeHelper() throws -> (url: URL, log: URL, directory: URL) {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent("letitbrew-ported-\(UUID().uuidString)", isDirectory: true)
@@ -40,8 +38,6 @@ private func makeHelper() throws -> (url: URL, log: URL, directory: URL) {
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: helper.path)
     return (helper, log, directory)
 }
-
-// MARK: - Claude-style adapters
 
 @Test func geminiAndQwenPathsFollowTheirHomeOverrides() {
     let home = URL(fileURLWithPath: "/Users/me")
@@ -97,7 +93,6 @@ func claudeStyleAdaptersKeepForeignSettingsAndRoundTrip(adapter: ClaudeStyleHook
 
 @Test(arguments: [GeminiHooks.adapter, QwenHooks.adapter])
 func claudeStyleAdaptersRefuseWhatTheyCannotRoundTrip(adapter: ClaudeStyleHooks) {
-    // Both CLIs accept comments in settings.json. A rewrite would lose them.
     for bytes in ["", "[]", "{\"hooks\":3}", "{\"hooks\":{\"Stop\":{}}}", "// note\n{}"] {
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
             try adapter.install(into: Data(bytes.utf8), cliPath: cli)
@@ -118,8 +113,6 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
     #expect(try String(contentsOf: helper.log, encoding: .utf8)
         == "hook \(adapter.agent.rawValue) Notification\n")
 }
-
-// MARK: - Cursor
 
 @Test func cursorSkipsEveryEventThatMustAnswerForPermission() {
     for event in ["preToolUse", "beforeShellExecution", "beforeMCPExecution"] {
@@ -189,8 +182,6 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
             .components(separatedBy: "hook claude Stop\n").count - 1
     }
 
-    // Cursor is not connected, with no file or only another tool's hooks: the
-    // replay is that session's only hold, so it still reports.
     #expect(try run(command, environment: replay).status == 0)
     #expect(try calls() == 1)
     try #"{"version":1,"hooks":{"stop":[{"command":"other"}]}}"#
@@ -198,13 +189,11 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
     #expect(try run(command, environment: replay).status == 0)
     #expect(try calls() == 2)
 
-    // Cursor is connected: its own hooks report the session.
     try CursorHooks.install(into: nil, cliPath: cli)
         .write(to: cursor.appendingPathComponent("hooks.json"))
     #expect(try run(command, environment: replay).status == 0)
     #expect(try calls() == 2)
 
-    // Without both variables this is a real Claude session, even in Cursor's terminal.
     for missing in ["CURSOR_VERSION", "CURSOR_PROJECT_DIR"] {
         var environment = replay
         environment[missing] = nil
@@ -212,8 +201,6 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
     }
     #expect(try calls() == 4)
 }
-
-// MARK: - Kimi
 
 private func kimiText(_ data: Data) -> String { String(decoding: data, as: UTF8.self) }
 
@@ -231,7 +218,6 @@ private func kimiText(_ data: Data) -> String { String(decoding: data, as: UTF8.
     #expect(text.components(separatedBy: "[[hooks]]").count - 1 == KimiHooks.events.count)
     #expect(text.contains("event = \"Interrupt\""))
     #expect(text.contains(#"hook kimi UserInputResolved >/dev/null 2>&1"#))
-    // The shell's own double quotes must be escaped inside the TOML string.
     #expect(text.contains(#"[ -x \"$c\" ]"#))
 }
 
@@ -257,7 +243,6 @@ private func kimiText(_ data: Data) -> String { String(decoding: data, as: UTF8.
 }
 
 @Test func kimiFindsItsTablesAfterKimiRewritesTheFile() throws {
-    // A rewrite drops comments and may move or re-quote what it keeps.
     let command = "c='/opt/letitbrew'; \"$c\" hook kimi Stop; \(HookFile.ownershipComment(marker: KimiHooks.marker))"
     let rewritten = """
     [[hooks]]
@@ -310,7 +295,6 @@ private func kimiText(_ data: Data) -> String { String(decoding: data, as: UTF8.
     #expect(throws: KimiHooks.ConfigUnreadable.self) {
         try KimiHooks.install(into: Data([0xFF, 0xFE]), cliPath: cli)
     }
-    // A key named `hooks` inside another table cannot collide.
     #expect(throws: Never.self) {
         try KimiHooks.install(into: Data("[other]\nhooks = 1\n".utf8), cliPath: cli)
     }
@@ -321,8 +305,6 @@ private func kimiText(_ data: Data) -> String { String(decoding: data, as: UTF8.
     let unusual = Data("a = 1   \n\n\n".utf8)
     #expect(try KimiHooks.remove(from: unusual) == unusual)
 }
-
-// MARK: - Payloads
 
 @Test func cursorPayloadNamesItsSessionAndProject() throws {
     let payload = try JSONDecoder().decode(HookPayload.self, from: Data("""
@@ -348,8 +330,6 @@ func taggedHooksCountTowardTheParentTurn(agent: AgentID) {
     #expect(HookRecordID(encoded: payload.recordID(agent: .claude, event: "PreToolUse") ?? "")?.childID == "child")
 }
 
-// MARK: - Replayed turns
-
 private final class Replay {
     let directory = FileManager.default.temporaryDirectory
         .appendingPathComponent("letitbrew-replay-\(UUID().uuidString)", isDirectory: true)
@@ -368,7 +348,6 @@ private final class Replay {
         storage.load(id: HookRecordID(agent: agent, parentID: "s1")!.encoded)
     }
 
-    /// Applies one vendor event through the name its adapter installs it under.
     func send(
         _ event: String, tool: String? = nil, notification: String? = nil, source: String? = nil,
         agentId: String? = nil, isInterrupt: Bool = false, observedEarlierBy: TimeInterval = 0
@@ -393,8 +372,6 @@ private final class Replay {
         )
     }
 
-    /// Whether the Mac holds, with an approved command that the agent started
-    /// this long after the latest hook still running.
     func holds(commandStartedAfter delay: TimeInterval?) throws -> Bool {
         var record = try #require(record)
         record.pid = 4_242
@@ -414,14 +391,12 @@ private final class Replay {
 @Test func cursorTurnWorksThroughAnApprovalAndEndsOnStop() throws {
     let replay = Replay(.cursor)
     try replay.send("beforeSubmitPrompt")
-    // An approval prompt sends nothing Cursor's adapter installs, as with Codex.
     #expect(replay.record?.state == .working)
     #expect(try replay.holds(commandStartedAfter: 1))
     try replay.send("postToolUse", tool: "Shell")
     #expect(replay.record?.state == .working)
     try replay.send("stop")
     #expect(replay.record?.state == .idle)
-    // A tool edge that lands after the turn ended cannot reopen it.
     try replay.send("postToolUse", tool: "Shell")
     #expect(replay.record?.state == .idle)
     try replay.send("beforeSubmitPrompt")
@@ -429,9 +404,6 @@ private final class Replay {
     try replay.send("sessionEnd")
     #expect(replay.record == nil)
 }
-
-// These follow the hook order the real CLIs produced: Gemini 0.66.0, Qwen 0.26.7,
-// and Kimi 2.4.1 against a local fake model.
 
 @Test func geminiApprovalReleasesUntilInputSuggestsAnAnswer() throws {
     let replay = Replay(.gemini)
@@ -446,7 +418,6 @@ private final class Replay {
     try replay.send("Notification", notification: "ToolPermission")
     #expect(replay.record?.state == .waiting)
     #expect(try !replay.holds(commandStartedAfter: nil))
-    // Approving sends nothing until AfterTool, so only the running command holds.
     #expect(try replay.holds(commandStartedAfter: 1))
     try replay.send("AfterTool", tool: "run_shell_command")
     #expect(replay.record?.state == .working)
@@ -505,19 +476,16 @@ private final class Replay {
 }
 
 @Test func qwenEscEndsTheTurnEverywhere() throws {
-    // While text streams.
     var replay = Replay(.qwen)
     try replay.send("UserPromptSubmit")
     try replay.send("Notification", notification: "idle_prompt")
     #expect(replay.record?.state == .idle)
-    // At an approval prompt.
     replay = Replay(.qwen)
     try replay.send("UserPromptSubmit")
     try replay.send("PreToolUse", tool: "run_shell_command")
     try replay.send("Notification", notification: "permission_prompt")
     try replay.send("Notification", notification: "idle_prompt")
     #expect(replay.record?.state == .idle)
-    // While a tool runs, whichever hook lands first.
     replay = Replay(.qwen)
     try replay.send("UserPromptSubmit")
     try replay.send("PreToolUse", tool: "run_shell_command")
@@ -543,7 +511,6 @@ private final class Replay {
     #expect(replay.record?.state == .working)
     try replay.send("PermissionRequest", tool: "Bash", agentId: "main")
     #expect(replay.record?.state == .waiting)
-    // The answer has its own hook, so a running command means nothing here.
     #expect(try !replay.holds(commandStartedAfter: 1))
     try replay.send("PermissionResult", tool: "Bash", agentId: "main")
     #expect(replay.record?.state == .working)
@@ -553,9 +520,7 @@ private final class Replay {
     try replay.send("PermissionRequest", tool: "Bash", agentId: "main")
     try replay.send("Interrupt")
     #expect(replay.record?.state == .idle)
-    // The answer's edge can race Interrupt and must not reopen the turn.
     try replay.send("PermissionResult", tool: "Bash", agentId: "main")
     #expect(replay.record?.state == .idle)
-    // No second record is left holding the Mac.
     #expect(replay.storage.loadAll().count == 1)
 }

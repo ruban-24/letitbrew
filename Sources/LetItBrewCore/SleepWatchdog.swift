@@ -1,27 +1,9 @@
 import Foundation
 
-/// A record the root loop leaves inside its exclusive lease directory the
-/// instant it takes on the responsibility of restoring `pmset disablesleep`,
-/// written BEFORE it ever writes the setting. A debt held only in a shell
-/// variable dies with the loop — on disk, a later run (or the
-/// `doctor`) can find it and act.
 public struct SleepWatchdogDebt: Equatable, Sendable {
-    /// The app run that requested this engagement. Informational only —
-    /// liveness is NOT based on this pid, because the app can be alive while
-    /// its watchdog loop is dead, which is exactly the condition this API
-    /// exists to catch.
     public let appPID: Int32
-    /// The root watchdog loop's own pid (`$$` inside the backgrounded
-    /// subshell). Liveness is checked against THIS.
     public let watchdogPID: Int32
-    /// The watchdog loop's process start time, exactly as `ps -o lstart=`
-    /// reported it when the loop began. Bound alongside the pid so a reused
-    /// pid can't fool the detector either — the same identity binding the
-    /// loop uses on the app's own pid.
     public let watchdogStartedAt: String
-    /// The value `disablesleep` held before this run engaged. Restoring to
-    /// THIS — not a hardcoded 0 — is what lets a value the user set by hand
-    /// survive a session this app never asked to change it.
     public let priorValue: Bool
     public let setAt: Date
 
@@ -35,10 +17,6 @@ public struct SleepWatchdogDebt: Equatable, Sendable {
         self.setAt = setAt
     }
 
-    /// Parses the `key=value` marker the shell loop writes with `printf`.
-    /// Nil for a missing file, an unreadable one, a non-positive pid, or any
-    /// field that doesn't parse — fail closed rather than guess at a
-    /// malformed debt's shape.
     public static func load(from url: URL) -> SleepWatchdogDebt? {
         guard let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
 
@@ -70,26 +48,13 @@ public struct SleepWatchdogDebt: Equatable, Sendable {
     }
 }
 
-/// Whether an on-disk debt is still being watched by a live watchdog loop.
 public enum SleepWatchdogDebtStatus: Equatable, Sendable {
-    /// No lease on disk.
     case none
-    /// A lease exists but its debt record could not be read or parsed. This
-    /// is dangerous — it may represent a real, unrestored `disablesleep` —
-    /// so it gets its own status rather than being silently treated as
-    /// `.none`.
     case unreadable
-    /// A debt exists and its owning watchdog loop is still alive.
     case held(SleepWatchdogDebt)
-    /// A debt exists and no live watchdog owns it: `disablesleep` may still
-    /// be stuck at a value nothing will ever restore. Actionable.
     case orphaned(SleepWatchdogDebt)
 }
 
-/// Reads a lease and classifies it against watchdog-loop liveness. Kept
-/// separate from `OsascriptSleepWatchdog` because only the root loop itself
-/// ever writes to or removes the lease; this side only ever reads it, and
-/// never overwrites or deletes anything — repair belongs to the watchdog.
 public enum SleepWatchdogDebtCheck {
     public static func status(
         at leaseURL: URL,
@@ -102,18 +67,11 @@ public enum SleepWatchdogDebtCheck {
             ? .held(debt) : .orphaned(debt)
     }
 
-    /// Liveness bound to pid + start time, exactly like the loop's own
-    /// identity check on the app's pid — a bare `kill(pid, 0)` alone could
-    /// be fooled by pid reuse just as easily here as in the loop itself.
     public static func defaultIsWatchdogAlive(pid: Int32, expectedStart: String) -> Bool {
         guard pid > 0, KillZeroLiveness().isAlive(pid: pid) else { return false }
         return currentProcessStartTime(pid: pid) == expectedStart
     }
 
-    /// Shells out to `ps -o lstart=`, matching exactly how the shell loop
-    /// itself produces and records the value being compared against — a
-    /// sysctl-derived timestamp would use a different representation and
-    /// could never be compared to it directly.
     static func currentProcessStartTime(pid: Int32) -> String? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/ps")
@@ -126,11 +84,6 @@ public enum SleepWatchdogDebtCheck {
             let data = pipe.fileHandleForReading.readDataToEndOfFile()
             process.waitUntilExit()
             guard process.terminationStatus == 0 else { return nil }
-            // Trailing NEWLINES only, matching exactly what the shell loop's
-            // own `$(ps -o lstart= ...)` command substitution keeps: shell
-            // strips trailing newlines but nothing else, and `ps` pads
-            // `lstart` with trailing spaces on this platform — trimming
-            // those too would make this never match what the loop recorded.
             var text = String(decoding: data, as: UTF8.self)
             while text.hasSuffix("\n") { text.removeLast() }
             return text.isEmpty ? nil : text
@@ -140,12 +93,6 @@ public enum SleepWatchdogDebtCheck {
     }
 }
 
-/// What `letitbrew repair` did, decided and carried out against injected
-/// side-effecting actions rather than the real filesystem/`pmset`/osascript
-/// directly — so the WIRING (never escalate on a refusal; try the free
-/// unprivileged delete before ever prompting; escalate whenever a `pmset`
-/// write is owed or that free delete fails) is testable without touching
-/// any of them for real.
 public enum SleepWatchdogRepairOutcome: Equatable, Sendable {
     case nothingToRepair
     case refused(String)
@@ -154,31 +101,6 @@ public enum SleepWatchdogRepairOutcome: Equatable, Sendable {
 }
 
 public enum SleepWatchdogRepair {
-    /// Decides what to do from state that's cheap and safe to read WITHOUT
-    /// administrator privileges — `status` is already an unprivileged, real
-    /// pid+start-time liveness check (see `SleepWatchdogDebtCheck`), and
-    /// `live` is an ordinary unprivileged `pmset -g` read — then carries it
-    /// out via `unprivilegedDelete` and `escalate`.
-    ///
-    /// This unprivileged read is an OPTIMISATION to skip the administrator
-    /// prompt when it provably isn't needed, NEVER a second source of
-    /// truth: `escalate` (in production, `OsascriptSleepWatchdog.
-    /// repairOrphanedLease`) re-derives this exact same decision from
-    /// scratch, inside the privileged shell, the instant it actually runs —
-    /// because that prompt can sit open for an arbitrary time and the
-    /// world, including the lease's own content, can change while it
-    /// waits. If the two ever disagree, the privileged re-derivation wins;
-    /// this function only ever decides whether to prompt at all, never what
-    /// happens once escalated.
-    ///
-    /// `unprivilegedDelete` is tried ONLY once this decides nothing is
-    /// owed — never before, and never for a refusal. A plain `rm -rf` can
-    /// in fact remove even a root-owned lease directory (removing a
-    /// directory entry needs write permission on its PARENT, not ownership
-    /// of the entry — and the parent, `Let It Brew/`, is created and owned by
-    /// this user), which is exactly why it must never run unconditionally:
-    /// running it before this decision is made is what stranded
-    /// `disablesleep=1` with no debt record in the first place.
     public static func run(
         status: SleepWatchdogDebtStatus,
         live: Bool?,
@@ -201,8 +123,6 @@ public enum SleepWatchdogRepair {
                         + "anything; check `pmset -g` by hand.")
             }
             guard live == debt.priorValue else {
-                // A restore is owed; that needs a `pmset` write, which
-                // needs root. No unprivileged shortcut applies.
                 return .escalated(escalate())
             }
             return unprivilegedDelete() ? .clearedWithoutPrivilege : .escalated(escalate())
@@ -226,9 +146,6 @@ public enum SleepWatchdogRepair {
     }
 }
 
-/// Real backend. The flag is a file in Application Support; the loop runs as
-/// root via `osascript`'s "with administrator privileges", backgrounded so the
-/// prompt returns as soon as the loop is alive.
 public final class OsascriptSleepWatchdog: @unchecked Sendable {
     private let flagURL: URL
     private let leaseURL: URL
@@ -247,26 +164,13 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
             ?? FileManager.default.temporaryDirectory
     }
 
-    /// A per-launch nonce, generated once and cached for this process's
-    /// lifetime (not per access — every call must see the same value, or
-    /// two reads within the same run would disagree on the app's own path).
     private static let launchNonce = UUID().uuidString.prefix(8)
 
-    /// Per-launch: a leftover flag from a crashed run must never be mistaken
-    /// for THIS run's request, and an exiting old watchdog must never delete
-    /// a newer run's flag. Baking a fresh nonce into the path for every
-    /// launch makes both impossible — the two runs simply never share a
-    /// path, so neither can observe or touch the other's flag.
     public static var defaultFlagURL: URL {
         applicationSupportBase.appendingPathComponent(
             "Let It Brew/sleep-watchdog-\(launchNonce).flag", isDirectory: false)
     }
 
-    /// Fixed, NOT per-launch: unlike the flag, the lease must be
-    /// discoverable by a later, different run — that's the whole point of
-    /// detecting an orphaned debt after a crash. It is also a DIRECTORY: an
-    /// atomic `mkdir` on this exact path is the exclusivity primitive that
-    /// keeps two engagements from ever clobbering each other's debt record.
     public static var defaultLeaseURL: URL {
         applicationSupportBase.appendingPathComponent(
             "Let It Brew/sleep-watchdog.lease", isDirectory: true)
@@ -287,15 +191,6 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         }
     }
 
-    /// CRITICAL 2: the actual outcome of the removal attempt is what
-    /// determines success — never `fileExists` afterward, which conflates
-    /// genuine absence with a stat/access FAILURE (an inaccessible path also
-    /// reads back as "does not exist"). `removeItem` throwing "no such
-    /// file" means the flag was already gone, which is success same as a
-    /// clean removal; any OTHER error (permission denied, an immutable
-    /// flag, an inaccessible parent) is a genuine failure, and `runWatch`
-    /// must keep ownership so the next tick retries rather than forgetting
-    /// it forever.
     public func removeFlag() -> Bool {
         do {
             try FileManager.default.removeItem(at: flagURL)
@@ -306,67 +201,10 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         }
     }
 
-    /// True only for AppleScript's canonical user-cancelled-authorization
-    /// error, `(-128)`. A free-text "cancel" match would also swallow a
-    /// genuine failure whose message happens to mention cancellation.
     static func isUserCancelledAuthorization(stderr: String) -> Bool {
         stderr.contains("(-128)")
     }
 
-    /// The root loop, backgrounded so `do shell script` returns immediately.
-    ///
-    /// It lives exactly as long as the app's pid AND that pid's process
-    /// start time (captured once at launch, re-checked every cycle) — a bare
-    /// `kill -0` alone would keep watching an unrelated process once the pid
-    /// is reused.
-    ///
-    /// It follows the control flag, **edge-triggered**: on the rising edge
-    /// it reads the CURRENT `disablesleep` value (never guessing — an
-    /// unreadable read refuses to engage) and records it as the restore
-    /// debt, not a hardcoded "off". Engaging first takes an ATOMIC EXCLUSIVE
-    /// LEASE via `mkdir` on a fixed path: `mkdir` either creates the
-    /// directory or fails if it already exists, with no race window, so two
-    /// engagements (this run retried, another run, a stale run) can never
-    /// overwrite each other's debt record — the loop simply refuses to
-    /// engage while any lease exists. The debt record lives INSIDE that
-    /// lease directory, written before `pmset` is ever touched, and the
-    /// lease is released only after a restore is CONFIRMED by reading the
-    /// value back — an unreadable confirmation is never treated as success,
-    /// so a failed restore keeps the debt (and the lease) for a later run to
-    /// settle rather than silently discarding the only record of how to
-    /// undo it.
-    ///
-    /// The engage write's own confirmation read applies that SAME "clear
-    /// only on a confirmed match to prior" rule, not a hardcoded "0": the
-    /// lease is released without committing only when the read-back equals
-    /// prior AND prior was itself "0" (the engage demonstrably had no
-    /// effect, so nothing is owed). A prior of "1" always commits — even
-    /// when the read-back trivially confirms it's still "1" — because
-    /// releasing there would immediately re-open the `if owned == 0` branch
-    /// on the very next cycle while the flag is still present, turning the
-    /// loop level-triggered (re-engaging every cycle) instead of
-    /// edge-triggered. Confirmed empirically: comparing the read-back to
-    /// prior alone, without the `prior == "0"` guard, makes the loop
-    /// re-`mkdir`/write/write-pmset/release every single cycle once prior is
-    /// already "1" — exactly the "re-asserting every cycle" this loop's
-    /// edge-triggering exists to avoid.
-    /// The loop body, unwrapped. Split out from `watchdogCommand` purely so
-    /// tests can inspect its plain text directly — `watchdogCommand` wraps
-    /// this in one more layer of quoting (see its own doc comment for why),
-    /// which would otherwise turn every structural check below into a
-    /// fragile assertion about escaped-of-escaped text.
-    /// The `read_disabled` shell function text, shared verbatim by the loop
-    /// body and `repairCommand`. Prints `0`/`1` on success; prints NOTHING
-    /// and returns non-zero on any failure — `pmset -g` itself failing
-    /// (checked via `$(...) ||`, i.e. the command substitution's own exit
-    /// status, not by inferring from empty output) or an unparseable value.
-    /// CRITICAL 1 of the review that added this: `repairCommand` used to
-    /// pipe `pmset -g` straight into `awk` and let the `END{if (!f) print
-    /// 0}` block mask a failing `pmset` as a confident "0", which let repair
-    /// skip a restore and delete the only record of a real, still-live
-    /// `disablesleep`. Defining this ONE helper and reusing it in both
-    /// places (rather than a second inline pipeline) is what keeps them from
-    /// ever diverging on that classification again.
     static func readDisabledFunction(pmsetPath: String) -> String {
         let pmset = ClaudeHooks.shellSingleQuoted(pmsetPath)
         return """
@@ -460,19 +298,6 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         """
     }
 
-    /// The full command handed to `osascript`.
-    ///
-    /// `/bin/sh` on macOS is bash 3.2 (frozen there for licensing reasons),
-    /// which has a well-known quirk: `$$` inside a backgrounded `( ... )`
-    /// subshell reports the OUTER invoking shell's pid, not the subshell's
-    /// own forked one — and bash 3.2 predates `$BASHPID`, which would
-    /// otherwise give the real one. So the loop body isn't backgrounded as a
-    /// bare subshell; it's handed as a single-quoted argument to a NESTED
-    /// `sh -c`, entered via `exec` (which replaces the process image without
-    /// forking again) so that nested shell's own `$$` — evaluated fresh at
-    /// ITS startup — correctly reports the real, already-forked, background
-    /// process's pid. That pid is what `watchdog_pid` in the debt record
-    /// identifies, and what the detector's liveness check is bound to.
     static func watchdogCommand(
         flagPath: String,
         appPID: Int32,
@@ -487,9 +312,6 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         return "exec sh -c \(ClaudeHooks.shellSingleQuoted(body)) </dev/null >/dev/null 2>&1 &"
     }
 
-    /// Escapes a shell command for embedding in an AppleScript string literal.
-    /// Backslashes first: escaping quotes first would then double-escape the
-    /// backslashes this step introduces.
     static func appleScriptEscaped(_ command: String) -> String {
         command
             .replacingOccurrences(of: "\\", with: "\\\\")
@@ -497,18 +319,10 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
     }
 
     public func start(appPID: Int32) -> SleepSettingResult {
-        // kill(0, .) signals the caller's whole process group and kill(-1, .)
-        // signals every process the caller may reach — a non-positive pid
-        // would let the loop poll indefinitely against the wrong target.
         guard appPID > 0 else {
             return .failed("Refusing to start the sleep watchdog for pid \(appPID).")
         }
 
-        // Best-effort: creates the PARENT of the lease directory only, so
-        // the very first engagement in a fresh install doesn't fail just
-        // because "Let It Brew/" doesn't exist yet. Never pre-creates the lease
-        // directory itself — only the shell loop's own atomic `mkdir` may
-        // do that, or the exclusivity guarantee is void.
         try? FileManager.default.createDirectory(
             at: leaseURL.deletingLastPathComponent(), withIntermediateDirectories: true)
 
@@ -517,41 +331,6 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         return runAdministratorScript(command, failureFallback: "The sleep watchdog could not be started.")
     }
 
-    /// Builds the one-shot (non-looping) shell command `letitbrew repair` runs,
-    /// under administrator privileges, to clear a lease whose owning
-    /// watchdog loop is provably dead.
-    ///
-    /// Every part of this decision is re-derived HERE, from scratch, the
-    /// instant this text actually executes — never handed in from an
-    /// earlier Swift-side classification (that's the exact defect three
-    /// prior attempts each got wrong in a different direction). `do shell
-    /// script ... with administrator privileges` blocks on the OS password
-    /// prompt, which can sit open for an arbitrary time; anything decided
-    /// before that prompt returns can be stale by the time this script
-    /// finally runs — the debt file's own content can even have changed.
-    /// So this script reads the debt file itself, reads the live `pmset`
-    /// value itself (via the SAME status-aware `read_disabled` the watchdog
-    /// loop itself uses — enabled/disabled/unreadable from `pmset`'s own
-    /// exit status, never inferred from empty output), and checks watchdog
-    /// liveness itself, immediately before ever touching anything.
-    ///
-    /// - CASE A — the live value is unreadable: refuse, delete nothing. The
-    ///   live state can't be trusted, so nothing downstream of it can be
-    ///   either. Checked first, before the debt is even parsed.
-    /// - CASE B — the debt parses (`watchdog_pid`, `watchdog_start`, and
-    ///   `prior` were all recovered): a live owner (`kill -0` on the
-    ///   recorded pid AND a matching `ps -o lstart=` — the same identity
-    ///   binding used everywhere else in this file, not a bare `kill -0`
-    ///   that a reused pid could fool) always refuses; it's in use. With no
-    ///   live owner: if the live value already equals the recorded prior,
-    ///   nothing is owed — clear the lease. Otherwise write the prior value,
-    ///   confirm with a read-back, and only clear the lease once that
-    ///   read-back confirms — any failure along the way keeps the lease
-    ///   rather than discarding the only record of what's owed.
-    /// - CASE C — the debt does NOT parse: there is no prior to restore to.
-    ///   Live 0 is already the safe state, so nothing can be owed — clear
-    ///   the lease. Live 1 can't be told apart from "the user set this by
-    ///   hand" — refuse, and name the manual recovery command.
     static func repairCommand(
         leasePath: String, pmsetPath: String = "/usr/bin/pmset"
     ) -> String {
@@ -610,24 +389,11 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         """
     }
 
-    /// Runs `repairCommand(leasePath:)` with administrator privileges. Takes
-    /// no classification from the caller on purpose — see that function's
-    /// doc comment for why the whole decision must be re-derived inside the
-    /// privileged shell rather than passed in. Should not be called against
-    /// a lease with a KNOWN live owner (`.held`); callers gate on
-    /// `SleepWatchdogDebtCheck.status(at:)` first and only reach here for
-    /// `.orphaned` or `.unreadable` — but even so, this re-checks liveness
-    /// itself before deleting anything, since that classification can be
-    /// stale by the time the administrator prompt returns.
     public func repairOrphanedLease() -> SleepSettingResult {
         let command = Self.repairCommand(leasePath: leaseURL.path)
         return runAdministratorScript(command, failureFallback: "The lease could not be repaired.")
     }
 
-    /// Shared `osascript ... with administrator privileges` runner behind
-    /// both `start(appPID:)` and `repairOrphanedLease()`: same process
-    /// plumbing, same cancellation classification, only the shell command
-    /// and the fallback failure message differ.
     private func runAdministratorScript(_ command: String, failureFallback: String) -> SleepSettingResult {
         let script = "do shell script \"\(Self.appleScriptEscaped(command))\" "
             + "with administrator privileges"

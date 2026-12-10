@@ -1,6 +1,4 @@
 #!/bin/bash
-# Strict verification of a production Let It Brew.app candidate. This verifies the
-# complete signed product before any installed bundle or service is touched.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"
@@ -84,15 +82,9 @@ DAEMON="$APP/Contents/Library/LaunchServices/LetItBrewDaemon"
 HELPER="$APP/Contents/Helpers/letitbrew"
 INFO_PLIST="$APP/Contents/Info.plist"
 PLISTS_DIR="$APP/Contents/Library/LaunchDaemons"
-# Desktop notifications live in this framework so the main executable never
-# links UserNotifications: Let It Brew 1.0.x refuses an update whose main
-# executable, daemon or helper does.
 FRAMEWORKS_DIR="$APP/Contents/Frameworks"
 ALERTS="$FRAMEWORKS_DIR/LetItBrewAlerts.framework"
 ALERTS_BIN="$ALERTS/Versions/A/LetItBrewAlerts"
-# Rollback restores the old bundle, which is pre-framework when it is 1.0.x.
-# Only --restored skips the framework checks, and only when Contents/Frameworks
-# is entirely absent; a present one is fully checked.
 CHECK_ALERTS=1
 if [ "$MODE" = "--restored" ] && [ ! -e "$FRAMEWORKS_DIR" ] && [ ! -L "$FRAMEWORKS_DIR" ]; then
     CHECK_ALERTS=0
@@ -285,7 +277,6 @@ fi
 stray_linkage=0
 while IFS= read -r -d '' file; do
     [ "$file" = "$ALERTS_BIN" ] && continue
-    # Skip otool's first line, which names the file rather than a load command.
     if /usr/bin/otool -L "$file" 2>/dev/null | /usr/bin/tail -n +2 | /usr/bin/grep -qi UserNotifications; then
         echo "FAIL: ${file#"$APP/Contents/"} links UserNotifications outside LetItBrewAlerts.framework" >&2
         stray_linkage=1

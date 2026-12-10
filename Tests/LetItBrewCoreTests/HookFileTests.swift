@@ -18,12 +18,6 @@ private func assertEntry(_ group: [String: Any], command: String = "c", timeout:
     #expect(first?["timeout"] as? Int == timeout)
 }
 
-/// Walks every group and every entry under one event's swept value, asserting
-/// exact counts and exact contents at each level. No `compactMap`, `.first`,
-/// or `?? []` anywhere: those are lossy and would let an extra or malformed
-/// survivor pass unnoticed. `zip` is safe here because the preceding
-/// `#expect` on `.count` already fails the test if the lengths disagree, so
-/// nothing past the shorter length goes unchecked for a reason that matters.
 private func assertExactSurvivingGroups(
     _ value: Any?, expectedCommandsPerGroup: [[String]]
 ) throws {
@@ -51,14 +45,10 @@ private func assertExactSurvivingGroups(
 }
 
 @Test func bareMarkerTextWithoutTheSentinelIsNotOurs() {
-    // The marker string appearing anywhere is not enough; only the exact
-    // trailing sentinel comment counts.
     #expect(!HookFile.isOurs(["type": "command", "command": "echo \(marker) reminder"], marker: marker))
 }
 
 @Test func ownershipMatchesTheFullSentinelNotAPrefix() {
-    // A marker that is a prefix of another marker must not own the other's
-    // entries: "__test_marker" must not swallow "__test_marker_v2".
     let otherMarker = "\(marker)_v2"
     let theirCommand = "theirs\(HookFile.ownershipComment(marker: otherMarker))"
     let hooks: [String: Any] = ["Stop": [group(["mine\(ours)", theirCommand])]]
@@ -69,9 +59,6 @@ private func assertExactSurvivingGroups(
 }
 
 @Test func ownershipMatchesTheFullSentinelNotAPrefixInReverse() {
-    // The collision must not swallow entries in the other direction either:
-    // sweeping with the LONGER marker "__test_marker_v2" must not claim the
-    // SHORTER marker's "__test_marker" entry.
     let otherMarker = "\(marker)_v2"
     let shortCommand = "mine\(ours)"
     let longCommand = "theirs\(HookFile.ownershipComment(marker: otherMarker))"
@@ -88,7 +75,6 @@ private func assertExactSurvivingGroups(
     #expect(kept.count == 1)
     let survivingGroup = try #require(kept.first as? [String: Any])
     let entries = try #require(survivingGroup["hooks"] as? [Any])
-    // Raw count first: catches an extra survivor a lossy projection would hide.
     #expect(entries.count == 1)
     let entry = try #require(entries.first as? [String: Any])
     #expect(Set(entry.keys) == ["type", "command"])
@@ -106,9 +92,6 @@ private func assertExactSurvivingGroups(
 }
 
 @Test func stripLeavesAGroupWithNoOwnedEntryCompletelyUntouched() {
-    // A group with an empty "hooks" array plus foreign metadata (a matcher)
-    // contains none of ours and must survive with every key intact — not be
-    // pruned just because the surviving hooks array happens to be empty.
     let untouched: [String: Any] = ["hooks": [], "matcher": "*", "extra": 1]
     let groups: [Any] = [untouched]
     let kept = HookFile.strip(groups, marker: marker)
@@ -184,7 +167,6 @@ private func assertExactSurvivingGroups(
     let other = try #require(swept["Other"] as? [Any])
     #expect(other.count == 2)
 
-    // First group: exact key set, exact single entry, exact fields on it.
     let first = try #require(other.first as? [String: Any])
     #expect(Set(first.keys) == ["hooks"])
     let firstEntries = try #require(first["hooks"] as? [Any])
@@ -194,8 +176,6 @@ private func assertExactSurvivingGroups(
     #expect(firstEntry["type"] as? String == "command")
     #expect(firstEntry["command"] as? String == "theirs only")
 
-    // Second group: exact key set, "hooks" still an empty array (type
-    // included, not merely "present"), foreign "matcher" value unchanged.
     let second = try #require(other.last as? [String: Any])
     #expect(Set(second.keys) == ["hooks", "matcher"])
     let secondHooks = try #require(second["hooks"] as? [Any])

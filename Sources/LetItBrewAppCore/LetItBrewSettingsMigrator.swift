@@ -1,5 +1,3 @@
-/// Storage boundary for the one-time migration from the removed three-state
-/// hold controls to Let It Brew's explicit pause and closed-lid choices.
 public protocol LetItBrewSettingsMigrationPersisting: Sendable {
     func loadMigrationCompleted() -> Bool
     func loadExplicitPause() -> Bool?
@@ -29,9 +27,6 @@ public struct LetItBrewSettingsMigrationResult: Equatable, Sendable {
 }
 
 public enum LetItBrewSettingsMigrator {
-    /// Migrates legacy values exactly once. Explicit modern choices always win.
-    /// Missing values use the beta defaults: automatic system holds and
-    /// closed-lid support enabled.
     public static func migrateIfNeeded(
         using persistence: any LetItBrewSettingsMigrationPersisting
     ) -> LetItBrewSettingsMigrationResult {

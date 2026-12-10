@@ -10,11 +10,6 @@ public enum AutomaticHookMutationDecision: Equatable, Sendable {
     }
 }
 
-/// Hook definitions embed the running helper's absolute path. Persisting a
-/// path from Downloads, a DMG, App Translocation, DerivedData, or `/tmp`
-/// immediately makes the integration stale and invalidates Codex approval.
-/// Only a `.app` installed as a direct child of `/Applications` is stable
-/// enough for Let It Brew to write agent configuration automatically.
 public enum AutomaticHookMutationPolicy {
     public static func evaluate(appBundleURL: URL) -> AutomaticHookMutationDecision {
         let bundle = appBundleURL.resolvingSymlinksInPath().standardizedFileURL

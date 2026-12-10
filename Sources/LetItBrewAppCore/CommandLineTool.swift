@@ -1,17 +1,10 @@
 import Foundation
 import LetItBrewCore
 
-/// Where the `letitbrew` command-line tool can live. `root` is `/` on a real
-/// Mac; tests point it at a temporary directory.
 public struct CommandLineToolLocations: Equatable, Sendable {
-    /// The CLI inside this app bundle, `…/Contents/Helpers/letitbrew`.
     public let bundledCLI: String
-    /// The link Settings installs and removes.
     public let link: String
-    /// Homebrew on Intel shares `/usr/local`; its Caskroom tells its link
-    /// apart from ours, since both point at the app bundle.
     let intelCaskroom: String
-    /// Homebrew on Apple Silicon links `$(brew --prefix)/bin/letitbrew`.
     let appleSiliconHomebrewLink: String
 
     public init(bundledCLI: String, root: String = "/") {
@@ -25,16 +18,11 @@ public struct CommandLineToolLocations: Equatable, Sendable {
 
 public enum CommandLineToolState: Equatable, Sendable {
     case notInstalled
-    /// Our link in `/usr/local/bin`; the only state that may be removed.
     case installed
     case installedByHomebrew
-    /// Another app's file or link is at `/usr/local/bin/letitbrew`.
     case blocked
 }
 
-/// Detects who owns `letitbrew` on the PATH and builds the commands that
-/// install or remove our link. The commands run as root behind the
-/// administrator prompt, so each re-checks the disk before it changes it.
 public enum CommandLineTool {
     public static func state(at locations: CommandLineToolLocations) -> CommandLineToolState {
         switch occupant(of: locations.link, locations: locations) {
@@ -53,9 +41,6 @@ public enum CommandLineTool {
         }
     }
 
-    /// Links `/usr/local/bin/letitbrew` to the bundled CLI, creating
-    /// `/usr/local/bin` if needed. Never replaces anything. `nil` unless
-    /// nothing is installed.
     public static func installCommand(at locations: CommandLineToolLocations) -> String? {
         guard state(at: locations) == .notInstalled else { return nil }
         let link = shellQuoted(locations.link)
@@ -63,8 +48,6 @@ public enum CommandLineTool {
         return "[ ! -e \(link) ] && [ ! -L \(link) ] && /bin/mkdir -p \(directory) && /bin/ln -sh \(shellQuoted(locations.bundledCLI)) \(link)"
     }
 
-    /// Deletes our link, and only while it still points where it did when
-    /// checked. `nil` unless our link is installed.
     public static func removeCommand(at locations: CommandLineToolLocations) -> String? {
         guard state(at: locations) == .installed,
               case .letItBrew(let destination) = occupant(of: locations.link, locations: locations)
@@ -73,8 +56,6 @@ public enum CommandLineTool {
         return "[ -L \(link) ] && [ \"$(/usr/bin/readlink \(link))\" = \(shellQuoted(destination)) ] && /bin/rm \(link)"
     }
 
-    /// AppleScript that shows the standard macOS administrator prompt, then
-    /// runs `command` as root.
     public static func administratorAppleScript(running command: String) -> String {
         let escaped = command
             .replacingOccurrences(of: "\\", with: "\\\\")
@@ -105,7 +86,6 @@ public enum CommandLineTool {
         return .other
     }
 
-    /// True for anything at `path`, including a dangling link.
     private static func exists(_ path: String) -> Bool {
         (try? FileManager.default.attributesOfItem(atPath: path)) != nil
     }
@@ -115,10 +95,8 @@ public enum CommandLineTool {
     }
 }
 
-/// How an `osascript` run of the administrator prompt ended.
 public enum CommandLineToolAuthorization: Equatable, Sendable {
     case succeeded
-    /// The person chose Cancel; nothing was changed.
     case cancelled
     case failed(String)
 
@@ -133,7 +111,6 @@ public enum CommandLineToolAuthorization: Equatable, Sendable {
     }
 }
 
-/// Settings → General → Command-line tool wording for each state.
 public struct CommandLineToolPresentation: Equatable, Sendable {
     public enum Action: Equatable, Sendable {
         case install

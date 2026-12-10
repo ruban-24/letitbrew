@@ -6,9 +6,6 @@ private struct DanglingSymlink: Error { let path: String }
 private struct UnsafeTarget: Error { let path: String }
 private struct TestFault: Error { let name: String }
 
-/// Fault injection is deliberately unavailable outside an explicitly anchored
-/// test home.  It lets the shell contract exercise the actual command ordering
-/// without adding a production mutation path.
 private func hasTestFault(_ name: String, filesystem: CommandFilesystem) -> Bool {
     filesystem.testHome != nil && ProcessInfo.processInfo.environment["LETITBREW_TEST_FAULT"] == name
 }
@@ -23,9 +20,6 @@ func resolvedCLIPath() -> String {
     var size: UInt32 = 0; _NSGetExecutablePath(nil, &size)
     var buffer = [Int8](repeating: 0, count: Int(size)); _NSGetExecutablePath(&buffer, &size)
     let resolved = URL(fileURLWithPath: String(decoding: buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)).resolvingSymlinksInPath().standardizedFileURL.path
-    // Foundation's URL normalization does not consistently collapse the
-    // Darwin `/tmp` alias. Persistent hooks must embed the same canonical
-    // executable identity an external process receives through realpath(3).
     if let canonical = realpath(resolved, nil) {
         defer { free(canonical) }
         return String(cString: canonical)
@@ -33,9 +27,6 @@ func resolvedCLIPath() -> String {
     return resolved
 }
 
-/// One command owns the test-home directory descriptor.  The environment is
-/// read once here; selected test targets retain this anchor instead of being
-/// checked by path and reopened later.
 private final class CommandFilesystem {
     let anchor: DirectoryAnchor
     let testHome: DirectoryAnchor?
@@ -97,13 +88,9 @@ private func loadRegistry(_ filesystem: CommandFilesystem) throws -> LoadedRegis
 
 private func saveRegistry(_ registry: AgentInstallRegistry, basedOn capture: CapturedExactFile) throws -> CapturedExactFile {
     let data = try JSONEncoder().encode(registry)
-    // The returned still-bound capture is the only baseline for a later save
-    // in this command.  Do not reconstruct the registry URL or reopen it.
     return try AtomicFile.write(data, replacing: capture, permissions: .exact(0o600))
 }
 
-/// Follow a user-owned JSON symlink exactly once at Connect, then record the
-/// final file.  A dangling link is not treated as an absent configuration.
 private func resolveJSONTarget(_ configured: ExactFileTarget, filesystem: CommandFilesystem) throws -> ExactFileTarget {
     do { return try configured.resolvingAnchoredFinalSymlink() }
     catch { throw DanglingSymlink(path: configured.displayPath) }
@@ -193,8 +180,6 @@ func runUninstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                             : AtomicFile.RaceHooks()
                         try AtomicFile.remove(observed, expectedData: existing, hooks: hooks)
                     } else if !(try validate(agent: agent, data: existing, cli: cli)).isAbsent {
-                        // A stale registry retry only clears its record; it
-                        // never reformats a clean/foreign JSON replacement.
                         try throwTestFault("vendor-remove", filesystem: filesystem)
                         let output = try replacement(agent: agent, data: existing, cli: cli, removing: true)!
                         _ = try AtomicFile.write(output, replacing: observed)
@@ -236,8 +221,6 @@ func runDoctor(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
     return agentsHealthy && leaseHealthy ? 0 : 1
 }
 
-/// Hidden handoff used by the app.  It verifies the inspection snapshot and
-/// repeats pure validation before any registry or vendor change.
 func runPrepareExact(agent: AgentID, input: Data) -> Int32 {
     do {
         let preparation = try JSONDecoder().decode(ExactTargetPreparation.self, from: input)

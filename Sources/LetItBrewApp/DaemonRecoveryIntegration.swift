@@ -245,9 +245,6 @@ struct LiveDaemonServiceController: DaemonServiceControlling {
         } catch {
             switch DaemonRegistration.disposition(of: error) {
             case .alreadyRegistered:
-                // Verification still requires the exact bounded handshake;
-                // this only treats the requested registration postcondition
-                // as already satisfied.
                 return .succeeded
             case .approvalRequired:
                 return .approvalRequired(message: Self.approvalInstructions)
@@ -289,19 +286,10 @@ enum LiveDaemonRecoveryContext {
     }
 }
 
-/// A reconciliation refusal, carried as a message the uninstall flow shows the
-/// user. A dedicated type rather than `String` so no retroactive stdlib
-/// conformance is needed.
 struct DaemonUninstallPreparationFailure: Error {
     let message: String
 }
 
-/// The three-way outcome uninstall's `reconcileDaemon` gate needs.
-/// `.absent` and `.failed` are both a `connect()` failure, and they must be
-/// told apart: `.absent` lets uninstall proceed (there is no service to
-/// reconcile), `.failed` blocks it (a service exists and would be abandoned
-/// mid-debt). See `LiveDaemonUninstallPreparer.reconcile()` for exactly which
-/// `DaemonConnectionFailure` cases land in each.
 enum DaemonUninstallReconciliationOutcome {
     case reconciled(
         sleepDisabledBaseline: Bool,
@@ -311,22 +299,12 @@ enum DaemonUninstallReconciliationOutcome {
     case failed(DaemonUninstallPreparationFailure)
 }
 
-/// Forces the healthy daemon to reconcile any owed `disablesleep` restore
-/// before uninstall removes the app. Success is what causes the root-owned
-/// `sleep-debt.json` to delete itself, which is why uninstall needs no admin
-/// prompt. A fresh connection is required: `prepareForUpgrade` is authorized
-/// by this handshake, and `DaemonConnection` handshakes exactly once.
 enum LiveDaemonUninstallPreparer {
     static func reconcile() async -> DaemonUninstallReconciliationOutcome {
         let connection: DaemonConnection
         do {
             connection = try DaemonConnection()
         } catch {
-            // A certificate-free development build cannot authenticate a
-            // daemon, but that must not strand one-click uninstall when no
-            // service exists. Probe only the two product-owned service names
-            // without a signing requirement. Structured 4099 is affirmative
-            // absence; every other result still blocks.
             if let identifier = Bundle.main.bundleIdentifier,
                [
                    BackgroundServiceEligibility.productionAppIdentifier,
@@ -359,22 +337,6 @@ enum LiveDaemonUninstallPreparer {
             }
         if case .failure(let error) = handshake {
             connection.invalidate()
-            // A `.transportUnreachable` from this FIRST connect attempt is
-            // ambiguous by construction — "I could not reach it" is not
-            // evidence of absence, because a registered daemon that crashed,
-            // was rejected during XPC authentication, or dropped the
-            // connection before replying looks identical from here unless we
-            // inspect the underlying transport error. Only
-            // `DaemonConnectionAbsenceClassifier` reading `domain`/`code` can
-            // tell "no such service" apart from "a live service reached us
-            // and then failed" — see its doc comment for the empirical
-            // evidence. Every other `DaemonConnectionFailure` case here
-            // (incompatibleVersion, legacyOrUnidentified, staleBuild,
-            // reconciliationBlocked, handshakeTimedOut, the local
-            // `.unavailable` "Invalid XPC interface." cast failure, ...)
-            // requires a live process to have actually accepted the
-            // connection and taken part in the handshake, or proves nothing
-            // about the service either way — both must block.
             if let failure = error as? DaemonConnectionFailure,
                case .transportUnreachable(let domain, let code, _) = failure,
                DaemonConnectionAbsenceClassifier.classify(domain: domain, code: code)
@@ -391,11 +353,6 @@ enum LiveDaemonUninstallPreparer {
             ))
         }
 
-        // We only reach here after a successful handshake, i.e. a live
-        // daemon just proved it exists. Any failure from this point on
-        // (including a fresh `.unavailable` if it drops the connection
-        // mid-preparation) is that proven daemon refusing or disappearing
-        // mid-operation, never "absent" — it must block.
         return await withCheckedContinuation { continuation in
             connection.prepareForUpgrade { result in
                 connection.invalidate()

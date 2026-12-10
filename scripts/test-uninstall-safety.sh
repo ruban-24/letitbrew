@@ -1,12 +1,4 @@
 #!/bin/bash
-# Uninstall must remove every Let It Brew-owned artifact and nothing else.
-#
-# Runs the real helper against a throwaway LETITBREW_TEST_HOME, so the user's
-# live agent hook and plugin files are never touched.
-# Covers the filesystem-effect steps only: the daemon gates and the self-trash
-# are attended procedures.
-#
-# Usage: scripts/test-uninstall-safety.sh ["/Applications/Let It Brew Dev.app/Contents/Helpers/letitbrew"]
 set -uo pipefail
 
 CLI="${1:-/Applications/Let It Brew Dev.app/Contents/Helpers/letitbrew}"
@@ -16,18 +8,6 @@ source "$SCRIPT_DIR/lib-power-baseline.sh"
 
 [ -x "$CLI" ] || { echo "FATAL: $CLI not found or not executable." >&2; exit 1; }
 
-# Exact ownership markers (Sources/LetItBrewCore/ClaudeHooks.swift,
-# CodexHooks.swift) — not the loose substring "letitbrew", which could match
-# text that has nothing to do with Let It Brew's own hook entries. Matched as
-# the trailing sentinel HookFile.isOurs actually checks (": # <marker>", see
-# Sources/LetItBrewCore/HookFile.swift), not as a bare substring anywhere in
-# the file, so a stray mention of the marker text elsewhere can't pass this.
-#
-# Known gap: this confirms SOME owned entry exists/is gone, not one owned
-# entry per installed event. Asserting per-event presence would mean
-# duplicating ClaudeHooks.events/CodexHooks.events here, which would silently
-# drift from the Swift source that actually defines them — left out on
-# purpose rather than reimplementing that contract in bash.
 CLAUDE_MARKER="__letitbrew_hook"
 CODEX_MARKER="__letitbrew_codex_hook"
 CLAUDE_MARKER_SUFFIX=": # ${CLAUDE_MARKER}\""
@@ -67,7 +47,6 @@ trap 'rm -rf "$TEST_HOME"' EXIT
 export LETITBREW_TEST_HOME="$TEST_HOME"
 mkdir -p "$TEST_HOME/.claude" "$TEST_HOME/.codex" "$TEST_HOME/.copilot/hooks" "$TEST_HOME/.config/opencode/plugins"
 
-# A user hook Let It Brew must never touch.
 cat > "$TEST_HOME/.claude/settings.json" <<'JSON'
 {
   "model": "opus",
@@ -95,8 +74,6 @@ if [ "$install_status" -ne 0 ]; then
     exit 1
 fi
 
-# Prove there is something for uninstall to remove. Without this, a helper
-# that installs nothing would make every absence check below pass vacuously.
 check "Let It Brew's Claude entries are present after install" \
     grep -qF "$CLAUDE_MARKER_SUFFIX" "$TEST_HOME/.claude/settings.json"
 check "Let It Brew's Codex entries are present after install" \
@@ -128,9 +105,6 @@ check "Let It Brew's Copilot entries are gone" bash -c '! grep -q __letitbrew_co
 copilot_foreign_after="$(python3 -c 'import json,sys; print(json.dumps(json.load(open(sys.argv[1]))["hooks"]["foreign"],sort_keys=True))' "$TEST_HOME/.copilot/hooks/letitbrew.json")"
 check "Copilot's complete foreign subtree survived unchanged" [ "$copilot_foreign_before" = "$copilot_foreign_after" ]
 
-# Every mergeable JSON target must refuse malformed bytes without a rewrite.
-# These are the post-uninstall configured paths, so there is no registry
-# record silently redirecting the test to a different target.
 for malformed in \
     "claude:$TEST_HOME/.claude/settings.json" \
     "codex:$TEST_HOME/.codex/hooks.json" \
@@ -146,8 +120,6 @@ for malformed in \
     check "a malformed $agent file was left byte-identical" cmp -s "$before" "$target"
 done
 
-# OpenCode owns a whole file and must refuse both an unowned same-name file
-# and a later final-component symlink, preserving the destination bytes.
 OPENCODE_PLUGIN="$TEST_HOME/.config/opencode/plugins/letitbrew.js"
 printf '// user plugin\n' > "$OPENCODE_PLUGIN"
 cp "$OPENCODE_PLUGIN" "$TEST_HOME/opencode-foreign-before.js"
@@ -162,9 +134,6 @@ uninstall_status=0
 check "uninstall opencode refuses a final symlink" [ "$uninstall_status" -eq 1 ]
 check "an OpenCode symlink destination was left byte-identical" cmp -s "$TEST_HOME/opencode-foreign-before.js" "$TEST_HOME/opencode-symlink-destination.js"
 
-# Use the executable command's test-only boundary seams to prove disconnect
-# ordering: a failed clear leaves the recorded stale target for a real retry,
-# while a post-quarantine active replacement survives the old owner's remove.
 BOUNDARY_HOME="$(mktemp -d /tmp/letitbrew-uninstall-boundary.XXXXXX)"
 mkdir -p "$BOUNDARY_HOME/.copilot/hooks"
 printf '{"version":1,"hooks":{"foreign":[1]}}' > "$BOUNDARY_HOME/.copilot/hooks/letitbrew.json"

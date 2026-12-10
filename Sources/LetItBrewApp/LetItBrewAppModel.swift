@@ -13,17 +13,12 @@ enum LetItBrewPresentationState: String {
 
 struct LetItBrewSnapshot: Sendable {
     let sessions: [SessionRecord]
-    /// Live `letitbrew hold` records; not agent sessions.
     let holds: [HoldRecord]
-    /// Held commands that exited and whose result alerts have not yet seen.
     var holdResults: [HoldResult] = []
-    /// Sessions hidden by disconnecting an agent or Stop Tracking: still
-    /// running, so alerts must not take them for ended.
     var hiddenSessionIDs: Set<String> = []
     let power: PowerState
     let clamshell: ClamshellStateReading
     let displays: ActiveDisplayTopologyReading
-    /// Children of agents with an approval wait; see `RunningApprovals`.
     let agentChildren: [AgentChildProcess]
     let now: Date
 }
@@ -239,7 +234,6 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var reason = "Your Mac can sleep"
     @Published private(set) var iconState: BrewIconState = .idle
     @Published private(set) var menuBarToolTip = "Watching for agents"
-    /// The icon family member shown in the menu bar, chosen in Settings.
     @Published var menuBarIcon: BrewIcon {
         didSet { defaults.set(menuBarIcon.rawValue, forKey: Keys.menuBarIcon) }
     }
@@ -247,10 +241,7 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var ownsHold = false
     @Published private(set) var isPaused: Bool
-    /// The Keep awake row while a manual session runs; nil shows the
-    /// duration buttons.
     @Published private(set) var keepAwakeRow: MenuKeepAwakeRunningPresentation?
-    /// Replaces the header detail line while a manual session runs.
     @Published private(set) var manualSessionHeaderDetail: String?
     @Published var onlyWhileConnectedToPower: Bool {
         didSet {
@@ -270,8 +261,6 @@ final class LetItBrewAppModel: ObservableObject {
             refreshNow()
         }
     }
-    /// Switches the Mac to Low Power Mode while agents work with the lid
-    /// closed, then restores the exact prior energy mode.
     @Published var useLowPowerModeWithLidClosed: Bool {
         didSet {
             defaults.set(
@@ -281,8 +270,6 @@ final class LetItBrewAppModel: ObservableObject {
             refreshNow()
         }
     }
-    /// The last Low Power Mode switch failure, shown in Settings until a
-    /// later switch succeeds.
     @Published private(set) var lowPowerModeMessage: String?
     @Published private(set) var currentPower = PowerState(
         onBattery: false,
@@ -305,13 +292,9 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var hookActionInProgress = false {
         didSet {
             guard oldValue, !hookActionInProgress else { return }
-            // After the current update, because a finished change may still be
-            // publishing its result or starting its own follow-up.
             Task { [weak self] in self?.applyNextQueuedAgentChoice() }
         }
     }
-    /// Switches flipped while another connection change runs. Agent switches
-    /// stay live during those changes, so these wait their turn.
     @Published private var queuedAgentChoices: [(id: String, watched: Bool)] = []
     @Published private(set) var hookMessage: String?
     private var uninstallCycle = AgentUninstallCycle()
@@ -414,17 +397,11 @@ final class LetItBrewAppModel: ObservableObject {
     private var daemonHandshakeInFlight = false
     private var daemonHoldRequestState = DaemonHoldRequestState()
     private var requestedLidHold = false
-    /// Low Power Mode is nested in the confirmed lid-closed hold, on the same
-    /// daemon connection, and has its own single in-flight request.
     private var lowPowerRequestState = DaemonHoldRequestState()
     private var requestedLowPowerHold = false
-    /// A refused switch is not retried until the lid opens or work stops.
     private var lowPowerSwitchRefused = false
     private var nextLowPowerReleaseRetry = Date.distantPast
-    /// ProcessInfo can report the switched mode briefly after a restore.
     private var lowPowerOwnershipSettlesAt = Date.distantPast
-    /// Sources already in Low Power Mode before the switch: that mode stays the
-    /// person's own, so "Respect Low Power Mode" still applies to it.
     private var personalLowPowerSources: Set<PowerModeSource> = []
     private var requestedSystemHold = false
     private var phoneAlertHoldGrace = PhoneAlertHoldGrace()
@@ -433,9 +410,6 @@ final class LetItBrewAppModel: ObservableObject {
     private var nextDaemonHealthCheck = Date.distantPast
     private var sessionTrackingSuppressions: [SessionTrackingSuppression]
     private var wasPausedBeforeUninstall: Bool?
-    /// Positive intent is the only authority used for session visibility and
-    /// mutations.  The legacy negative key is consulted only by the one-time
-    /// migration below, then removed after this key has been persisted.
     private var connectedAgentIDs: Set<String> = []
     private var launchPreparations: [AgentLaunchPreparation] = []
     private var launchInspections: [AgentConnectionInspection] = []
@@ -530,7 +504,6 @@ final class LetItBrewAppModel: ObservableObject {
         batteryFloor = (Self.persistedDouble(
             defaults, key: Keys.batteryFloor, allowed: 5...50, fallback: 20
         ) / 5).rounded() * 5
-        // Alerts are opt-in for new installs and updates alike.
         let alertDefaults = AlertSettings()
         desktopAlerts = Self.persistedBool(
             defaults, key: Keys.desktopAlerts, fallback: alertDefaults.desktopAlerts
@@ -640,7 +613,6 @@ final class LetItBrewAppModel: ObservableObject {
 
     @discardableResult
     func allowMacToSleep() -> Bool {
-        // Pausing also ends a running manual session.
         pauseController.pause()
         isPaused = true
         keepAwakeRow = nil
@@ -686,23 +658,11 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    /// The uninstall `releaseHolds` gate's version of the Release action.
-    /// `allowMacToSleep()` only fires the daemon-side lid-hold release via
-    /// `synchronizeDaemonHold()` and moves on — that call's XPC completion
-    /// runs later, asynchronously, on its own. This waits for that attempt
-    /// (or one a poll tick already had in flight) to actually settle and
-    /// reports whether both local assertions and a connected daemon hold are
-    /// confirmed released. An unavailable daemon is verified by uninstall's
-    /// fresh reconciliation gate immediately afterward. See
-    /// PowerAssertions.swift's IMPORTANT 3 for the same discipline applied to
-    /// the local assertion.
     func releaseHoldsAwaitingConfirmation() async -> Bool {
         let daemonConfirmationRequired = daemonAvailable
         let localHoldsReleased = allowMacToSleep()
         guard daemonConfirmationRequired else { return localHoldsReleased }
 
-        // Bounded: a wedged daemon completion must not hang uninstall
-        // forever. Not settling within two seconds is treated as failure.
         await waitForDaemonHoldRequest()
         let daemonReleased = !daemonHoldRequestState.isInFlight
             && daemonAvailable
@@ -839,9 +799,6 @@ final class LetItBrewAppModel: ObservableObject {
             return
         }
 
-        // Set synchronously. SwiftUI writes a confirmation dialog's binding
-        // to false after every button, including Install; this distinguishes
-        // the confirmed operation from a real cancellation.
         updateInProgress = true
         updateConfirmationSurface = nil
         updateState = state
@@ -858,9 +815,6 @@ final class LetItBrewAppModel: ObservableObject {
                 self.updateConfirmationSurface = nil
             }
             if case .readyToQuit = self.updateState {
-                // Give SwiftUI one main-actor turn to dismiss the dialog before
-                // asking AppKit to terminate, matching the proven uninstall
-                // modal-dismissal discipline.
                 DispatchQueue.main.async {
                     NSApp.terminate(nil)
                 }
@@ -951,8 +905,6 @@ final class LetItBrewAppModel: ObservableObject {
         uninstallReportIsPresented = false
     }
 
-    /// One copyable block for a bug report. Deliberately carries no project
-    /// paths or agent configuration.
     func uninstallDiagnostic(for failures: [UninstallFailure]) -> String {
         failures
             .map { "\($0.step.rawValue): \($0.diagnostic)" }
@@ -962,13 +914,6 @@ final class LetItBrewAppModel: ObservableObject {
     private func runUninstall(
         _ operation: @escaping (UninstallCoordinator) async -> Void
     ) -> Bool {
-        // Uninstall removes the same hook entries and login item that a
-        // hook-refresh or Launch-at-Login change mutates in its own
-        // untracked task; without this, an agent repair could re-install
-        // hook entries while uninstall is removing them. Reusing the
-        // model's existing in-progress flags avoids new state for the same
-        // mutual exclusion `refreshAgentHooks`/`disconnectAgents`/
-        // `setLaunchAtLogin` enforce from their side below.
         guard !uninstallInProgress,
               !hookActionInProgress,
               !loginItemUpdateInProgress,
@@ -989,12 +934,6 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func terminateAfterUninstallUISettles() {
-        // The confirmation dialog or leftovers sheet is still dismissing when
-        // the coordinator reaches `.finished`. Asking AppKit to terminate in
-        // that same main-actor turn can be ignored while the modal UI is
-        // active, leaving the process running from the bundle now in Trash.
-        // Queue termination after SwiftUI has observed the finished state and
-        // dismissed its presentation.
         DispatchQueue.main.async {
             NSApp.terminate(nil)
         }
@@ -1007,10 +946,7 @@ final class LetItBrewAppModel: ObservableObject {
         refreshNow()
     }
 
-    /// Starts a manual session, replacing any running one. Starting one turns
-    /// Let It Brew back on if it was paused.
     func startManualSession(_ length: ManualSessionLength) {
-        // Uninstall has released every hold; a session must not take one back.
         guard !uninstallInProgress, uninstallState == .idle else { return }
         pauseController.startManualSession(length, now: Date())
         if isPaused, !pauseController.isPaused {
@@ -1032,9 +968,6 @@ final class LetItBrewAppModel: ObservableObject {
         refreshNow()
     }
 
-    /// Compatibility for the existing popover while its controls are being
-    /// replaced. The user action now creates the same persisted pause as
-    /// `allowMacToSleep()` rather than mutating the old hold-mode settings.
     func releaseLetItBrewHolds() {
         allowMacToSleep()
     }
@@ -1051,16 +984,12 @@ final class LetItBrewAppModel: ObservableObject {
         NSWorkspace.shared.open(SessionStorage.sessionsDirectory)
     }
 
-    /// Brings forward the terminal, editor, or agent app running a session.
     func bringSessionForward(agentPID: Int32) {
         if !SessionHostActivator.activate(agentPID: agentPID) {
             Self.logger.notice("No app was found for the selected session's agent process.")
         }
     }
 
-    /// Stops one session from contributing to either the menu or awake
-    /// decision. A newer genuine work edge automatically clears the durable
-    /// suppression for this same session.
     func stopTrackingSession(id: String, toolID: String) {
         guard let session = latestSnapshot?.sessions.first(where: {
             $0.id == id && $0.tool.caseInsensitiveCompare(toolID) == .orderedSame
@@ -1097,8 +1026,6 @@ final class LetItBrewAppModel: ObservableObject {
         disconnectAgents(failedCleanupIDs) { [weak self] _ in
             self?.refreshAgentHooks()
         }
-        // A rejected cleanup never enters the in-progress state or calls its
-        // completion, so the watched refresh can run immediately.
         if !hookActionInProgress {
             refreshAgentHooks()
         }
@@ -1149,8 +1076,6 @@ final class LetItBrewAppModel: ObservableObject {
         agentIDs: Set<String>,
         messageAfterRefresh: String? = nil
     ) {
-        // Must not start once uninstall has: uninstall removes these same
-        // hook entries, and a repair here would re-install them mid-teardown.
         guard !hookActionInProgress, !uninstallInProgress, !updateBlocksOtherActions else { return }
         let requested = agentIDs
             .intersection(Set(AgentID.allCases.map(\.rawValue)))
@@ -1223,8 +1148,6 @@ final class LetItBrewAppModel: ObservableObject {
         )
     }
 
-    /// Explicit API for the Agents overflow menu. Automatic setup respects
-    /// this durable choice until `connectAgent` is called.
     func disconnectAgent(_ id: String) {
         AgentConnectionActionCoordinator.perform(
             .disconnect,
@@ -1276,20 +1199,16 @@ final class LetItBrewAppModel: ObservableObject {
             return
         }
         while !queuedAgentChoices.isEmpty {
-            // Only the latest flip of a switch counts.
             let first = queuedAgentChoices[0]
             let watched = queuedAgentChoices.last { $0.id == first.id }?.watched ?? first.watched
             queuedAgentChoices.removeAll { $0.id == first.id }
             guard connectedAgentIDs.contains(first.id) != watched else { continue }
             setAgent(first.id, watched: watched)
-            // A rejected change starts nothing, so nothing else would apply the rest.
             if hookActionInProgress { return }
         }
     }
 
     func setLaunchAtLogin(_ enabled: Bool) {
-        // Must not start once uninstall has: uninstall itself turns off
-        // Launch at Login, and this must not race that.
         guard !loginItemUpdateInProgress, !uninstallInProgress, !updateBlocksOtherActions else { return }
         loginItemUpdateInProgress = true
         loginItemMessage = nil
@@ -1316,11 +1235,8 @@ final class LetItBrewAppModel: ObservableObject {
         AlertsTipPolicy.isShown(dismissed: alertsTipDismissed, desktopAlerts: desktopAlerts)
     }
 
-    /// Whether any alert channel is on, so the per-type choices matter.
-    /// Phone alerts count once a test has reached the server.
     var hasAlertChannel: Bool { desktopAlerts || phoneAlerts.isWorking }
 
-    /// Turning desktop alerts on asks for notification permission.
     func setDesktopAlerts(_ enabled: Bool) {
         desktopAlerts = enabled
         defaults.set(enabled, forKey: Keys.desktopAlerts)
@@ -1393,8 +1309,6 @@ final class LetItBrewAppModel: ObservableObject {
         uninstallingAll: Bool = false,
         completion: (([AgentHelperOperationResult]) -> Void)? = nil
     ) {
-        // Same mutual exclusion as refreshAgentHooks(): must not start once
-        // uninstall has, since uninstall removes these same hook entries.
         guard !hookActionInProgress, !uninstallInProgress, !updateBlocksOtherActions else { return }
         let requested = ids.intersection(Set(AgentID.allCases.map(\.rawValue)))
         guard !requested.isEmpty else { return }
@@ -1529,10 +1443,6 @@ final class LetItBrewAppModel: ObservableObject {
         )
     }
 
-    /// The one launch-time migration reads each catalog target exactly once,
-    /// before positive intent is persisted.  It never infers consent from an
-    /// absent file: pre-v2 migration is restricted by the policy to legacy
-    /// owned Claude/Codex records.
     private nonisolated static func initialLaunchDecision(
         defaults: UserDefaults,
         helperPath: String,
@@ -1596,9 +1506,6 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    /// Preserve the exact launch decision until its helper call is made.  The
-    /// runner cannot re-resolve an environment target; exact preparations are
-    /// encoded unchanged for the internal command.
     private func runLaunchPreparations() {
         guard !hookActionInProgress else { return }
         hookActionInProgress = true
@@ -1736,9 +1643,6 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    /// Read-only app-side half of the exact handoff. The snapshot and the
-    /// expected ownership state are serialized to the helper, which verifies
-    /// them again before it changes either registry or vendor configuration.
     private nonisolated static func prepareExact(
         agent: AgentID, cliPath: String, home: URL, environment: [String: String]
     ) -> ExactPreparationResult {
@@ -1882,8 +1786,6 @@ final class LetItBrewAppModel: ObservableObject {
                     details: details
                 ))
             } else {
-                // Healthy legacy files also take the hidden handoff: it records
-                // their exact path without rewriting bytes or prompting a restart.
                 let preparation = prepareExact(agent: .claude, cliPath: cliPath, home: home, environment: environment)
                 mutation = preparation.helper
                 inspection = preparation.inspection
@@ -1971,9 +1873,6 @@ final class LetItBrewAppModel: ObservableObject {
                         ))
                     } else {
                     if presentation.changedVendorBytes { changedAgents.append("Codex") }
-                    // Trust must classify the same selected exact target the
-                    // coordinator just inspected and prepared, not a newly
-                    // resolved ambient CODEX_HOME path.
                     let hooksURL = presentation.trustTarget!
                     let trust = LiveCodexHookTrustInspection.inspect(
                         executableURL: codexExecutable,
@@ -2029,9 +1928,6 @@ final class LetItBrewAppModel: ObservableObject {
             }
         }
 
-        // The remaining integrations share the exact helper protocol. They
-        // deliberately do not probe whether a vendor executable is installed:
-        // hook configuration is local and independent of that discovery.
         for agent in [AgentID.opencode, .copilot, .pi, .cursor, .gemini, .qwen, .kimi] where agentIDs.contains(agent.rawValue) {
             if disconnected.contains(agent.rawValue) {
                 health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .actionNeeded, details: ["Disconnected. Choose Connect to use this agent with Let It Brew."], disposition: .intentionallyDisconnected))
@@ -2145,9 +2041,6 @@ final class LetItBrewAppModel: ObservableObject {
                 loadRecords: { CopilotCancellation.reconcile(storage.loadAll()) },
                 ttl: 12 * 3_600
             )
-            // Live holds first: the CLI writes a result before the hold
-            // stops counting as live, so a hold missing from this read has
-            // its result on disk for the next one.
             let holdStorage = HoldStorage()
             let holds = holdStorage.loadLive()
             let snapshot = LetItBrewSnapshot(
@@ -2170,8 +2063,6 @@ final class LetItBrewAppModel: ObservableObject {
         ) else { return }
         latestAppliedSnapshotAt = read.startedAt
         apply(read.snapshot)
-        // Only an applied read has shown its results to alerts; a read that
-        // lost the race leaves them for the next one.
         let holdStorage = HoldStorage()
         read.snapshot.holdResults.forEach(holdStorage.removeResult)
     }
@@ -2241,9 +2132,6 @@ final class LetItBrewAppModel: ObservableObject {
         hasLoadedSessionSnapshot = true
     }
 
-    /// Both normal polls and synchronous connection actions flow through the
-    /// same visibility-and-suppression pipeline.  Passing the exact next
-    /// selection never allows a Stop Tracking suppression to reappear.
     private func applySnapshot(
         _ snapshot: LetItBrewSnapshot,
         connectedAgentIDs: Set<String>
@@ -2291,8 +2179,6 @@ final class LetItBrewAppModel: ObservableObject {
         settings.allowDisplaysToSleep = allowDisplaysToSleep
         settings.lidClosedFollowsSession = keepWorkingWithLidClosed
         currentPower = snapshot.power
-        // A session whose recorded agent process has exited neither shows nor
-        // holds. The same rule feeds `letitbrew watch` and `status`.
         let liveSessions = SessionStore.excludingExitedAgents(snapshot.sessions)
         let runningApprovals = RunningApprovals.observing(
             liveSessions, children: snapshot.agentChildren, now: snapshot.now
@@ -2312,7 +2198,6 @@ final class LetItBrewAppModel: ObservableObject {
             now: snapshot.now,
             previousIDs: sessions.map(\.id)
         )
-        // Waiting sessions are listed in their own section, not their folder.
         sessionGroups = MenuRepositoryPresentationPolicy.groups(
             from: nextSessions.filter { !$0.isWaiting },
             previousIDs: sessionGroups.map(\.id)
@@ -2350,8 +2235,6 @@ final class LetItBrewAppModel: ObservableObject {
             )
         }
 
-        // Alerts judge the hold this poll wants, before any grace keeps the
-        // old one for their phone sends.
         let isKeepingAwake = intent.system
             || (intent.lidClosed && daemonHoldRequestState.confirmedHold == true)
         let alerts = evaluateAlerts(
@@ -2412,8 +2295,6 @@ final class LetItBrewAppModel: ObservableObject {
             connectToDaemon()
         }
 
-        // A constraint explains a release only for agents or holds that
-        // would hold.
         releaseConstraint = if !decision.wantedBy.isEmpty {
             if !snapshot.power.trusted {
                 .powerUnavailable
@@ -2476,8 +2357,6 @@ final class LetItBrewAppModel: ObservableObject {
     ) {
         let formatTime: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
         let session = pauseController.manualSession
-        // A session just started is newer than the snapshot re-applied for it;
-        // without this a fresh 30m session would read 0:31 until the next poll.
         let now = max(now, session?.startedAt ?? now)
         keepAwakeRow = session.map {
             MenuKeepAwakePresentationPolicy.running(
@@ -2610,9 +2489,6 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    /// True while Low Power Mode on the current source may be Let It Brew's
-    /// switch rather than the person's choice, so "Respect Low Power Mode"
-    /// must not release on it.
     private func ownsLowPowerMode(at now: Date, onBattery: Bool) -> Bool {
         if lowPowerRequestState.confirmedHold == true {
             return !personalLowPowerSources.contains(onBattery ? .battery : .charger)
@@ -2620,8 +2496,6 @@ final class LetItBrewAppModel: ObservableObject {
         return lowPowerRequestState.isInFlight || now < lowPowerOwnershipSettlesAt
     }
 
-    /// A switch may have changed the energy mode, and ProcessInfo can lag
-    /// behind it, so ownership outlasts any request that may have written.
     private func settleLowPowerOwnershipIfItMayHaveChanged() {
         guard lowPowerRequestState.confirmedHold == true || lowPowerRequestState.isInFlight
         else { return }
@@ -2630,8 +2504,6 @@ final class LetItBrewAppModel: ObservableObject {
 
     private func updateLowPowerRequest(snapshot: LetItBrewSnapshot) {
         let now = snapshot.now
-        // An external display means the Mac is in use as a desktop, not
-        // working unattended with its lid shut.
         requestedLowPowerHold = useLowPowerModeWithLidClosed
             && requestedLidHold
             && daemonHoldRequestState.confirmedHold == true
@@ -2656,7 +2528,6 @@ final class LetItBrewAppModel: ObservableObject {
         if desired {
             guard lowPowerRequestState.confirmedHold != true, !lowPowerSwitchRefused else { return }
         } else {
-            // Only a hold this app took, or an unconfirmed release, needs one.
             guard lowPowerRequestState.confirmedHold == true
                     || lowPowerRequestState.releaseConfirmationRequired,
                   now >= nextLowPowerReleaseRetry
@@ -2679,7 +2550,6 @@ final class LetItBrewAppModel: ObservableObject {
                       self.lowPowerRequestState.complete(request, succeeded: succeeded),
                       self.daemonConnection === connection
                 else { return }
-                // Success, rollback, and restore can all have changed it.
                 self.lowPowerOwnershipSettlesAt = Date().addingTimeInterval(3)
                 switch result {
                 case .success(let personalSources):
@@ -2709,7 +2579,6 @@ final class LetItBrewAppModel: ObservableObject {
         )))
         daemonHandshakeInFlight = false
         daemonHoldRequestState.replaceConnection()
-        // Disconnecting makes the daemon restore the energy mode it switched.
         settleLowPowerOwnershipIfItMayHaveChanged()
         lowPowerRequestState.replaceConnection()
         daemonConnection?.invalidate()
@@ -2772,9 +2641,6 @@ final class LetItBrewAppModel: ObservableObject {
             || (requestedLidHold && daemonHoldRequestState.confirmedHold == true)
     }
 
-    /// Alerts judge the same Waiting and Working the menu shows. Every poll
-    /// moves the snapshot on, even with alerts off, so turning them on later
-    /// never alerts for a wait already under way.
     private func evaluateAlerts(
         _ liveSessions: [SessionRecord],
         runningApprovals: RunningApprovals,
@@ -2796,8 +2662,6 @@ final class LetItBrewAppModel: ObservableObject {
             case .waitingForAnswer: .answer
             default: nil
             }
-            // A subagent's record ends while its parent works on; only the
-            // parent session finishing is news.
             let isSubagent = HookRecordID(encoded: record.id)?.childID != nil
             return AlertSessionObservation(
                 id: record.id,
@@ -2810,8 +2674,6 @@ final class LetItBrewAppModel: ObservableObject {
                 agentPID: record.pid
             )
         }
-        // Hidden sessions are neither Working, Waiting, nor Idle, so hiding
-        // one never reads as its work finishing.
         let hidden = snapshot.hiddenSessionIDs.sorted().map {
             AlertSessionObservation(id: $0, agent: "", project: "", wait: nil,
                                     stateChangedAt: snapshot.now, agentPID: nil)
@@ -2842,7 +2704,6 @@ final class LetItBrewAppModel: ObservableObject {
             presence: readsLiveState
                 ? AlertPresenceReader.current(
                     lidClosed: snapshot.clamshell == .closed,
-                    // An unreadable topology counts as no external display.
                     externalDisplay: snapshot.displays == .externalDisplayActive
                 )
                 : AlertPresence(lidClosed: false, screenLocked: false, secondsSinceLastInput: 0),
@@ -2852,10 +2713,6 @@ final class LetItBrewAppModel: ObservableObject {
         return alerts
     }
 
-    /// Waits for the sends a grace keeps the hold for. The last one to
-    /// settle ends the grace; at its cap the grace ends anyway and every send
-    /// still going is dropped, so a late retry never lands after the Mac has
-    /// slept.
     private func awaitPhoneSends(_ sends: Task<Void, Never>) {
         guard phoneAlertHoldGrace.isKeeping else { return }
         let generation = phoneAlertHoldGrace.generation
@@ -2878,7 +2735,6 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    /// Applies the release a grace held back, without waiting for a poll.
     private func applyGraceRelease(_ hold: PhoneAlertHoldGrace.Hold?) {
         guard let hold else { return }
         if requestedSystemHold, !hold.system {

@@ -1,13 +1,4 @@
 #!/bin/bash
-# Hook install / repair / uninstall must never damage configuration
-# Let It Brew did not write.
-#
-# Runs the real signed CLI against a throwaway LETITBREW_TEST_HOME, so the
-# user's live ~/.claude/settings.json and ~/.codex/hooks.json are never
-# touched. Asserts the user's own config survives every operation
-# semantically, and that none of it moves the system power setting.
-#
-# Usage: scripts/test-hook-safety.sh ["/Applications/Let It Brew Dev.app/Contents/Helpers/letitbrew"]
 set -uo pipefail
 
 CLI="${1:-/Applications/Let It Brew Dev.app/Contents/Helpers/letitbrew}"
@@ -41,8 +32,6 @@ echo "test home: $TEST_HOME"
 BASELINE="$(baseline_read_sleepdisabled)"
 echo "SleepDisabled baseline: $BASELINE"
 
-# The user's own configuration: unrelated hooks plus settings Let It Brew must
-# never model, let alone drop on a round trip.
 cat >"$TEST_HOME/.claude/settings.json" <<'JSON'
 {
   "model": "claude-opus-5",
@@ -71,12 +60,6 @@ JSON
 cp "$TEST_HOME/.claude/settings.json" "$TEST_HOME/claude-before.json"
 cp "$TEST_HOME/.codex/hooks.json" "$TEST_HOME/codex-before.json"
 
-# Claude and Codex carry deliberately DIFFERENT ownership markers, so that
-# removing one integration can never strip the other's entries. Both must be
-# recognized here — matching only Claude's makes every Codex assertion pass
-# vacuously against zero entries.
-# Compares two config files ignoring Let It Brew-owned hook entries and
-# formatting. Anything else that differs is damage to the user's file.
 compare_ignoring_letitbrew() {
     python3 - "$1" "$2" <<'PY'
 import json, sys

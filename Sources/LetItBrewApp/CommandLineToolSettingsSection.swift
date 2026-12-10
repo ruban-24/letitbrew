@@ -2,9 +2,6 @@ import Foundation
 import LetItBrewAppCore
 import SwiftUI
 
-/// Settings → General → Command-line tool: links `/usr/local/bin/letitbrew`
-/// to the bundled CLI behind the standard administrator prompt. Agent hooks
-/// never use this link; they keep the absolute path inside the bundle.
 struct CommandLineToolSettingsSection: View {
     var actionsBlocked: Bool
     @State private var state = CommandLineTool.state(at: locations)

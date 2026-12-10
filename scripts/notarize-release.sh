@@ -1,6 +1,4 @@
 #!/bin/bash
-# Notarize Let It Brew's app and final DMG using only a named Keychain profile.
-# This script never accepts raw Apple IDs, passwords, API keys, or publication.
 set -uo pipefail
 
 RELEASE_SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"
@@ -222,8 +220,6 @@ release_notary_write_sums() {
     temp="${sums}.new.$$"
     [ "$(cd "$root" && /bin/pwd -P)" = "$(cd "$(dirname "$dmg")" && /bin/pwd -P)" ] || return 1
     [ "$(cd "$root" && /bin/pwd -P)" = "$(cd "$(dirname "$manifest")" && /bin/pwd -P)" ] || return 1
-    # This exact two-space format is parsed by the in-app updater. Do not rely
-    # on a checksum tool's presentation defaults for a release API contract.
     printf '%s  %s\n%s  %s\n' \
         "$dmg_sha" "$dmg_name" \
         "$manifest_sha" "$manifest_name" >"$temp" || return 1
@@ -355,7 +351,7 @@ release_notary_main() {
     release_notary_process_submission DMG dmg "$submitted_dmg" "$profile" "$timeout" "$manifest" "$root" || return 1
     submitted_sha="$(release_manifest_get "$manifest" DMG_NOTARY_SUBMITTED_SHA256)" || return 1
     if release_notary_xcrun stapler validate "$dmg" >/dev/null 2>&1; then
-        : # Resume after a successful staple that preceded final manifest journaling.
+        :
     else
         [ "$(release_sha256 "$dmg")" = "$submitted_sha" ] || { release_error "DMG changed between submission and stapling."; return 1; }
         release_notary_xcrun stapler staple "$dmg" || return 1

@@ -14,9 +14,6 @@ public struct AgentUninstallRowCompletion: Equatable, Sendable {
     }
 }
 
-/// The completion authority deliberately carries the already-cleared intent
-/// forward.  A late helper failure may add diagnostics and retry affordances,
-/// but has no mechanism to repersist or reconnect an agent.
 public struct AgentUninstallCompletion: Equatable, Sendable {
     public let selectedAgentIDs: Set<String>
     public let rows: [AgentUninstallRowCompletion]
@@ -29,9 +26,6 @@ public struct AgentUninstallCompletion: Equatable, Sendable {
     }
 }
 
-/// Retry state belongs to one explicit empty-selection uninstall cycle. A new
-/// positive intent or fresh uninstall clears stale failures, so a prior
-/// partial removal cannot suppress agents in a later full-catalog uninstall.
 public struct AgentUninstallCycle: Equatable, Sendable {
     public private(set) var failedAgentIDs: Set<String> = []
     public init() {}
@@ -46,8 +40,6 @@ public struct AgentUninstallCycle: Equatable, Sendable {
     public mutating func beginPositiveIntent() { failedAgentIDs = [] }
 }
 
-/// Positive selection is cleared before any best-effort helper removal.  A
-/// failed removal therefore cannot authorize a later install/repair pass.
 public enum AgentUninstallHooksCoordinator {
     public static func perform(
         selected: Set<String>,
@@ -62,9 +54,6 @@ public enum AgentUninstallHooksCoordinator {
         launchRemoval(Set(AgentID.allCases.map(\.rawValue)))
     }
 
-    /// Async hand-off used by the app model.  Intent and visibility are
-    /// cleared synchronously, then the retained helper completion is reduced
-    /// to presentation/retry data only.
     public static func performAsync(
         selected: Set<String>,
         persist: (Set<String>) -> Void,

@@ -27,15 +27,10 @@ public enum DaemonHoldResult: Equatable, Sendable {
     }
 }
 
-/// A Low Power Mode request's outcome. `personalSources` are the sources that
-/// were already in Low Power Mode before Let It Brew switched any: that mode is
-/// the person's own choice, so "Respect Low Power Mode" still applies to it.
 public enum DaemonLowPowerHoldResult: Equatable, Sendable {
     case applied(personalSources: Set<PowerModeSource>)
     case failed(String)
 
-    /// XPC-safe reply: success, message, and a bitmask of personal sources
-    /// (1 battery, 2 charger), or -1 on failure.
     public var reply: (succeeded: Bool, message: String?, personalSources: Int) {
         switch self {
         case .applied(let sources):
@@ -70,16 +65,6 @@ public enum DaemonUpgradePreparationResult: Equatable, Sendable {
     }
 }
 
-/// Serializes all clients around the single global `disablesleep` setting.
-/// A connection identifier may acquire at most one hold, holds union across
-/// clients, and the last release reconciles the durable debt.
-///
-/// A client that owns a lid-closed hold may also switch the Mac to Low Power
-/// Mode. That hold is nested inside the lid-closed one: releasing the
-/// lid-closed hold, or disconnecting, releases it too, and the last release
-/// restores each source's exact recorded energy mode. Low Power Mode never
-/// gates `disablesleep`: a failure to switch or restore it is reported, but
-/// cannot keep a Mac awake or block a lid-closed hold.
 public final class DaemonHoldCoordinator: @unchecked Sendable {
     private let lock = NSLock()
     private let debtStore: DaemonSleepDebtStoring
@@ -90,12 +75,8 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     private let pauseBeforeRetry: (TimeInterval) -> Void
     private var holders: Set<UUID> = []
     private var lowPowerHolders: Set<UUID> = []
-    /// Non-nil only after a successful upgrade preparation. The daemon then
-    /// remains quiesced until exit, closing the race between the baseline reply
-    /// and service unregistration.
     private var preparedUpgradeBaseline: Bool?
 
-    /// Energy mode restore attempts before an upgrade or uninstall proceeds.
     static let upgradeRestoreAttempts = 3
     static let upgradeRestoreRetryDelay: TimeInterval = 0.5
 
@@ -123,9 +104,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         withLock { lowPowerHolders.count }
     }
 
-    /// Retries abandoned restore debt even when no client remains to reconnect.
-    /// Ownership and reconciliation share the lock so a retry cannot release
-    /// a newly acquired hold. Upgrade preparation freezes further mutations.
     public func retryPendingRestoration() {
         withLock {
             guard preparedUpgradeBaseline == nil else { return }
@@ -134,13 +112,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         }
     }
 
-    /// Starts the retry that lets a failed final release recover even after the
-    /// app quits or crashes. Blocking `pmset` work stays off the listener's run
-    /// loop, and the coordinator serializes retries with client requests.
-    ///
-    /// This lives here, not in the daemon's `main.swift`: Swift 6 isolates a
-    /// closure written in top-level code to the main actor, so one running on
-    /// this queue traps at its first firing.
     public func startRestoreRetryTimer(
         interval: DispatchTimeInterval = .seconds(5)
     ) -> DispatchSourceTimer {
@@ -153,15 +124,11 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         return timer
     }
 
-    /// Restores an energy mode the previous daemon run left switched. Called
-    /// at launch beside `reconcileAtLaunch`, and independent of it.
     @discardableResult
     public func reconcilePowerModeAtLaunch() -> DaemonReconciliationResult {
         withLock { reconcilePowerModeDebt() }
     }
 
-    /// Switches every power source to Low Power Mode for a client that owns a
-    /// lid-closed hold, or releases that client's switch.
     public func setLowPowerMode(
         _ enabled: Bool,
         for connectionID: UUID
@@ -175,22 +142,14 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         }
     }
 
-    /// Called before the XPC listener starts. A valid marker is authoritative:
-    /// it records exactly what this daemon promised to restore before the
-    /// previous boot ended.
     @discardableResult
     public func reconcileAtLaunch() -> DaemonReconciliationResult {
         withLock { reconcileDebt() }
     }
 
-    /// Rechecks unresolved launch debt for each authenticated handshake. Active
-    /// holders imply that acquisition already completed reconciliation while
-    /// holding this same lock, so their intentional debt must not be restored.
     public func reconciliationReadiness() -> DaemonReconciliationReadiness {
         withLock {
             guard holders.isEmpty else { return .ready }
-            // Retries an energy mode restore that failed earlier. It never
-            // affects readiness: Low Power Mode cannot keep the Mac awake.
             if lowPowerHolders.isEmpty { _ = reconcilePowerModeDebt() }
             switch reconcileDebt() {
             case .clean, .clearedAlreadyRestored, .restored:
@@ -201,8 +160,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         }
     }
 
-    /// Returns the exact live baseline only after all owned debt is reconciled.
-    /// Existing holders are rejected before any read, write, or debt mutation.
     public func prepareForUpgrade() -> DaemonUpgradePreparationResult {
         withLock {
             if let preparedUpgradeBaseline {
@@ -220,12 +177,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
             case .blocked(let message):
                 return .failed(message)
             }
-            // Restore the energy mode before an upgrade or uninstall, retrying
-            // a passing failure, because no daemon follows an uninstall. A
-            // restore that still fails never blocks either: a later daemon
-            // reconciles the same record at launch, Low Power Mode cannot keep
-            // the Mac awake, and a record that can never be restored must not
-            // strand the upgrade or uninstall itself.
             for attempt in 0..<Self.upgradeRestoreAttempts {
                 if case .blocked = reconcilePowerModeDebt() {
                     if attempt + 1 < Self.upgradeRestoreAttempts {
@@ -303,9 +254,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     }
 
     private func release(for connectionID: UUID) -> DaemonHoldResult {
-        // Low Power Mode is nested in the lid-closed hold, so it goes first.
-        // Its restore failure never keeps disablesleep held. The app's
-        // periodic release confirmation retries a restore that failed.
         _ = releaseLowPower(for: connectionID)
         holders.remove(connectionID)
         guard holders.isEmpty else { return .applied }
@@ -382,8 +330,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         return .failed(message)
     }
 
-    /// With no holder left, every release also retries a restore an earlier
-    /// release could not finish. Without a record that costs one file read.
     private func releaseLowPower(for connectionID: UUID) -> DaemonHoldResult {
         lowPowerHolders.remove(connectionID)
         guard lowPowerHolders.isEmpty else { return .applied }
@@ -395,10 +341,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
         }
     }
 
-    /// Restores each recorded source to its exact prior energy mode. Unlike
-    /// `disablesleep`, an unreadable record is cleared without guessing a
-    /// value: Low Power Mode cannot keep a Mac awake, and blocking on it would
-    /// strand every later closed-lid hold.
     private func reconcilePowerModeDebt() -> DaemonReconciliationResult {
         guard let powerModeDebtStore else { return .clean }
         switch powerModeDebtStore.load() {
@@ -417,9 +359,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
             else {
                 return .blocked("Could not read the energy mode while restoring it.")
             }
-            // Values, not names, are compared and restored: a macOS update can
-            // rename `lowpowermode` to `powermode` between switch and restore,
-            // so each write uses the name the live system reports.
             var changed = false
             for source in debt.prior.sources {
                 guard let prior = debt.prior[source], let current = live[source] else { continue }
@@ -444,8 +383,6 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
                     )
                 }
             }
-            // A recorded source missing from the reading was not restored, so
-            // the record stays until every source reads back.
             guard debt.prior.sources.allSatisfy({ live[$0] != nil }) else {
                 return .blocked(
                     "A recorded power source is missing from the energy mode; the restore record remains."

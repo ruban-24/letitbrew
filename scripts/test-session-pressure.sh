@@ -1,7 +1,4 @@
 #!/bin/bash
-# Correctness pressure suite for concurrent session capture. Every cache and
-# test record uses an isolated location beneath /private/tmp; no user agent
-# configuration or Application Support directory is read.
 set -euo pipefail
 
 REPOSITORY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"

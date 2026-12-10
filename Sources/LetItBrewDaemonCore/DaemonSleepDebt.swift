@@ -32,9 +32,6 @@ public protocol DaemonSleepDebtStoring: AnyObject {
     func remove() -> Bool
 }
 
-/// Root-owned persistence for the `disablesleep` value Let It Brew may need to
-/// restore. The daemon writes this before touching pmset and removes it only
-/// after a read-back confirms the prior value.
 public final class FileDaemonSleepDebtStore: DaemonSleepDebtStoring {
     public let url: URL
 
@@ -65,8 +62,6 @@ public final class FileDaemonSleepDebtStore: DaemonSleepDebtStoring {
     }
 }
 
-/// The exact per-source energy mode recorded before Let It Brew switched this
-/// Mac to Low Power Mode for closed-lid work.
 public struct DaemonPowerModeDebt: Codable, Equatable, Sendable {
     public static let currentSchemaVersion = 1
 
@@ -97,8 +92,6 @@ public protocol DaemonPowerModeDebtStoring: AnyObject {
     func remove() -> Bool
 }
 
-/// Root-owned persistence for the energy mode, kept beside the sleep debt and
-/// following the same write-before-change, remove-after-read-back rule.
 public final class FileDaemonPowerModeDebtStore: DaemonPowerModeDebtStoring {
     public let url: URL
 
@@ -129,8 +122,6 @@ public final class FileDaemonPowerModeDebtStore: DaemonPowerModeDebtStoring {
     }
 }
 
-/// Shared file discipline for the daemon's restore records: atomic write,
-/// mode 0600, and a missing file that reads as "nothing to restore".
 enum DaemonRestoreRecordFile {
     enum Loaded<Record> {
         case none

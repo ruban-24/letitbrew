@@ -1,9 +1,6 @@
 public protocol DaemonHandshakeChecking: Sendable {
     func checkHandshake() async -> DaemonHandshakeResult
 
-    /// Must prepare the same authenticated stale-daemon session that produced
-    /// the refreshable handshake. A fresh connection is not equivalent because
-    /// it would reopen the acquisition race before unregistration.
     func prepareForRefresh() async -> DaemonRecoveryPreparationResult
 }
 
@@ -15,12 +12,10 @@ public protocol DaemonServiceControlling: Sendable {
 public protocol DaemonRecoveryPersisting: Sendable {
     func loadRecoverySnapshot() -> DaemonRecoveryPersistenceLoadResult
 
-    /// Must be durably written before an automatic unregister/register attempt.
     func recordAutomaticRefreshAttempt(
         _ identity: DaemonRecoveryIdentity
     ) -> DaemonRecoveryPersistenceWriteResult
 
-    /// Called only after an exact build/protocol match and healthy reconciliation.
     func recordHealthyIdentity(
         _ identity: DaemonRecoveryIdentity
     ) -> DaemonRecoveryPersistenceWriteResult
@@ -45,8 +40,6 @@ public struct DaemonRecoveryContext: Equatable, Sendable {
     }
 }
 
-/// Executes one serialized recovery decision. All system behavior is injected;
-/// AppCore itself never touches XPC, ServiceManagement, processes, or power state.
 public actor DaemonRecoveryCoordinator {
     public typealias StateObserver = @Sendable (DaemonRecoveryState) -> Void
 
@@ -83,9 +76,6 @@ public actor DaemonRecoveryCoordinator {
             return finishHealthy(expected: context.expectedIdentity)
         }
 
-        // The explicit off preference may still benefit from a successful
-        // handshake, but it prevents persistence reads and all service mutation
-        // after a failed/mismatched check.
         guard context.closedLidEnabled else {
             return emit(.deferredUntilEnabled)
         }

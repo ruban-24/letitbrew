@@ -2,8 +2,6 @@ import AppKit
 import LetItBrewAppCore
 import SwiftUI
 
-/// Settings → General → Appearance: one tile per menu-bar icon, each showing
-/// its awake animation. Choosing a tile switches the menu bar right away.
 struct AppearanceSettingsSection: View {
     @Binding var selection: BrewIcon
 
@@ -59,8 +57,6 @@ struct AppearanceSettingsSection: View {
     }
 }
 
-/// An icon's awake loop at preview size, timed like the menu bar. Reduce
-/// Motion and Low Power Mode hold it on one frame, as they do the menu bar.
 private struct AwakeIconPreview: View {
     let icon: BrewIcon
     private static let size: CGFloat = 30

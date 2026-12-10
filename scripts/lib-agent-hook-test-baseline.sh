@@ -1,6 +1,3 @@
-# Test-harness-only baseline selection for the isolated agent-hook contract.
-# Production and release scripts do not source this file.
-
 agent_hook_test_read_sleepdisabled() {
     if [ "${LETITBREW_TEST_AGENT_HOOK_SLEEP_DISABLED_BASELINE+x}" = x ]; then
         case "$LETITBREW_TEST_AGENT_HOOK_SLEEP_DISABLED_BASELINE" in

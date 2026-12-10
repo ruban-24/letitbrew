@@ -2,9 +2,6 @@ import CryptoKit
 import Darwin
 import Foundation
 
-/// Reads one already-open regular descriptor without silently accepting an
-/// interrupted syscall or a short read. Callers pair it with pre/post `fstat`
-/// evidence so the bytes, identity, and metadata are one coherent capture.
 typealias ExactFileRead = (Int32, UnsafeMutablePointer<UInt8>, Int) -> Int
 
 func readExactFileBytes(
@@ -27,9 +24,6 @@ func readExactFileBytes(
     return bytes
 }
 
-/// Immutable evidence for one exact filesystem name.  This is intentionally
-/// stronger than a modification date: a same-size edit with a restored mtime,
-/// or an inode replacement containing identical bytes, is still refused.
 public struct ExactFileSnapshot: Codable, Equatable, Sendable {
     public let path: String
     public let exists: Bool
@@ -84,10 +78,6 @@ struct AnyExactCodingKey: CodingKey {
     init?(intValue: Int) { stringValue = String(intValue); self.intValue = intValue }
 }
 
-/// Bytes and identity captured from one `O_NOFOLLOW` descriptor.  Callers
-/// derive their pure replacement exclusively from `data`, then carry this
-/// value into the compare-and-publish operation; no path re-read is needed
-/// between preflight and persistence.
 public struct ExactFileCapture: Equatable, Sendable {
     public let snapshot: ExactFileSnapshot
     public let data: Data?

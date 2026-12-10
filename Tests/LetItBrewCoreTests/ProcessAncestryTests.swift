@@ -14,7 +14,6 @@ private func table(_ rows: [(Int32, Int32, String)]) -> ProcessAncestry.Lookup {
         (40, 30, "sh"), (30, 20, "env"), (20, 10, "claude"), (10, 1, "zsh"),
     ])
     #expect(ProcessAncestry.hookAgentPID(startingAt: 40, lookup: lookup) == 20)
-    // A helper spawned without a shell names its agent directly.
     #expect(ProcessAncestry.hookAgentPID(startingAt: 20, lookup: lookup) == 20)
 }
 

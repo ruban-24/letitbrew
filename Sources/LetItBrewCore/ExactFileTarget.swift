@@ -8,9 +8,6 @@ final class OwnedFD {
     deinit { Darwin.close(rawValue) }
 }
 
-/// A retained parent directory together with the identity used to prove a
-/// fresh anchored traversal still reaches this very directory before a later
-/// mutation.  The descriptor remains the authority for all `*at` calls.
 final class BoundParent {
     let descriptor: OwnedFD
     let device: dev_t
@@ -105,9 +102,6 @@ public struct ExactFileTarget {
         guard fd >= 0 else { throw ExactFileSnapshotError.unreadable(displayPath) }
         return try CapturedExactFile.captureFromParent(target: self, parent: BoundParent(taking: OwnedFD(taking: fd)), name: url.lastPathComponent, displayPath: displayPath)
     }
-    /// Resolves only final-name JSON links beneath an anchored root.  The
-    /// link identity brackets `readlinkat`, and every destination is fed back
-    /// through the same structural anchor rather than a pathname prefix check.
     public func resolvingAnchoredFinalSymlink(maximumHops: Int = 32) throws -> ExactFileTarget {
         guard let root, relative != nil else { return self }
         var current = self; var hops = 0

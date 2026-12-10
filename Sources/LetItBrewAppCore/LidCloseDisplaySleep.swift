@@ -25,11 +25,6 @@ public enum LidCloseDisplaySleepAction: Equatable, Sendable {
     case sleepDisplays
 }
 
-/// Detects observed transitions into closed-lid operation without an external
-/// display and decides whether Let It Brew should immediately sleep displays. The
-/// command fires once when the lid closes in that topology or when the last
-/// external display disconnects while the lid remains closed. Startup and
-/// unreadable samples never synthesize a transition.
 public struct LidCloseDisplaySleepCoordinator: Sendable {
     private var previousClamshellState: ClamshellStateReading?
     private var previousDisplayTopology: ActiveDisplayTopologyReading?

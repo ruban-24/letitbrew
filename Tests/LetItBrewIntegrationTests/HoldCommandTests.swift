@@ -3,9 +3,6 @@ import Foundation
 import LetItBrewCore
 import Testing
 
-/// End-to-end tests of `letitbrew hold` against the built binary.
-/// Each run gets its own home (holds folder) and its own process group, so a
-/// signal sent to the group stands in for Ctrl-C in a terminal.
 @Suite(.serialized)
 struct HoldCommandTests {
     @Test func exitStatusPassesThrough() throws {
@@ -53,7 +50,6 @@ struct HoldCommandTests {
             "sh", HoldRun.marker,
         ])
         try run.waitForMarker()
-        // The CLI writes the record just after starting the command.
         let deadline = Date().addingTimeInterval(10)
         while run.storage.loadAll().isEmpty, Date() < deadline { usleep(20_000) }
 
@@ -93,7 +89,6 @@ struct HoldCommandTests {
         _ = try run.wait()
         #expect(run.storage.loadAll().count == 1)
 
-        // The orphaned command may linger as a zombie for a moment.
         let pruneDeadline = Date().addingTimeInterval(10)
         while !run.storage.loadLive().isEmpty, Date() < pruneDeadline {
             usleep(50_000)
@@ -161,13 +156,11 @@ struct HoldCommandTests {
     }
 
     @Test func pidOwnedByAnotherUserStillHolds() throws {
-        // launchd runs as root, so kill(1, 0) fails with EPERM.
         let run = try HoldRun(holdArguments: ["--pid", "1"])
         #expect(try run.waitForRecord().label == "Process 1")
         usleep(300_000)
         #expect(try run.isRunning())
 
-        // Stopped before the process exits, so a `&& next` does not run.
         kill(-run.pid, SIGINT)
         #expect(try run.wait() == 128 + SIGINT)
         #expect(run.storage.loadAll().isEmpty)
@@ -221,7 +214,6 @@ struct HoldCommandTests {
     }
 }
 
-/// Any symbol in this test image, to find where the image lives.
 private let imageAnchor: @convention(c) () -> Void = {}
 
 private struct HoldTestError: Error, CustomStringConvertible {
@@ -229,7 +221,6 @@ private struct HoldTestError: Error, CustomStringConvertible {
 }
 
 private final class HoldRun {
-    /// Replaced in `command` with this run's marker file path.
     static let marker = "@MARKER@"
 
     let pid: pid_t
@@ -243,7 +234,6 @@ private final class HoldRun {
         try self.init(holdArguments: ["--"] + command, appRunning: appRunning, appPaused: appPaused)
     }
 
-    /// Runs `letitbrew hold <holdArguments>`.
     init(holdArguments: [String], appRunning: Bool = true, appPaused: Bool = false) throws {
         let home = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("letitbrew-hold-\(UUID().uuidString)", isDirectory: true)
@@ -275,7 +265,6 @@ private final class HoldRun {
         var attributes: posix_spawnattr_t?
         posix_spawnattr_init(&attributes)
         defer { posix_spawnattr_destroy(&attributes) }
-        // Its own process group, like a terminal's foreground job.
         posix_spawnattr_setpgroup(&attributes, 0)
         var defaults = sigset_t()
         sigfillset(&defaults)
@@ -319,7 +308,6 @@ private final class HoldRun {
         }
     }
 
-    /// Whether the CLI is still running.
     func isRunning() throws -> Bool {
         if exitStatus != nil { return false }
         var status: Int32 = 0
@@ -329,7 +317,6 @@ private final class HoldRun {
         return false
     }
 
-    /// Waits until the CLI has written its hold record.
     func waitForRecord(timeout: TimeInterval = 10) throws -> HoldRecord {
         let deadline = Date().addingTimeInterval(timeout)
         while true {
@@ -341,7 +328,6 @@ private final class HoldRun {
         }
     }
 
-    /// The CLI's own exit code, or 128 + signal if a signal killed it.
     func wait(timeout: TimeInterval = 10) throws -> Int32 {
         if let exitStatus { return exitStatus }
         let deadline = Date().addingTimeInterval(timeout)
@@ -362,7 +348,6 @@ private final class HoldRun {
         return signalNumber == 0 ? (status >> 8) & 0xff : 128 + signalNumber
     }
 
-    /// The `letitbrew` executable SwiftPM built beside this test bundle.
     private static func binary() throws -> String {
         var info = Dl_info()
         guard dladdr(unsafeBitCast(imageAnchor, to: UnsafeRawPointer.self), &info) != 0,

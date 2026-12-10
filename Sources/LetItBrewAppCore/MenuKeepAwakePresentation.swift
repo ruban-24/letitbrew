@@ -1,15 +1,10 @@
 import Foundation
 import LetItBrewCore
 
-/// The menu's Keep awake row while a manual session runs:
-/// "Awake · 1:42 left", "Until 3:56 PM", with +1h and End.
 public struct MenuKeepAwakeRunningPresentation: Equatable, Sendable {
-    /// "Awake", or "Held back" while a power rule releases the hold.
     public let status: String
-    /// "H:MM", or nil for a session with no time limit.
     public let timeLeft: String?
     public let detail: String
-    /// Whether +1h is offered: timed sessions only.
     public let canExtend: Bool
 
     public var title: String {
@@ -18,7 +13,6 @@ public struct MenuKeepAwakeRunningPresentation: Equatable, Sendable {
 }
 
 public enum MenuKeepAwakePresentationPolicy {
-    /// Under the duration buttons while Let It Brew is paused.
     public static let pausedCaption = "Starting one turns Let It Brew back on."
 
     public static func running(
@@ -35,9 +29,6 @@ public enum MenuKeepAwakePresentationPolicy {
         )
     }
 
-    /// The header's detail line while a session runs, or nil to use
-    /// `MenuHeaderDetailCopy`. Agents and holds holding too follow the
-    /// session line.
     public static func headerDetail(
         session: ManualSessionRecord?,
         isKeepingAwake: Bool,

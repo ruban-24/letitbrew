@@ -1,10 +1,6 @@
 import Foundation
 import LetItBrewCore
 
-/// Executes the app half of the exact-target handoff with injected I/O.  The
-/// coordinator deliberately owns the selected URL for the whole operation:
-/// inspection, helper stdin, and post-helper inspection cannot drift from a
-/// recorded target to a newly configured ambient path.
 public enum AgentExactRefreshCoordinator {
     public struct Presentation: Sendable, Equatable {
         public let trustTarget: URL?
@@ -36,9 +32,6 @@ public enum AgentExactRefreshCoordinator {
         public let completion: AgentExactPreparation.Completion
     }
 
-    /// `inspect` and `launch` are intentionally synchronous closures: the
-    /// desktop model calls them on its existing worker, while tests can prove
-    /// the exact target and stdin without launching a real helper.
     public static func run(
         agent: AgentID,
         recordedTarget: String?,

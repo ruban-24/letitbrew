@@ -103,8 +103,6 @@ private func trackedSession(
 }
 
 @Test func SuppressionAffectsOnlyTheSelectedSessionAndSurvivesItsAbsence() {
-    // Agent session ids are external input. Even an identical id from another
-    // agent must remain a separate trackable session.
     let selected = trackedSession(id: "shared-id")
     let other = trackedSession(id: "shared-id", tool: "claude")
     let suppression = SessionTrackingSuppression(session: selected)
@@ -145,7 +143,6 @@ private func trackedSession(
     #expect(hidden.sessions.isEmpty)
     #expect(hidden.suppressions.count == 1)
 
-    // A new prompt is genuine work again.
     let prompt = trackedSession(
         tool: "claude",
         event: "UserPromptSubmit",

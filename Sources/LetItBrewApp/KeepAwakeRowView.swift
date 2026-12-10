@@ -1,8 +1,6 @@
 import LetItBrewAppCore
 import SwiftUI
 
-/// The menu's Keep awake row: duration buttons, or the running session's
-/// countdown with +1h and End.
 struct KeepAwakeRowView: View {
     @EnvironmentObject private var model: LetItBrewAppModel
     @State private var showsUntil = false
@@ -114,7 +112,6 @@ struct KeepAwakeRowView: View {
         }
     }
 
-    /// Styled like the session board's section titles.
     private var sectionLabel: some View {
         Text("Keep awake")
             .font(.subheadline.weight(.semibold))
@@ -123,8 +120,6 @@ struct KeepAwakeRowView: View {
     }
 }
 
-/// A compact duration button: 12 pt text on a 20 pt rounded chip. Selected,
-/// it fills with the accent colour.
 private struct DurationChipStyle: ButtonStyle {
     var isSelected = false
 
@@ -148,8 +143,6 @@ private struct DurationChipStyle: ButtonStyle {
     }
 }
 
-/// Lays children out left to right, wrapping onto a new line when the row is
-/// full.
 private struct WrappingRow: Layout {
     var spacing: CGFloat
 

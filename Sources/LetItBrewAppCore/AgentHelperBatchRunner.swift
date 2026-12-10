@@ -16,8 +16,6 @@ public struct AgentHelperOperationResult: Equatable, Sendable {
     public var succeeded: Bool { !timedOut && status == 0 }
 }
 
-/// Runs the helper once per agent so a failed or hung mutation has an
-/// independent result and cannot suppress attempts for the remaining agents.
 public enum AgentHelperBatchRunner {
     public static func run(
         executableURL: URL,
@@ -44,10 +42,6 @@ public enum AgentHelperBatchRunner {
     }
 }
 
-/// The only allowed follow-ups after an explicit disconnect attempt. In
-/// particular there is deliberately no reconnect/repair case: a helper that
-/// removes hooks and then fails or times out must not have that removal
-/// silently reversed by the ordinary automatic-connection path.
 public enum AgentDisconnectFollowUp: Equatable, Sendable {
     case markDisconnected(agentID: String)
     case showFailure(AgentHelperOperationResult)

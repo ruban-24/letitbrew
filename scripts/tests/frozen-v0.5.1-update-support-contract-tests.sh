@@ -1,7 +1,4 @@
 #!/bin/bash
-# Focused, history-free compatibility contract for the v0.5.1 UpdateSupport
-# predicate. It intentionally sources only committed test data and does not
-# invoke release-build helpers or Git.
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && /bin/pwd -P)"

@@ -1,14 +1,9 @@
 import Darwin
 import Foundation
 
-/// A manual keep-awake session started from the menu, as stored on disk so it
-/// survives an app relaunch or update. It belongs to the boot it started in:
-/// after a reboot, or once its deadline passes, it is discarded.
 public struct ManualSessionRecord: Codable, Equatable, Sendable {
     public var startedAt: Date
-    /// Nil for a session that lasts until it is ended.
     public var deadline: Date?
-    /// `BootSession.currentID()` when the session started.
     public var bootSessionID: String
 
     public init(startedAt: Date, deadline: Date?, bootSessionID: String) {
@@ -21,22 +16,18 @@ public struct ManualSessionRecord: Codable, Equatable, Sendable {
         bootSessionID == self.bootSessionID && !isExpired(at: now)
     }
 
-    /// Whether the deadline has come. A session with no deadline never expires.
     public func isExpired(at now: Date) -> Bool {
         deadline.map { $0 <= now } ?? false
     }
 
     public var demand: KeepAwakeDemand { .manualSession(deadline: deadline) }
 
-    /// Whole minutes left, rounded up, as "H:MM": a fresh 30-minute session
-    /// reads "0:30". Nil for a session with no time limit.
     public func timeLeft(at now: Date) -> String? {
         guard let deadline else { return nil }
         let minutes = max(0, Int((deadline.timeIntervalSince(now) / 60).rounded(.up)))
         return "\(minutes / 60):" + String(format: "%02d", minutes % 60)
     }
 
-    /// The stored session that still holds now, if any.
     public static func live(
         in storage: ManualSessionStorage, now: Date, bootSessionID: String?
     ) -> ManualSessionRecord? {
@@ -47,8 +38,6 @@ public struct ManualSessionRecord: Codable, Equatable, Sendable {
     }
 }
 
-/// The running manual session, one JSON file beside the `holds` folder. The
-/// app writes it; `letitbrew status` reads it.
 public struct ManualSessionStorage: Sendable {
     public let directory: URL
 
@@ -58,7 +47,6 @@ public struct ManualSessionStorage: Sendable {
 
     public var url: URL { directory.appendingPathComponent("manual-session.json") }
 
-    /// The stored session, or nil if there is none or it can't be read.
     public func load() -> ManualSessionRecord? {
         guard let data = FileManager.default.contents(atPath: url.path) else { return nil }
         let decoder = JSONDecoder()
@@ -66,7 +54,6 @@ public struct ManualSessionStorage: Sendable {
         return try? decoder.decode(ManualSessionRecord.self, from: data)
     }
 
-    /// Replaces the stored session atomically; nil removes it.
     public func save(_ record: ManualSessionRecord?) throws {
         guard let record else {
             do {
@@ -82,7 +69,6 @@ public struct ManualSessionStorage: Sendable {
     }
 }
 
-/// Identifies the current boot: the kernel issues a new UUID at every boot.
 public enum BootSession {
     public static func currentID() -> String? {
         var size = 0

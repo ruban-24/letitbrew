@@ -39,8 +39,6 @@ public enum LetItBrewLaunchMode: String, CaseIterable, Equatable, Sendable {
         }
     }
 
-    /// Only an ordinary launch is allowed to construct the menu-bar and
-    /// Settings scenes. Command and design-preview modes own their lifecycle.
     public var constructsOrdinaryScenes: Bool {
         self == .ordinary
     }

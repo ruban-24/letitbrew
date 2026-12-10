@@ -115,8 +115,6 @@ import Foundation
         == "v1|6:claude|6:parent|0:")
 }
 
-// MARK: - Background task classification (captured from Claude Code 2.1.x Stop payloads)
-
 @Test func shellOnlyBackgroundWorkIsDistinguishedFromAgentWork() throws {
     let shell = try JSONDecoder().decode(HookPayload.self, from: Data(#"""
     {"session_id":"s","background_tasks":[
@@ -171,7 +169,6 @@ import Foundation
 }
 
 @Test func subagentStopSnapshotIsJudgedWithoutTheStoppingChild() throws {
-    // A backgrounded subagent's own SubagentStop still lists it as running.
     let payload = try JSONDecoder().decode(HookPayload.self, from: Data(#"""
     {"session_id":"s","agent_id":"a1ae869a95e1a9a18","hook_event_name":"SubagentStop",
      "background_tasks":[

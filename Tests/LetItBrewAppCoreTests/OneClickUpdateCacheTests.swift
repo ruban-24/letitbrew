@@ -29,8 +29,6 @@ import Testing
         #expect(mode?.int16Value == 0o700)
     }
 
-    // Regression: `Updates` persists across updates, so the 2nd update must not
-    // fail creating a base that already exists (was withIntermediateDirectories: false).
     @Test func secondPreparationSucceedsWhenBaseAlreadyExists() throws {
         let appCache = try makeAppCache()
         defer { try? FileManager.default.removeItem(at: appCache.deletingLastPathComponent()) }

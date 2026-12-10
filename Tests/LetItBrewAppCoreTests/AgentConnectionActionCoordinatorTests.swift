@@ -45,7 +45,5 @@ import Testing
     #expect(outcome?.state == .couldNotConnect)
     #expect(outcome?.details == ["helper refused"])
     #expect(outcome?.selectedAgentIDs == ["claude", "opencode"])
-    // The live model consumes completion presentation only; it has no
-    // persistence callback and therefore cannot undo the selection.
     #expect(selected == ["claude", "opencode"])
 }

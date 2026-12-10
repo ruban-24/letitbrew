@@ -1,9 +1,6 @@
 #!/bin/sh
 set -eu
 
-# This guard prevents a public source snapshot from retaining internal plans,
-# root-only agent artwork, stale release metadata, broken README artwork, or a
-# pre-release publication instruction.
 repo_root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 cd "$repo_root"
 

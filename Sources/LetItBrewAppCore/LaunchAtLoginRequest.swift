@@ -1,7 +1,5 @@
 import Foundation
 
-/// Boundary around the system registration side effect. Tests supply a fake
-/// so they never contact Background Task Management.
 public protocol LaunchAtLoginRegistering: Sendable {
     func setEnabled(_ enabled: Bool) throws
 }
@@ -81,17 +79,10 @@ public struct LaunchAtLoginRequester: Sendable {
     ) -> Bool {
         guard !enabled else { return false }
 
-        // The documented idempotent result from SMAppService.unregister().
         if error.domain == "kSMErrorDomainFramework", error.code == 6 {
             return true
         }
 
-        // macOS 26 currently collapses Background Task Management's
-        // `record not found (-95)` into this generic SMAppService error for
-        // a main-app login item. Limit the workaround to apps that never
-        // recorded an enabled choice (or already recorded a disabled one),
-        // so the same generic error remains visible when a login item was
-        // expected to exist.
         return operatingSystemMajorVersion == 26
             && savedChoice != true
             && error.domain == "SMAppServiceErrorDomain"

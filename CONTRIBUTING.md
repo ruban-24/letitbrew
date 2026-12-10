@@ -95,6 +95,12 @@ or power test fails, stop with physical access to the Mac, preserve the original
 `SleepDisabled` baseline, and record the exact reproduction. Stop using the
 affected feature until it's understood.
 
+## Code style
+
+Don't add comments to code or config. Name things so the code explains itself.
+The only exceptions are lines a tool reads, such as shebangs,
+`swift-tools-version`, and linter directives.
+
 ## Pull requests
 
 Describe the user-visible change, the failure mode it addresses, the tests you

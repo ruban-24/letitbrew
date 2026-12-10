@@ -1,17 +1,11 @@
 import Testing
 @testable import LetItBrewAppCore
 
-/// Records every call so a test can assert that a refused precheck performed
-/// no removal at all, not merely that it reported failure.
 final class RecordingUninstallEnvironment: UninstallEnvironment, @unchecked Sendable {
     var calls: [UninstallStep] = []
     var failures: [UninstallStep: UninstallFailure] = [:]
     var reconciliation: UninstallDaemonReconciliation = .present
-    /// Steps that fail only on their first call, to model a transient daemon.
     var failuresClearedAfterFirstCall: Set<UninstallStep> = []
-    /// Runs after recording a call and before returning its result, so a test
-    /// can interleave a second coordinator call (e.g. `cancel()`) mid-teardown
-    /// — see `cancelDuringTeardownDoesNotInterruptIt`.
     var onCall: ((UninstallStep) async -> Void)?
 
     private func perform(_ step: UninstallStep) async -> Result<Void, UninstallFailure> {
@@ -189,8 +183,6 @@ func makeFailure(_ step: UninstallStep) -> UninstallFailure {
     #expect(environment.calls == [.releaseHolds, .reconcileDaemon, .unregisterDaemon])
 }
 
-// MARK: - Critical C: confirm() reruns every hard gate, not just two of them
-
 @Test @MainActor func aFailedReconcileGateDuringConfirmRunsNoRemovalAndBlocks() async {
     let environment = RecordingUninstallEnvironment()
     let coordinator = UninstallCoordinator(environment: environment)
@@ -217,8 +209,6 @@ func makeFailure(_ step: UninstallStep) -> UninstallFailure {
     #expect(environment.calls == [.releaseHolds])
 }
 
-// MARK: - Important E: cancel cannot interleave into an already-started teardown
-
 @Test @MainActor func cancelDuringTeardownDoesNotInterruptIt() async {
     let environment = RecordingUninstallEnvironment()
     let coordinator = UninstallCoordinator(environment: environment)
@@ -228,8 +218,6 @@ func makeFailure(_ step: UninstallStep) -> UninstallFailure {
     environment.onCall = { step in
         guard step == .removeClaudeHooks else { return }
         coordinator.cancel()
-        // Guarded: a Cancel tap that lands after teardown has actually
-        // started must not be able to reset state out from under it.
         #expect(coordinator.state == .awaitingConfirmation)
     }
 
