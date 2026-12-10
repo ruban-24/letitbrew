@@ -204,6 +204,47 @@ public struct DaemonRecoveryPresentation: Equatable, Sendable {
     }
 }
 
+public struct ClosedLidReconnectGrace: Equatable, Sendable {
+    public private(set) var isPending = false
+    private var graceUsed = false
+
+    public init() {}
+
+    public mutating func recoveryStarted() {
+        isPending = false
+        graceUsed = false
+    }
+
+    public mutating func connected() {
+        isPending = false
+    }
+
+    public mutating func holdSyncConfirmed() {
+        graceUsed = false
+    }
+
+    public mutating func connectionLost() {
+        isPending = !graceUsed
+        graceUsed = true
+    }
+
+    public mutating func connectFailed() {
+        isPending = false
+    }
+}
+
+public enum ClosedLidSetupAttentionPolicy {
+    public static func needsAttention(
+        closedLidEnabled: Bool,
+        recoveryState: DaemonRecoveryState,
+        reconnectPending: Bool
+    ) -> Bool {
+        closedLidEnabled
+            && !reconnectPending
+            && DaemonRecoveryPresentation(state: recoveryState).requiresAttention
+    }
+}
+
 public struct BackgroundHelperPresentation: Equatable, Sendable {
     public let status: String
     public let detail: String

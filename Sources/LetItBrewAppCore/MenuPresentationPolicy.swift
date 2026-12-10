@@ -272,9 +272,7 @@ public enum MenuSessionPresentationPolicy {
                 ? "\(totalHours)h"
                 : "\(totalHours)h \(remainingMinutes)m"
         }
-        let days = totalHours / 24
-        let remainingHours = totalHours % 24
-        return remainingHours == 0 ? "\(days)d" : "\(days)d \(remainingHours)h"
+        return "\(totalHours / 24)d"
     }
 }
 
