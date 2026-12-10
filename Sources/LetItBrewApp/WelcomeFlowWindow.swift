@@ -69,7 +69,9 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
         window.titlebarAppearsTransparent = true
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: content)
+        let hostingView = NSHostingView(rootView: content)
+        hostingView.sizingOptions = []
+        window.contentView = hostingView
         window.delegate = self
         window.center()
         self.window = window
@@ -186,7 +188,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
             }
             .padding(.bottom, 26)
         }
-        .frame(width: WelcomeStyle.windowSize.width, height: WelcomeStyle.windowSize.height)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(WelcomeStyle.background)
         .overlay(alignment: .topLeading) {
             if let back {
@@ -206,6 +208,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                 .padding(.leading, 18)
             }
         }
+        .ignoresSafeArea()
     }
 }
 
@@ -251,6 +254,7 @@ struct WelcomeFlowView: View {
     @State private var listedAgents: [AgentID] = []
     @State private var checkedAgents: Set<String> = []
     @State private var agentsLoaded = false
+    @State private var settledClosedLidStatus: WelcomeClosedLidStatus?
 
     let saveStep: (WelcomeStep) -> Void
     let finish: () -> Void
@@ -421,7 +425,7 @@ struct WelcomeFlowView: View {
         checkedAgents = Set(listedAgents.map(\.rawValue))
     }
 
-    private var closedLidStatus: WelcomeClosedLidStatus {
+    private var liveClosedLidStatus: WelcomeClosedLidStatus {
         WelcomeClosedLidStatus.resolve(
             closedLidEnabled: model.keepWorkingWithLidClosed,
             recoveryState: model.daemonRecoveryState
@@ -429,7 +433,8 @@ struct WelcomeFlowView: View {
     }
 
     private var closedLid: some View {
-        let status = closedLidStatus
+        let live = liveClosedLidStatus
+        let status = live.state == .checking ? settledClosedLidStatus ?? live : live
         return WelcomePage(
             step: step,
             title: "Keep working with the lid closed",
@@ -446,12 +451,16 @@ struct WelcomeFlowView: View {
             }
             .padding(.top, 30)
         } extra: { EmptyView() }
-        .task(id: status.state) {
+        .onChange(of: live, initial: true) { _, live in
+            if live.state != .checking { settledClosedLidStatus = live }
+        }
+        .task {
             model.refreshBackgroundHelper()
-            guard status.state == .waitingForApproval || status.state == .checking else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(3))
-                model.refreshBackgroundHelper()
+                if liveClosedLidStatus.state == .waitingForApproval {
+                    model.refreshBackgroundHelper()
+                }
             }
         }
         .onReceive(NotificationCenter.default.publisher(
