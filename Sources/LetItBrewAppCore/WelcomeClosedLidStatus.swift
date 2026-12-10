@@ -66,7 +66,7 @@ public struct WelcomeClosedLidStatus: Equatable, Sendable {
 
     private static let notSetUp = WelcomeClosedLidStatus(
         state: .notSetUp,
-        label: "Off",
+        label: "Not set up",
         detail: "Turn it on, then allow Snoozy when macOS asks.",
         action: .turnOn
     )

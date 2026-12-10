@@ -65,6 +65,16 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                 bundleIdentifier: Bundle.main.bundleIdentifier
             )
             Self.logger.notice("Menu-bar app ready; BTM-eligible location: \(installed)")
+            let launchEvent = NSAppleEventManager.shared().currentAppleEvent
+            let isLoginLaunch = launchEvent?.eventID == AEEventID(kAEOpenApplication)
+                && launchEvent?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
+                    == OSType(keyAELaunchedAsLogInItem)
+            MainActor.assumeIsolated {
+                WelcomeFlowPresenter.shared.launched(
+                    isLoginLaunch: isLoginLaunch,
+                    runsFromApplications: installed
+                )
+            }
         }
     }
 
