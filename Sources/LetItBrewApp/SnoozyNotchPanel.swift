@@ -128,7 +128,7 @@ final class SnoozyNotchPanel {
         }
         guard let anchor = panel?.contentView else { return }
         let popover = popover ?? makePopover()
-        NSApp.activate()
+        NSApp.activate(ignoringOtherApps: true)
         popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: anchor.isFlipped ? .maxY : .minY)
     }
 

@@ -69,7 +69,12 @@ without one:
    respond to the first click, Settings… opens Settings, and clicking outside
    closes the menu.
 5. Switch an app to full screen on the built-in screen. Snoozy is hidden there,
-   and comes back when you leave that space.
+   and comes back on its own when you leave that space, without switching
+   apps. Repeat with a menu-bar utility running that draws at menu-bar level
+   (such as a notch or menu-bar manager): Snoozy still hides in full screen.
+   Then set the menu bar and Dock to hide automatically and zoom an ordinary
+   window to fill the screen: Snoozy must stay at the notch, since that is
+   not full screen.
 6. Connect an external display and make it the main display (or close the lid
    with it connected). Snoozy moves to the menu bar; Settings still says Notch.
    Make the built-in screen main again (or open the lid): Snoozy returns to the
@@ -84,7 +89,9 @@ without one:
    the tooltip text.
 10. On a Mac without a notch (or a Mac mini), confirm the "Show Snoozy in"
     control is greyed out on Menu bar with the line "Only on a Mac with a
-    notch, while its built-in screen is on."
+    notch, while its built-in screen is on." On a notched MacBook launched
+    with the lid closed, the control is also greyed out until the lid opens
+    (the app has not seen the notch yet); confirm it enables once it does.
 
 ### Needs-you desktop alerts (#63)
 
