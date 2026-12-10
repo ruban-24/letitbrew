@@ -47,6 +47,53 @@ dark one (change the wallpaper or **System Settings → Appearance**):
 7. With VoiceOver on, focus the status item: it reads the app name, then the
    tooltip text.
 
+### Welcome flow (#101)
+
+`swift test` proves the onboarding rule (first launch, resuming at a saved
+step, done, login launch, running outside Applications, and the order of the
+five steps), that the Agents step connects only the agents left checked, which
+agents count as detected, and that the Closed lid step's status follows the
+closed-lid service's state. It cannot open the window, launch at login or ask
+macOS for approval. Reset with `defaults delete com.ruban24.snoozy
+welcomeFlowDone; defaults delete com.ruban24.snoozy welcomeFlowStep` between
+runs. With the signed app:
+
+1. Open Snoozy straight from the mounted disk image. Only the "Drag Snoozy to
+   Applications first" screen appears: no steps, no dots, no Back. Quit Snoozy
+   closes the app.
+2. Drag Snoozy to Applications and open it from there. The 640 × 580 Welcome
+   window opens on Hello, with step dots and no Back button.
+3. Look and placement: pick another look and choose Notch (on a notched
+   MacBook). Snoozy changes at once in the menu bar or moves beside the notch,
+   and Settings → General → Appearance shows the same choices.
+4. Agents: the agents installed on this Mac are listed and checked. Uncheck
+   one and choose Connect. Settings → Agents shows the checked ones connected
+   and the unchecked one not connected. The note to choose Trust in Codex
+   always shows; with Codex connected, open Codex and confirm it asks to
+   trust Snoozy's hooks. On a Mac with no agents, the step says none were
+   found and Continue moves on.
+5. Closed lid: the card reads "Not set up" with Turn On. Choose it: macOS
+   asks for approval and the card reads "Waiting for your approval" with Open System
+   Settings. Allow Snoozy under Login Items & Extensions and return: the card
+   changes to "Allowed" on its own. Turn on "Open Snoozy when you log in" and
+   confirm Snoozy appears in Login Items. Skip for now also moves on.
+6. Close the window on the Closed lid step and quit. Open Snoozy again from
+   Applications: the flow resumes on Closed lid.
+7. Finish with Done. The Done step names the menu bar, or the notch if you
+   chose Notch. Quit and reopen: no Welcome window.
+8. Reset the flow, turn on launch at login, log out and back in. Snoozy starts
+   with no Welcome window. In Console, the `welcome` category logs
+   "login launch true". Quit Snoozy, then open it from Applications: the
+   flow shows, and logs "login launch false".
+9. Repeat steps 2–7 in light and dark mode: night blue and yellow in both, all
+   text legible.
+10. With VoiceOver on, walk every step: the window reads "Welcome to Snoozy",
+    each title is a heading, Back reads "Back", the dots read "Step n of 5",
+    each agent checkbox reads its name, and the card reads "Closed-lid service"
+    with its status. Pictures are skipped.
+11. With Reduce Motion on, the robot on Hello and Closed lid stays still and
+    steps change without a fade.
+
 ### Snoozy beside the notch (#100)
 
 `swift test` proves the placement rule for every combination of the setting,
