@@ -69,12 +69,6 @@ default:
       snoozy hook <agent> <event>
                               internal: called by agent lifecycle hooks
       snoozy --version
-
-    Testing only:
-      LETITBREW_TEST_HOME      redirect agent config paths beneath this
-                              directory instead of the real home directory.
-                              Takes precedence over agent home overrides. Must be an
-                              absolute path.
     """)
     exit(1)
 }

@@ -235,13 +235,13 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var mood: SnoozyMood = .asleep
     @Published private(set) var menuBarToolTip = "Watching for agents"
     @Published var look: SnoozyLook {
-        didSet { defaults.set(look.rawValue, forKey: Keys.snoozyLook) }
+        didSet { look.save(to: defaults) }
     }
     @Published var snoozyHome: SnoozyHome {
         didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
     }
     @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
-    @Published private(set) var builtInDisplayHasNotch: Bool?
+    @Published private var lastKnownBuiltInNotch: Bool?
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
@@ -359,7 +359,6 @@ final class LetItBrewAppModel: ObservableObject {
         static let respectLowPowerMode = "respectLowPowerMode"
         static let allowDisplaysToSleep = "allowDisplaysToSleep"
         static let useLowPowerModeWithLidClosed = "useLowPowerModeWithLidClosed"
-        static let snoozyLook = "snoozyLook"
         static let snoozyHome = "snoozyHome"
         static let automaticUpdateSnapshot = "automaticUpdateSnapshotV1"
         static let desktopAlerts = "desktopAlerts"
@@ -402,6 +401,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var daemonConnection: DaemonConnection?
     private var daemonRecoveryTask: Task<Void, Never>?
     private var daemonRecoveryGeneration: UInt64 = 0
+    private var daemonRecoveryRequests = DaemonRecoveryRequests()
     private var daemonWasHealthyThisRun = false
     private var daemonHandshakeInFlight = false
     private var daemonHoldRequestState = DaemonHoldRequestState()
@@ -485,7 +485,7 @@ final class LetItBrewAppModel: ObservableObject {
             key: Keys.useLowPowerModeWithLidClosed,
             fallback: true
         )
-        look = SnoozyLook(storedValue: defaults.string(forKey: Keys.snoozyLook))
+        look = SnoozyLook(defaults: defaults)
         snoozyHome = SnoozyHome(storedValue: defaults.string(forKey: Keys.snoozyHome))
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults
@@ -589,7 +589,7 @@ final class LetItBrewAppModel: ObservableObject {
         SnoozyPlacement.resolve(
             home: snoozyHome,
             builtInHasNotch: builtInDisplay.hasNotch,
-            builtInIsOnAndMain: builtInDisplay.isOnAndMain,
+            builtInIsOnAndMain: builtInDisplay.isMain,
             activeSpaceIsFullScreen: builtInDisplay.isFullScreen
         )
     }
@@ -618,9 +618,13 @@ final class LetItBrewAppModel: ObservableObject {
     private func refreshBuiltInDisplay() {
         let reading = BuiltInDisplayReading.current()
         if reading != builtInDisplay { builtInDisplay = reading }
-        if reading.isOn, builtInDisplayHasNotch != reading.hasNotch {
-            builtInDisplayHasNotch = reading.hasNotch
+        if reading.isActive, lastKnownBuiltInNotch != reading.hasNotch {
+            lastKnownBuiltInNotch = reading.hasNotch
         }
+    }
+
+    var notchAvailable: Bool {
+        lastKnownBuiltInNotch == true
     }
 
     var menuBarAccessibilityLabel: String {
@@ -1032,6 +1036,12 @@ final class LetItBrewAppModel: ObservableObject {
 
     func setUpDaemon() {
         runDaemonRecovery(trigger: .userRequestedSetup)
+    }
+
+    func turnOnClosedLidService() {
+        keepWorkingWithLidClosed = true
+        runDaemonRecovery(trigger: .userRequestedSetup)
+        refreshNow()
     }
 
     func revealSessionFolder() {
@@ -2122,7 +2132,10 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func runDaemonRecovery(trigger: DaemonRecoveryTrigger) {
-        guard daemonRecoveryTask == nil else { return }
+        guard let trigger = daemonRecoveryRequests.request(
+            trigger,
+            whileRunning: daemonRecoveryTask != nil
+        ) else { return }
 
         let context: DaemonRecoveryContext
         do {
@@ -2154,7 +2167,8 @@ final class LetItBrewAppModel: ObservableObject {
             stateObserver: { [weak self] state in
                 Task { @MainActor in
                     guard let self,
-                          self.daemonRecoveryGeneration == generation
+                          self.daemonRecoveryGeneration == generation,
+                          !self.daemonRecoveryRequests.runningIsSuperseded
                     else { return }
                     self.applyDaemonRecoveryState(state)
                 }
@@ -2170,6 +2184,13 @@ final class LetItBrewAppModel: ObservableObject {
                   self.daemonRecoveryGeneration == generation
             else { return }
             self.daemonRecoveryTask = nil
+            if let next = self.daemonRecoveryRequests.next(),
+               !self.uninstallInProgress,
+               !self.updateBlocksOtherActions,
+               !self.automaticUpdateInProgress {
+                self.runDaemonRecovery(trigger: next)
+                return
+            }
             self.applyDaemonRecoveryState(finalState)
             if finalState == .ready {
                 self.connectToDaemon()

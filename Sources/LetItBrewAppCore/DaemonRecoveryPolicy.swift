@@ -204,15 +204,40 @@ public struct DaemonRecoveryPresentation: Equatable, Sendable {
     }
 }
 
+public struct DaemonRecoveryRequests: Equatable, Sendable {
+    private var queued: DaemonRecoveryTrigger?
+
+    public init() {}
+
+    public var runningIsSuperseded: Bool {
+        queued != nil
+    }
+
+    public mutating func request(
+        _ trigger: DaemonRecoveryTrigger,
+        whileRunning running: Bool
+    ) -> DaemonRecoveryTrigger? {
+        guard running else { return trigger }
+        if trigger != .automaticLaunch {
+            queued = trigger
+        }
+        return nil
+    }
+
+    public mutating func next() -> DaemonRecoveryTrigger? {
+        defer { queued = nil }
+        return queued
+    }
+}
+
 public struct ClosedLidReconnectGrace: Equatable, Sendable {
     public private(set) var isPending = false
-    private var graceUsed = false
+    private var startupCheckSettled = false
 
     public init() {}
 
     public mutating func recoveryStarted() {
         isPending = false
-        graceUsed = false
     }
 
     public mutating func connected() {
@@ -220,12 +245,12 @@ public struct ClosedLidReconnectGrace: Equatable, Sendable {
     }
 
     public mutating func holdSyncConfirmed() {
-        graceUsed = false
+        startupCheckSettled = true
     }
 
     public mutating func connectionLost() {
-        isPending = !graceUsed
-        graceUsed = true
+        isPending = !startupCheckSettled
+        startupCheckSettled = true
     }
 
     public mutating func connectFailed() {

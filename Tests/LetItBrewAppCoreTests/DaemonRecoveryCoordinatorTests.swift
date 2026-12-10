@@ -955,11 +955,37 @@ func blockedReconciliationNeverStopsTheDaemon(
     observe(lostConnection)
     grace.connected()
     observe(.ready)
+
+    #expect(shown == [false, false, false, false, false])
+}
+
+@Test func onceTheStartupCheckSettlesALostConnectionAsksToFinishClosedLidSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper did not confirm the sleep-hold change in time."
+    ))
+    var grace = ClosedLidReconnectGrace()
+    grace.recoveryStarted()
+    grace.connected()
     grace.holdSyncConfirmed()
     grace.connectionLost()
-    observe(lostConnection)
 
-    #expect(shown == [false, false, false, false, false, false])
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: lostConnection,
+        reconnectPending: grace.isPending
+    ))
+}
+
+@Test func aRecoveryLaterInTheSessionGetsNoQuietReconnect() {
+    var grace = ClosedLidReconnectGrace()
+    grace.recoveryStarted()
+    grace.connected()
+    grace.holdSyncConfirmed()
+    grace.recoveryStarted()
+    grace.connected()
+    grace.connectionLost()
+
+    #expect(!grace.isPending)
 }
 
 @Test func closedLidServiceThatKeepsRefusingHoldSyncsStillAsksToFinishSetup() {

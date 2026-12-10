@@ -4,21 +4,21 @@ import LetItBrewAppCore
 import SwiftUI
 
 struct BuiltInDisplayReading: Equatable {
-    var isOn: Bool
+    var isActive: Bool
     var hasNotch: Bool
-    var isOnAndMain: Bool
+    var isMain: Bool
     var isFullScreen: Bool
 
-    static let none = BuiltInDisplayReading(isOn: false, hasNotch: false, isOnAndMain: false, isFullScreen: false)
+    static let none = BuiltInDisplayReading(isActive: false, hasNotch: false, isMain: false, isFullScreen: false)
 
     @MainActor
     static func current() -> BuiltInDisplayReading {
         guard let screen = NSScreen.builtIn else { return .none }
         let isMain = screen.displayID == CGMainDisplayID()
         return BuiltInDisplayReading(
-            isOn: true,
+            isActive: true,
             hasNotch: screen.notchEarFrame != nil,
-            isOnAndMain: isMain,
+            isMain: isMain,
             isFullScreen: isMain && menuBarIsHiddenBehindAnotherApp(on: screen)
         )
     }
@@ -156,22 +156,13 @@ private struct SnoozyNotchEar: View {
                         look: model.look,
                         mood: model.mood,
                         toolTip: model.menuBarToolTip,
-                        onBlack: true
+                        style: .onBlack
                     )
                 }
         }
         .buttonStyle(.plain)
         .help(model.menuBarToolTip)
         .accessibilityLabel(model.menuBarAccessibilityLabel)
-        .onReceive(NotificationCenter.default.publisher(
-            for: NSApplication.didBecomeActiveNotification
-        )) { _ in
-            model.applicationDidBecomeActive()
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: Notification.Name.NSProcessInfoPowerStateDidChange
-        )) { _ in
-            model.refreshNow()
-        }
+        .refreshesOnActivationAndPowerChanges(model)
     }
 }

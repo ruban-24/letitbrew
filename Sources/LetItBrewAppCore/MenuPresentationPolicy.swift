@@ -756,3 +756,31 @@ public enum MenuSetupAttentionPolicy {
         return nil
     }
 }
+
+public enum MenuBarToolTipCopy {
+    public static func resolve(
+        mood: SnoozyMood,
+        workingCount: Int,
+        waitingCount: Int,
+        isKeepingAwake: Bool,
+        idleReason: String
+    ) -> String {
+        switch mood {
+        case .paused:
+            return "Snoozy is paused"
+        case .needsYou:
+            let needs = waitingCount == 1
+                ? "1 agent needs you"
+                : "\(waitingCount) agents need you"
+            return isKeepingAwake ? "Keeping awake · \(needs)" : needs
+        case .awake:
+            switch workingCount {
+            case 0: return "Keeping awake"
+            case 1: return "Keeping awake · 1 agent working"
+            default: return "Keeping awake · \(workingCount) agents working"
+            }
+        case .asleep:
+            return idleReason
+        }
+    }
+}

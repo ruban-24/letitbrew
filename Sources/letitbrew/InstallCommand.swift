@@ -35,7 +35,7 @@ private final class CommandFilesystem {
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         if let raw = environment["LETITBREW_TEST_HOME"] {
-            guard !raw.isEmpty, raw.hasPrefix("/") else { throw UnsafeTarget(path: "LETITBREW_TEST_HOME must be an absolute path") }
+            guard !raw.isEmpty, raw.hasPrefix("/") else { throw UnsafeTarget(path: "the test home must be an absolute path") }
             let anchor = try DirectoryAnchor.openNoFollow(at: URL(fileURLWithPath: raw).standardizedFileURL)
             self.anchor = anchor; testHome = anchor; homeURL = anchor.displayURL; adapterEnvironment = [:]
         } else {

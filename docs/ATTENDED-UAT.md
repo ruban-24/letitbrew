@@ -59,8 +59,13 @@ welcomeFlowDone; defaults delete com.ruban24.snoozy welcomeFlowStep` between
 runs. With the signed app:
 
 1. Open Snoozy straight from the mounted disk image. Only the "Drag Snoozy to
-   Applications first" screen appears: no steps, no dots, no Back. Quit Snoozy
-   closes the app.
+   Applications first" screen appears: no steps, no dots, no Back. No Snoozy
+   shows in the menu bar or beside the notch, macOS
+   asks for no closed-lid approval, and no agent's hook file changes (check
+   `~/.claude/settings.json` and `~/.codex/hooks.json` before and after).
+   Quit Snoozy closes the app, and so does closing the window. Repeat from a
+   copy in `~/Downloads`: same result. A Debug build run from DerivedData
+   still starts fully, with the move screen on top.
 2. Drag Snoozy to Applications and open it from there. The 640 × 580 Welcome
    window opens on Hello, with step dots and no Back button.
 3. Look and placement: pick another look and choose Notch (on a notched
@@ -72,8 +77,9 @@ runs. With the signed app:
    always shows; with Codex connected, open Codex and confirm it asks to
    trust Snoozy's hooks. On a Mac with no agents, the step says none were
    found and Continue moves on.
-5. Closed lid: the card reads "Not set up" with Turn On. Choose it: macOS
-   asks for approval and the card reads "Waiting for your approval" with Open System
+5. Closed lid: on a Mac that has never set up Snoozy's closed-lid service,
+   the card reads "Not set up" with Turn On. Click it once: the card reads
+   "Checking", never "Not set up" again, then macOS asks for approval and the card reads "Waiting for your approval" with Open System
    Settings. Allow Snoozy under Login Items & Extensions and return: the card
    changes to "Allowed" on its own. Turn on "Open Snoozy when you log in" and
    confirm Snoozy appears in Login Items. Skip for now also moves on.
@@ -747,6 +753,10 @@ support approved and running:
 3. In Settings, closed-lid support still reads "Running normally". Then
    unregister the service (Login Items & Extensions → turn Snoozy off)
    and relaunch: the "Finish closed-lid setup" card does appear and stays.
+4. The quiet reconnect covers startup only. With the app running for a few
+   minutes and a hold active, turn Snoozy off in Login Items & Extensions:
+   the card appears within about 15 seconds and stays, rather than staying
+   hidden.
 
 ### Night sky app icon (#96)
 
@@ -871,8 +881,8 @@ rename and the v2.0.0 release:
    while Claude Code, Codex, Cursor and 6 more agents work, and lets it sleep
    the moment they're done." Check the GitHub link preview shows it.
 5. **Hero picture.** The README lost its Let It Brew menu screenshot. Add a
-   new one of Snoozy's menu (or the notch) from the late-stage automated
-   screenshots, or leave it out.
+   new one of Snoozy's menu (or the notch) once release ticket #73 takes the
+   late-stage screenshots, or leave it out.
 6. **Website links.** The README, SUPPORT and TRADEMARKS still link
    letitbrew.app (the comparison page and the official site). Once the Snoozy
    domain is chosen (#71), update those links or confirm letitbrew.app

@@ -94,7 +94,7 @@ sys.exit(0 if a == b else 1)
 PY
 }
 
-letitbrew_entry_count() {
+snoozy_entry_count() {
     python3 - "$1" <<'PY'
 import json, sys
 MARKERS = ("__snoozy_hook", "__snoozy_codex_hook")
@@ -118,8 +118,8 @@ check "Claude: unrelated user config preserved" \
     compare_ignoring_letitbrew "$TEST_HOME/claude-before.json" "$TEST_HOME/.claude/settings.json"
 check "Codex: unrelated user config preserved" \
     compare_ignoring_letitbrew "$TEST_HOME/codex-before.json" "$TEST_HOME/.codex/hooks.json"
-claude_installed="$(letitbrew_entry_count "$TEST_HOME/.claude/settings.json")"
-codex_installed="$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")"
+claude_installed="$(snoozy_entry_count "$TEST_HOME/.claude/settings.json")"
+codex_installed="$(snoozy_entry_count "$TEST_HOME/.codex/hooks.json")"
 echo "Snoozy entries — Claude: $claude_installed, Codex: $codex_installed"
 check "Claude gained Snoozy hook entries" [ "$claude_installed" -gt 0 ]
 check "Codex gained Snoozy hook entries" [ "$codex_installed" -gt 0 ]
@@ -135,9 +135,9 @@ echo
 echo "-- reinstall is idempotent --"
 "$CLI" install >/dev/null 2>&1
 check "Claude entry count unchanged after reinstall" \
-    [ "$(letitbrew_entry_count "$TEST_HOME/.claude/settings.json")" -eq "$claude_installed" ]
+    [ "$(snoozy_entry_count "$TEST_HOME/.claude/settings.json")" -eq "$claude_installed" ]
 check "Codex entry count unchanged after reinstall" \
-    [ "$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")" -eq "$codex_installed" ]
+    [ "$(snoozy_entry_count "$TEST_HOME/.codex/hooks.json")" -eq "$codex_installed" ]
 
 echo
 echo "-- repair: damage ONLY Snoozy's entry --"
@@ -145,7 +145,6 @@ python3 - "$TEST_HOME/.claude/settings.json" <<'PY'
 import json, sys
 path = sys.argv[1]
 doc = json.load(open(path))
-# Drop Snoozy's PreToolUse entry, leaving the user's alongside it.
 groups = doc["hooks"].get("PreToolUse", [])
 doc["hooks"]["PreToolUse"] = [
     g for g in groups
@@ -166,9 +165,9 @@ echo "-- uninstall removes only Snoozy's entries --"
 "$CLI" uninstall >/dev/null 2>&1
 check "uninstall exits 0" [ $? -eq 0 ]
 check "Claude: no Snoozy entries remain" \
-    [ "$(letitbrew_entry_count "$TEST_HOME/.claude/settings.json")" -eq 0 ]
+    [ "$(snoozy_entry_count "$TEST_HOME/.claude/settings.json")" -eq 0 ]
 check "Codex: no Snoozy entries remain" \
-    [ "$(letitbrew_entry_count "$TEST_HOME/.codex/hooks.json")" -eq 0 ]
+    [ "$(snoozy_entry_count "$TEST_HOME/.codex/hooks.json")" -eq 0 ]
 check "Claude: user config still intact after uninstall" \
     compare_ignoring_letitbrew "$TEST_HOME/claude-before.json" "$TEST_HOME/.claude/settings.json"
 check "Codex: user config still intact after uninstall" \

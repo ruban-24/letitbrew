@@ -64,3 +64,48 @@ import Testing
     #expect(mode == .probeDaemon)
     #expect(!mode.constructsOrdinaryScenes)
 }
+
+@Test func aReleaseCopyOutsideApplicationsOnlyAsksToBeMoved() {
+    let mode = LetItBrewLaunchMode(
+        arguments: ["Snoozy"],
+        allowsDesignPreview: false,
+        runsFromApplications: false,
+        requiresApplications: true
+    )
+
+    #expect(mode == .moveToApplications)
+    #expect(!mode.constructsOrdinaryScenes)
+}
+
+@Test func aReleaseCopyInApplicationsStartsNormally() {
+    let mode = LetItBrewLaunchMode(
+        arguments: ["Snoozy"],
+        allowsDesignPreview: false,
+        runsFromApplications: true,
+        requiresApplications: true
+    )
+
+    #expect(mode == .ordinary)
+}
+
+@Test func aDebugBuildOutsideApplicationsStillStartsForLocalDevelopment() {
+    let mode = LetItBrewLaunchMode(
+        arguments: ["Snoozy"],
+        allowsDesignPreview: true,
+        runsFromApplications: false,
+        requiresApplications: false
+    )
+
+    #expect(mode == .ordinary)
+}
+
+@Test func commandModesRunFromWhereverTheAppIs() {
+    let mode = LetItBrewLaunchMode(
+        arguments: ["Snoozy", "--probe-daemon"],
+        allowsDesignPreview: false,
+        runsFromApplications: false,
+        requiresApplications: true
+    )
+
+    #expect(mode == .probeDaemon)
+}

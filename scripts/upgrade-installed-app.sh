@@ -170,49 +170,35 @@ upgrade_prepare_old() {
     local expected_version="$2"
     local expected_build="$3"
     local expected_cdhash="$4"
-    local returned_baseline first second
+    local returned_baseline first
 
     if ! upgrade_run_app_command "$app_bin" --probe-daemon --json; then
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
     fi
-    if upgrade_json_field "$UPGRADE_LAST_OUTPUT" protocolVersion >/dev/null 2>&1; then
-        upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || {
-            echo "FAIL: old daemon JSON identity did not match the installed old bundle." >&2
-            return 1
-        }
-        UPGRADE_OLD_PROBE_MODE="strict"
-        if ! upgrade_run_app_command "$app_bin" --prepare-daemon-upgrade --json; then
-            /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
-            return 1
-        fi
-        upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || return 1
-        returned_baseline="$(upgrade_json_field "$UPGRADE_LAST_OUTPUT" sleepDisabledBaseline)" || return 1
-        case "$returned_baseline" in 0|1) ;; *) return 1 ;; esac
-        first="$(baseline_read_sleepdisabled)" || return 1
-        [ "$first" = "$returned_baseline" ] || {
-            echo "FAIL: daemon prepared baseline $returned_baseline but pmset reports $first." >&2
-            return 1
-        }
-        UPGRADE_PREPARED_BASELINE="$returned_baseline"
-        return 0
-    fi
-
-    if ! /usr/bin/grep -Eq '^Snoozy daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"; then
-        echo "FAIL: old daemon produced neither strict JSON nor the authenticated legacy probe." >&2
+    if ! upgrade_json_field "$UPGRADE_LAST_OUTPUT" protocolVersion >/dev/null 2>&1; then
+        echo "FAIL: old daemon did not return a strict JSON probe." >&2
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
     fi
-    UPGRADE_OLD_PROBE_MODE="legacy"
-    echo "NOTICE: old candidate uses legacy authenticated protocol-only health; this exception applies only before swap and after restoring that same old bundle." >&2
-    first="$(baseline_read_sleepdisabled)" || return 1
-    /bin/sleep 1
-    second="$(baseline_read_sleepdisabled)" || return 1
-    [ "$first" = "$second" ] || {
-        echo "FAIL: SleepDisabled was not stable while preparing the legacy old candidate." >&2
+    upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || {
+        echo "FAIL: old daemon JSON identity did not match the installed old bundle." >&2
         return 1
     }
-    UPGRADE_PREPARED_BASELINE="$first"
+    UPGRADE_OLD_PROBE_MODE="strict"
+    if ! upgrade_run_app_command "$app_bin" --prepare-daemon-upgrade --json; then
+        /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
+        return 1
+    fi
+    upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || return 1
+    returned_baseline="$(upgrade_json_field "$UPGRADE_LAST_OUTPUT" sleepDisabledBaseline)" || return 1
+    case "$returned_baseline" in 0|1) ;; *) return 1 ;; esac
+    first="$(baseline_read_sleepdisabled)" || return 1
+    [ "$first" = "$returned_baseline" ] || {
+        echo "FAIL: daemon prepared baseline $returned_baseline but pmset reports $first." >&2
+        return 1
+    }
+    UPGRADE_PREPARED_BASELINE="$returned_baseline"
 }
 
 upgrade_prepare_old_preserving_daemon_state() {
@@ -271,15 +257,11 @@ upgrade_probe_restored_old() {
     local expected_build="$3"
     local expected_cdhash="$4"
 
-    if [ "$UPGRADE_OLD_PROBE_MODE" = "strict" ]; then
-        upgrade_probe_new_strict "$app_bin" "$expected_version" "$expected_build" "$expected_cdhash"
-        return
-    fi
-    if ! upgrade_run_app_command "$app_bin" --probe-daemon; then
-        /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
+    if [ "$UPGRADE_OLD_PROBE_MODE" != "strict" ]; then
+        echo "FAIL: the restored old bundle has no strict probe to check." >&2
         return 1
     fi
-    /usr/bin/grep -Eq '^Snoozy daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"
+    upgrade_probe_new_strict "$app_bin" "$expected_version" "$expected_build" "$expected_cdhash"
 }
 
 upgrade_process_count_for_path() {

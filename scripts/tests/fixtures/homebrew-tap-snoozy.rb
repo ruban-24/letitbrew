@@ -18,10 +18,6 @@ cask "snoozy" do
   app "Snoozy.app"
   binary "#{appdir}/Snoozy.app/Contents/Helpers/snoozy"
 
-  # Quit first so the app releases its holds. Then, while the app bundle
-  # still exists, reconcile the sleep setting and unregister the closed-lid
-  # service, like the in-app uninstaller. Skips quietly when the app is gone,
-  # the service was never registered, or reconciliation fails.
   uninstall quit:   "com.ruban24.snoozy",
             script: {
               executable:   "/bin/sh",

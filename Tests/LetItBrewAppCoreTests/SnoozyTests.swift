@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 import Testing
 @testable import LetItBrewAppCore
 
@@ -49,8 +50,15 @@ private func inkedPixels(_ pixels: [UInt8]) -> Int {
 }
 
 private func hasOrange(_ pixels: [UInt8]) -> Bool {
-    stride(from: 0, to: pixels.count, by: 4).contains {
-        pixels[$0 + 3] == 255 && pixels[$0] > 200 && pixels[$0 + 1] > 80 && pixels[$0 + 1] < 180 && pixels[$0 + 2] < 60
+    stride(from: 0, to: pixels.count, by: 4).contains { (index: Int) -> Bool in
+        let opaque: Bool = pixels[index + 3] == 255
+        let red: UInt8 = pixels[index]
+        let green: UInt8 = pixels[index + 1]
+        let blue: UInt8 = pixels[index + 2]
+        let redHigh: Bool = red > 200
+        let greenMid: Bool = green > 80 && green < 180
+        let blueLow: Bool = blue < 60
+        return opaque && redHigh && greenMid && blueLow
     }
 }
 
@@ -167,8 +175,10 @@ func everyFrameOfEveryMoodFitsInsideItsCanvas(look: SnoozyLook) {
 func theColourPreviewIsInColourAndDiffersFromTheTemplate(look: SnoozyLook) {
     let colour = render(look, .awake, style: .colour(dot: orange))
     #expect(colour != render(look, .awake))
-    let tinted = stride(from: 0, to: colour.count, by: 4).contains {
-        colour[$0 + 3] == 255 && Set([colour[$0], colour[$0 + 1], colour[$0 + 2]]).count > 1
+    let tinted = stride(from: 0, to: colour.count, by: 4).contains { (index: Int) -> Bool in
+        let opaque: Bool = colour[index + 3] == 255
+        let channels: Set<UInt8> = [colour[index], colour[index + 1], colour[index + 2]]
+        return opaque && channels.count > 1
     }
     #expect(tinted)
 }
@@ -209,4 +219,36 @@ private func toolTip(
     #expect(toolTip(.needsYou, working: 1, waiting: 2, keepingAwake: true)
         == "Keeping awake · 2 agents need you")
     #expect(toolTip(.asleep, idleReason: "Low Power Mode is on") == "Low Power Mode is on")
+}
+
+@Suite struct SnoozyLookPreferenceTests {
+    private let suiteName = "SnoozyLookPreferenceTests.\(UUID().uuidString)"
+
+    private func withDefaults(_ body: (UserDefaults) throws -> Void) rethrows {
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        try body(defaults)
+    }
+
+    @Test func aFreshMacStartsWithTheNightcap() {
+        withDefaults { defaults in
+            #expect(SnoozyLook(defaults: defaults) == .nightcap)
+        }
+    }
+
+    @Test(arguments: SnoozyLook.allCases)
+    func aChosenLookIsStillChosenAfterRelaunch(look: SnoozyLook) {
+        withDefaults { defaults in
+            look.save(to: defaults)
+            let relaunched = UserDefaults(suiteName: suiteName)!
+            #expect(SnoozyLook(defaults: relaunched) == look)
+        }
+    }
+
+    @Test func aLookSavedByAnEarlierBuildIsKept() {
+        withDefaults { defaults in
+            defaults.set("bearBot", forKey: "snoozyLook")
+            #expect(SnoozyLook(defaults: defaults) == .bearBot)
+        }
+    }
 }
