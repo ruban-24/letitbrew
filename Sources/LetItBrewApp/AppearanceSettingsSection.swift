@@ -7,8 +7,6 @@ struct AppearanceSettingsSection: View {
     @Binding var home: SnoozyHome
     let notchAvailable: Bool
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
-
     var body: some View {
         Section("Appearance") {
             VStack(alignment: .leading, spacing: 10) {
@@ -19,30 +17,28 @@ struct AppearanceSettingsSection: View {
                         .foregroundStyle(.secondary)
                 }
 
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(SnoozyLook.allCases, id: \.self) { look in
-                        tile(look)
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Robot")
+                SnoozyLookPicker(selection: $selection)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
-                Picker("Show Snoozy in", selection: $home) {
-                    ForEach(SnoozyHome.allCases, id: \.self) { home in
-                        Text(home.displayName).tag(home)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .disabled(!notchAvailable && home == .menuBar)
-                if !notchAvailable {
-                    Text("Only on a Mac with a notch, while its built-in screen is on.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
+            SnoozyHomePicker(home: $home, notchAvailable: notchAvailable)
+        }
+    }
+}
+
+struct SnoozyLookPicker: View {
+    @Binding var selection: SnoozyLook
+    var previewSize: CGFloat = 40
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+
+    var body: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(SnoozyLook.allCases, id: \.self) { look in
+                tile(look)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Robot")
     }
 
     private func tile(_ look: SnoozyLook) -> some View {
@@ -52,7 +48,7 @@ struct AppearanceSettingsSection: View {
             selection = look
         } label: {
             VStack(spacing: 6) {
-                AwakeLookPreview(look: look)
+                AwakeLookPreview(look: look, size: previewSize)
                 Text(look.displayName)
                     .font(.caption)
                     .lineLimit(1)
@@ -74,9 +70,31 @@ struct AppearanceSettingsSection: View {
     }
 }
 
-private struct AwakeLookPreview: View {
+struct SnoozyHomePicker: View {
+    @Binding var home: SnoozyHome
+    let notchAvailable: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Picker("Show Snoozy in", selection: $home) {
+                ForEach(SnoozyHome.allCases, id: \.self) { home in
+                    Text(home.displayName).tag(home)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(!notchAvailable && home == .menuBar)
+            if !notchAvailable {
+                Text("Only on a Mac with a notch, while its built-in screen is on.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct AwakeLookPreview: View {
     let look: SnoozyLook
-    private static let size: CGFloat = 40
+    var size: CGFloat = 40
 
     @State private var frame = 0
     @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -91,10 +109,10 @@ private struct AwakeLookPreview: View {
             look: look,
             mood: .awake,
             frame: frameCount > 1 ? frame % frameCount : 0,
-            side: Self.size,
+            side: size,
             colour: true
         ))
-        .frame(width: Self.size, height: Self.size)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
         .task(id: frameCount) {
             frame = 0

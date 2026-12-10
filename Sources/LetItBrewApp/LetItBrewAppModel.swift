@@ -571,6 +571,7 @@ final class LetItBrewAppModel: ObservableObject {
                 self.automaticUpdateInProgress = false
             }
             notchPanel = SnoozyNotchPanel(model: self)
+            WelcomeFlowPresenter.shared.attach(self)
         }
     }
 
@@ -1541,7 +1542,7 @@ final class LetItBrewAppModel: ObservableObject {
         return InitialAgentLaunch(decision: decision, inspections: inspections)
     }
 
-    private nonisolated static func configuredTarget(
+    nonisolated static func configuredTarget(
         agent: AgentID,
         home: URL,
         environment: [String: String]
