@@ -237,6 +237,11 @@ final class LetItBrewAppModel: ObservableObject {
     @Published var look: SnoozyLook {
         didSet { defaults.set(look.rawValue, forKey: Keys.snoozyLook) }
     }
+    @Published var snoozyHome: SnoozyHome {
+        didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
+    }
+    @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
+    @Published private(set) var builtInDisplayHasNotch: Bool?
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
@@ -355,6 +360,7 @@ final class LetItBrewAppModel: ObservableObject {
         static let allowDisplaysToSleep = "allowDisplaysToSleep"
         static let useLowPowerModeWithLidClosed = "useLowPowerModeWithLidClosed"
         static let snoozyLook = "snoozyLook"
+        static let snoozyHome = "snoozyHome"
         static let automaticUpdateSnapshot = "automaticUpdateSnapshotV1"
         static let desktopAlerts = "desktopAlerts"
         static let needsYouAlerts = "needsYouAlerts"
@@ -388,6 +394,8 @@ final class LetItBrewAppModel: ObservableObject {
     private let alertDelivery: any AlertDelivering
     let phoneAlerts: PhoneAlerts
     private var phoneAlertsChanges: AnyCancellable?
+    private var builtInDisplayChanges: [AnyCancellable] = []
+    private var notchPanel: SnoozyNotchPanel?
     private var previousAlertSnapshot: AlertSnapshot?
     private let networkReachability = NetworkReachability()
     private var latestAppliedSnapshotAt: Date?
@@ -478,6 +486,7 @@ final class LetItBrewAppModel: ObservableObject {
             fallback: true
         )
         look = SnoozyLook(storedValue: defaults.string(forKey: Keys.snoozyLook))
+        snoozyHome = SnoozyHome(storedValue: defaults.string(forKey: Keys.snoozyHome))
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults
         )
@@ -544,6 +553,7 @@ final class LetItBrewAppModel: ObservableObject {
         presentUnselectedAgents()
 
         if startsPolling {
+            watchBuiltInDisplay()
             networkReachability.start()
             startPolling()
             startPendingUpdateResultPolling()
@@ -560,6 +570,7 @@ final class LetItBrewAppModel: ObservableObject {
                 self.availableUpdate = automaticUpdateCoordinator.availableRelease
                 self.automaticUpdateInProgress = false
             }
+            notchPanel = SnoozyNotchPanel(model: self)
         }
     }
 
@@ -571,6 +582,44 @@ final class LetItBrewAppModel: ObservableObject {
         powerAssertion.setSystemHold(false, reason: "Let It Brew quit")
         powerAssertion.setDisplayHold(false, reason: "Let It Brew quit")
         daemonConnection?.invalidate()
+    }
+
+    var snoozyPlacement: SnoozyPlacement {
+        SnoozyPlacement.resolve(
+            home: snoozyHome,
+            builtInHasNotch: builtInDisplay.hasNotch,
+            builtInIsOnAndMain: builtInDisplay.isOnAndMain,
+            activeSpaceIsFullScreen: builtInDisplay.isFullScreen
+        )
+    }
+
+    var snoozyIsShown: Bool {
+        UninstallStatusItemPresentationPolicy.isInserted(
+            state: uninstallState,
+            reportIsPresented: uninstallReportIsPresented
+        )
+    }
+
+    private func watchBuiltInDisplay() {
+        refreshBuiltInDisplay()
+        let workspace = NSWorkspace.shared.notificationCenter
+        builtInDisplayChanges = [
+            NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification),
+            workspace.publisher(for: NSWorkspace.activeSpaceDidChangeNotification),
+            workspace.publisher(for: NSWorkspace.didActivateApplicationNotification),
+            workspace.publisher(for: NSWorkspace.screensDidWakeNotification),
+        ].map {
+            $0.debounce(for: .milliseconds(250), scheduler: RunLoop.main)
+                .sink { [weak self] _ in self?.refreshBuiltInDisplay() }
+        }
+    }
+
+    private func refreshBuiltInDisplay() {
+        let reading = BuiltInDisplayReading.current()
+        if reading != builtInDisplay { builtInDisplay = reading }
+        if reading.isOn, builtInDisplayHasNotch != reading.hasNotch {
+            builtInDisplayHasNotch = reading.hasNotch
+        }
     }
 
     var menuBarAccessibilityLabel: String {

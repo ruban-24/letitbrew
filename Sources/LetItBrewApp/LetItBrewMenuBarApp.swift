@@ -42,12 +42,7 @@ private struct LetItBrewMenuBarApp: App {
 
     var body: some Scene {
         MenuBarExtra(isInserted: Binding(
-            get: {
-                UninstallStatusItemPresentationPolicy.isInserted(
-                    state: model.uninstallState,
-                    reportIsPresented: model.uninstallReportIsPresented
-                )
-            },
+            get: { model.snoozyIsShown && model.snoozyPlacement == .menuBar },
             set: { _ in }
         )) {
             MenuBarContentView()
