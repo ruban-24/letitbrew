@@ -1038,6 +1038,12 @@ final class LetItBrewAppModel: ObservableObject {
         runDaemonRecovery(trigger: .userRequestedSetup)
     }
 
+    func turnOnClosedLidService() {
+        keepWorkingWithLidClosed = true
+        runDaemonRecovery(trigger: .userRequestedSetup)
+        refreshNow()
+    }
+
     func revealSessionFolder() {
         NSWorkspace.shared.open(SessionStorage.sessionsDirectory)
     }
@@ -2178,7 +2184,10 @@ final class LetItBrewAppModel: ObservableObject {
                   self.daemonRecoveryGeneration == generation
             else { return }
             self.daemonRecoveryTask = nil
-            if let next = self.daemonRecoveryRequests.next() {
+            if let next = self.daemonRecoveryRequests.next(),
+               !self.uninstallInProgress,
+               !self.updateBlocksOtherActions,
+               !self.automaticUpdateInProgress {
                 self.runDaemonRecovery(trigger: next)
                 return
             }

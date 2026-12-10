@@ -60,7 +60,7 @@ runs. With the signed app:
 
 1. Open Snoozy straight from the mounted disk image. Only the "Drag Snoozy to
    Applications first" screen appears: no steps, no dots, no Back. No Snoozy
-   shows in the menu bar or beside the notch, ⌘, opens no Settings, macOS
+   shows in the menu bar or beside the notch, macOS
    asks for no closed-lid approval, and no agent's hook file changes (check
    `~/.claude/settings.json` and `~/.codex/hooks.json` before and after).
    Quit Snoozy closes the app, and so does closing the window. Repeat from a
@@ -755,7 +755,8 @@ support approved and running:
    and relaunch: the "Finish closed-lid setup" card does appear and stays.
 4. The quiet reconnect covers startup only. With the app running for a few
    minutes and a hold active, turn Snoozy off in Login Items & Extensions:
-   the card appears at once rather than staying hidden.
+   the card appears within about 15 seconds and stays, rather than staying
+   hidden.
 
 ### Night sky app icon (#96)
 

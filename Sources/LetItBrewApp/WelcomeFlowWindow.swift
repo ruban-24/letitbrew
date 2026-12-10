@@ -551,10 +551,7 @@ struct WelcomeFlowView: View {
         switch action {
         case .turnOn:
             settledClosedLidStatus = nil
-            if !model.keepWorkingWithLidClosed {
-                model.setKeepWorkingWithLidClosed(true)
-            }
-            model.setUpDaemon()
+            model.turnOnClosedLidService()
         case .openSystemSettings:
             model.openLoginItemSettings()
         case .tryAgain:
