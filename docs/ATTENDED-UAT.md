@@ -64,7 +64,9 @@ notification permission, delivery, and click-through.
 4. Answer an approval within 20 seconds: no banner. Approve a command that runs
    for a minute: no banner while it runs.
 5. Switch to another app, then click the banner. Confirm Terminal (or the
-   session's host app: iTerm2, Ghostty, VS Code, Orca) comes forward.
+   session's host app: iTerm2, Ghostty, VS Code, Orca) comes forward. With
+   another app's window overlapping the host app's, clicking the banner brings
+   the host app's window on top.
 6. Turn on Hide project names and repeat step 3: the body is "Waiting for
    your approval" with no folder. Check the banner and Notification Center
    never show the prompt, question, or command.

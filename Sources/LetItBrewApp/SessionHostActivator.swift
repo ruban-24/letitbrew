@@ -1,4 +1,5 @@
 import AppKit
+import LetItBrewAppCore
 import LetItBrewCore
 
 /// Brings forward the app that hosts an agent session: the terminal, editor,
@@ -18,10 +19,16 @@ enum SessionHostActivator {
     @discardableResult
     static func activate(agentPID: Int32) -> Bool {
         guard let app = hostApp(of: agentPID) else { return false }
-        // Cooperative activation: the menu-bar popover makes Let It Brew the
-        // active app, which may hand activation to the session's app.
+        // Cooperative activation: Let It Brew yields to the session's app and
+        // names itself as the app it takes activation from. All windows come
+        // forward, because the key window alone can stay behind another app's.
         NSApp.yieldActivation(to: app)
-        return app.activate()
+        return SessionHostActivation.bringForward { request in
+            let options: NSApplication.ActivationOptions = request.allWindows ? .activateAllWindows : []
+            return request.fromLetItBrew
+                ? app.activate(from: .current, options: options)
+                : app.activate(options: options)
+        }
     }
 
     /// The nearest regular app among the agent's ancestors, or the app that
