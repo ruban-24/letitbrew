@@ -145,6 +145,13 @@ without one:
     notch, while its built-in screen is on." On a notched MacBook launched
     with the lid closed, the control is also greyed out until the lid opens
     (the app has not seen the notch yet); confirm it enables once it does.
+11. Opening Settings from the notch, on the oldest macOS you have (14 or 15
+    if possible): with Notch selected, quit and relaunch so the menu-bar item
+    never existed this session. Open Snoozy at the notch and choose
+    Settings…: Settings comes to the front. Repeat with the orange setup
+    attention row (shown when an agent needs setup) and Show Cleanup
+    Instructions (after an unfinished uninstall) when they show. Then choose
+    Menu bar and confirm Settings… still opens Settings from the menu bar.
 
 ### Needs-you desktop alerts (#63)
 
