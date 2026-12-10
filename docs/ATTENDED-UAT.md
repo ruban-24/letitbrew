@@ -99,11 +99,11 @@ without one:
 wording, and hidden project names. These steps cover what they cannot:
 notification permission, delivery, and click-through.
 
-1. Update from 1.0.1 with no alert settings saved. Confirm Settings → Alerts
-   sits between Power and Closed Lid, Desktop alerts is off, and the menu shows
-   "Get alerts when an agent needs you?" once at the bottom. Choose Not Now,
-   quit and relaunch: the tip does not return. On a clean install, confirm the
-   tip shows and Turn On enables Desktop alerts and removes it.
+1. On a clean install, confirm Settings → Alerts sits between Power and
+   Closed Lid, Desktop alerts is off, and the menu shows "Get alerts when an
+   agent needs you?" once at the bottom. Choose Not Now, quit and relaunch: the
+   tip does not return. On another clean install, confirm Turn On enables
+   Desktop alerts and removes the tip.
 2. Turn on Desktop alerts. Confirm macOS asks for notification permission
    exactly once, with no sound option offered.
 3. Leave a Claude Code approval unanswered in Terminal. After 30 seconds
@@ -120,7 +120,7 @@ notification permission, delivery, and click-through.
    your approval" with no folder. Check the banner and Notification Center
    never show the prompt, question, or command.
 7. Deny notifications in System Settings → Notifications. Confirm the Alerts
-   tab shows the warning and Open Settings… opens Let It Brew's notification
+   tab shows the warning and Open Settings… opens Snoozy's notification
    page.
 8. Check the Alerts tab and the menu tip in light and dark appearance.
 
@@ -149,15 +149,15 @@ the `hold` section.
    minutes sends nothing. Approve a prompt mid-turn: going Waiting sends no
    finished banner. With Hide project names on, the body is only "Worked for
    N min". A Claude turn that runs subagents sends one banner, for the parent.
-3. Run `letitbrew hold -- sh -c 'sleep 200'`: after it ends, "sh finished" /
+3. Run `snoozy hold -- sh -c 'sleep 200'`: after it ends, "sh finished" /
    "Succeeded after 3 min". Run
-   `letitbrew hold -- sh -c 'sleep 200; exit 1'`: "… failed" / "Failed after 3
-   min". `letitbrew hold -- sleep 60` sends nothing. With Hide project names on,
+   `snoozy hold -- sh -c 'sleep 200; exit 1'`: "… failed" / "Failed after 3
+   min". `snoozy hold -- sleep 60` sends nothing. With Hide project names on,
    the titles read "A held command finished" and "A held command failed".
-   Afterwards `~/Library/Application Support/LetItBrew/hold-results/` is empty.
+   Afterwards `~/Library/Application Support/Snoozy/hold-results/` is empty.
 4. Hold with no exit status: start `sleep 240 &`, run
-   `letitbrew hold --pid <its PID>`, and wait: "Process <PID> finished" /
-   "Finished after 4 min". Run bare `letitbrew hold` for 4 minutes and press
+   `snoozy hold --pid <its PID>`, and wait: "Process <PID> finished" /
+   "Finished after 4 min". Run bare `snoozy hold` for 4 minutes and press
    Ctrl-C: no banner. Also `kill -9` the CLI of a `hold -- sleep 600` after 4
    minutes, then the `sleep`: "sleep finished" / "Finished after N min",
    with no success or failure claimed.
@@ -171,12 +171,12 @@ the `hold` section.
    unplug again: a second banner.
 7. Low Power Mode: turn on "Respect Low Power Mode", hold with work, then turn
    Low Power Mode on in System Settings → Battery: "Low Power Mode turned on."
-   Pausing Let It Brew first, then turning it on, sends nothing.
+   Pausing Snoozy first, then turning it on, sends nothing.
 8. Heat: if a sustained load can push `pmset -g therm` to a serious thermal
    level while work is held, confirm "It got too warm." once. Otherwise record
    this step as not reproduced.
 9. Wi-Fi: turn on "Wi-Fi drops while the lid is closed". With the closed-lid
-   switch on, hold the Mac with a 10-minute `letitbrew hold -- sleep 600`,
+   switch on, hold the Mac with a 10-minute `snoozy hold -- sleep 600`,
    close the lid, then turn the Wi-Fi router off (or leave its range) for
    about two minutes. Open the lid: Notification Center shows one "Wi-Fi
    dropped while your Mac was closed" / "Agents may be stuck until it
@@ -187,16 +187,16 @@ the `hold` section.
     prompt, question, tool name or command arguments (a held command's
     program name is shown only while Hide project names is off).
 
-### `letitbrew hold -- <command>`
+### `snoozy hold -- <command>`
 
 `swift test` covers exit codes, Ctrl-C, record cleanup, pruning, and the
 warnings with a stand-in app state. These need the signed app. Run the CLI
 from the installed bundle:
-`/Applications/Let\ It\ Brew.app/Contents/MacOS/letitbrew` (or `letitbrew`
-once it is on the PATH).
+`/Applications/Snoozy.app/Contents/Helpers/snoozy` (or `snoozy` once it is
+on the PATH).
 
-1. With Let It Brew running, no agents working, and `pmset -g assertions`
-   showing no Let It Brew assertion, run `letitbrew hold -- sleep 120`. Within
+1. With Snoozy running, no agents working, and `pmset -g assertions`
+   showing no Snoozy assertion, run `snoozy hold -- sleep 120`. Within
    two seconds the menu lists "Holding · sleep 120" with "Command" and an
    elapsed time, the header reads "Keeping your Mac awake" and
    "1 command is holding", and `pmset -g assertions` shows the hold. When the
@@ -204,24 +204,24 @@ once it is on the PATH).
 2. With a Claude session working, start a hold. The header reads
    "1 agent is working · 1 command is holding". End the Claude turn: the Mac
    stays held until the command ends.
-3. Run `letitbrew hold -- sh -c 'for i in $(seq 24); do date +%T | tee -a hold.log; sleep 5; done'`
+3. Run `snoozy hold -- sh -c 'for i in $(seq 24); do date +%T | tee -a hold.log; sleep 5; done'`
    on battery with the closed-lid switch on, and close the lid within ten
    seconds. After two minutes, open it: the timestamps continue without a gap.
    Repeat with the closed-lid switch off: the Mac sleeps when the lid closes.
 4. On battery below the battery floor, start a hold. No assertion is taken and
    the header shows "Battery limit reached". Repeat for connected-power-only
    on battery, and Low Power Mode with "Respect Low Power Mode" on.
-5. Run `letitbrew hold -- vim` (or another full-screen program): it draws,
+5. Run `snoozy hold -- vim` (or another full-screen program): it draws,
    takes input, and Ctrl-C/`:q` behave exactly as without `hold`. `echo $?`
-   after `letitbrew hold -- false` prints 1.
-6. Pause Let It Brew and run `letitbrew hold -- true`: one line warns that
-   Let It Brew is paused and the command still runs. Quit Let It Brew and
+   after `snoozy hold -- false` prints 1.
+6. Pause Snoozy and run `snoozy hold -- true`: one line warns that
+   Snoozy is paused and the command still runs. Quit Snoozy and
    repeat: the warning says it isn't running.
-7. Start `letitbrew hold -- sleep 600`, then `kill -9` the `letitbrew`
+7. Start `snoozy hold -- sleep 600`, then `kill -9` the `snoozy`
    process and the `sleep`. Within two seconds the row is gone and
-   `~/Library/Application Support/LetItBrew/holds/` is empty.
+   `~/Library/Application Support/Snoozy/holds/` is empty.
 
-### `letitbrew hold --pid N` and bare `letitbrew hold` (#60)
+### `snoozy hold --pid N` and bare `snoozy hold` (#60)
 
 `swift test` covers `--pid` holding until another process exits (including a
 root-owned PID), bare `hold` ending on SIGINT with exit 0, record cleanup, the
@@ -229,82 +229,106 @@ missing-PID error, usage errors, and the warnings with a stand-in app state.
 These need the signed app and a real terminal. Run the CLI from the installed
 bundle as in the section above.
 
-1. Run `sleep 120 &`, then `letitbrew hold --pid $!`. Within two seconds the
+1. Run `sleep 120 &`, then `snoozy hold --pid $!`. Within two seconds the
    menu lists "Holding · Process <pid>" with the terminal glyph, "Command", and
    an elapsed time; the header reads "Keeping your Mac awake" and
    "1 command is holding"; `pmset -g assertions` shows the hold. When `sleep`
    ends, the CLI exits, `echo $?` prints 0, and the row disappears.
-2. Run bare `letitbrew hold`. The menu lists "Holding · Terminal". Press
+2. Run bare `snoozy hold`. The menu lists "Holding · Terminal". Press
    Ctrl-C: the CLI exits without printing anything, `echo $?` prints 0, and
    the row disappears within two seconds.
-3. Start bare `letitbrew hold` in a Terminal window and close the window
+3. Start bare `snoozy hold` in a Terminal window and close the window
    (SIGHUP). The row disappears and `holds/` is empty.
 4. With a Claude session working and one `hold -- sleep 300` running, start
-   `letitbrew hold --pid 1`. The header reads
+   `snoozy hold --pid 1`. The header reads
    "1 agent is working · 2 commands are holding" and the row reads
    "Holding · Process 1". Press Ctrl-C: `echo $?` prints 130.
-5. Run `letitbrew hold --pid 99999` (or any PID `ps -p` reports missing): one
+5. Run `snoozy hold --pid 99999` (or any PID `ps -p` reports missing): one
    line says there is no process with that PID, `echo $?` prints 1, and no row
    appears.
-6. Start bare `letitbrew hold`, then `kill -9` the `letitbrew` process from
+6. Start bare `snoozy hold`, then `kill -9` the `snoozy` process from
    another terminal. Within two seconds the row is gone and `holds/` is empty.
-7. Pause Let It Brew and run bare `letitbrew hold`: one line warns that Let It
-   Brew is paused and ends "Holding anyway."; within two seconds of resuming,
-   the row appears and the Mac is held. Quit Let It Brew and run
-   `letitbrew hold --pid 1`: the warning says it isn't running.
+7. Pause Snoozy and run bare `snoozy hold`: one line warns that Snoozy is paused and ends "Holding anyway."; within two seconds of resuming,
+   the row appears and the Mac is held. Quit Snoozy and run
+   `snoozy hold --pid 1`: the warning says it isn't running.
 
-### Homebrew cask (#68)
+### Homebrew `snoozy` cask and the deprecated `letitbrew` cask (#104)
 
-`brew audit --cask --strict --online` and install/uninstall with a scratch
-`--appdir` were checked before the cask merged. These need a spare Mac or
-user account without Let It Brew installed and a real release newer than the
-cask:
+`brew style` passes on both casks, and loading the deprecated `letitbrew` cask
+prints the deprecation with `brew install --cask snoozy` as its replacement.
+`scripts/tests/homebrew-tap-update-tests.sh` covers the tap update. Nothing
+installed from the live tap. These need the published v2.0.0, the tap branch
+`snoozy-cask` merged (see "Homebrew tap update" below), and a spare Mac or user
+account. Never install from a tap branch on your everyday account.
 
-1. `brew install ruban-24/tap/letitbrew` puts `Let It Brew.app` in
-   `/Applications` and `which letitbrew` prints the Homebrew `bin` link.
-   Launch the app, connect an agent, and confirm the hook command points
-   at `/Applications/Let It Brew.app/Contents/Helpers/letitbrew`, not the
-   Homebrew link.
-2. With the cask at release N and release N+1 published, update in the app
-   (Settings → General → Check for Updates…). Afterwards bump the cask to
-   N+1: `brew outdated --cask` does not list letitbrew and `brew upgrade`
-   does not touch the app.
-3. Open Settings → About → Uninstall Let It Brew…, then run
-   `brew uninstall letitbrew`. The CLI link and
-   `$(brew --prefix)/Caskroom/letitbrew` are gone and
-   `sudo launchctl print system/com.ruban24.letitbrew.daemon` reports no
-   such service.
-4. Reinstall with `brew install ruban-24/tap/letitbrew` and record
-   `pmset -g | grep SleepDisabled`. Launch the app, turn on closed-lid
-   operation, approve the helper, and start a Claude turn so a hold is active.
-   Run plain `brew uninstall letitbrew` without the in-app uninstaller. It
-   finishes without errors, the `launchctl print` check above reports no such
-   service, System Settings → General → Login Items & Extensions no longer
-   lists the helper, and `SleepDisabled` matches the recorded value.
-5. Repeat the install and enable steps from step 4, then run
-   `brew reinstall letitbrew`. The helper is unregistered during the
-   reinstall. Launch the app: it asks you to set up closed-lid support again.
-   Choose Set Up (approve the helper if asked), and confirm `launchctl print`
-   finds the service and a closed-lid hold works.
+1. **Install.** On an account without Snoozy, run
+   `brew install --cask ruban-24/tap/snoozy`. It puts `Snoozy.app` in
+   `/Applications`, and `which snoozy` prints the Homebrew `bin` link to
+   `/Applications/Snoozy.app/Contents/Helpers/snoozy`. Open Snoozy: the
+   Welcome flow starts. Connect an agent and confirm its hook command points
+   at `/Applications/Snoozy.app/Contents/Helpers/snoozy`, not the Homebrew
+   link.
+2. **Self-update.** With the cask at release N and release N+1 published,
+   update in the app (Settings → General → Check for Updates…). Afterwards
+   bump the cask to N+1: `brew outdated --cask` does not list snoozy and
+   `brew upgrade` does not touch the app.
+3. **Uninstall.** Open Settings → About → Uninstall Snoozy…, then run
+   `brew uninstall --cask snoozy`. The `snoozy` link and
+   `$(brew --prefix)/Caskroom/snoozy` are gone, and
+   `sudo launchctl print system/com.ruban24.snoozy.daemon` reports no such
+   service.
+4. **Uninstall without the app's uninstaller.** Reinstall, record
+   `pmset -g | grep SleepDisabled`, open Snoozy, turn on closed-lid support,
+   approve the closed-lid service, and start a Claude turn so the Mac is kept
+   awake. Run plain `brew uninstall --cask snoozy`. It finishes without
+   errors, the `launchctl print` check above reports no such service, System
+   Settings → General → Login Items & Extensions no longer lists Snoozy, and
+   `SleepDisabled` matches the recorded value.
+5. **Reinstall.** Repeat the install and setup from step 4, then run
+   `brew reinstall --cask snoozy`. The closed-lid service is unregistered
+   during the reinstall. Open Snoozy: it asks you to set up closed-lid support
+   again. Choose Set Up (approve the service if asked), and confirm
+   `launchctl print` finds the service and a closed-lid hold works.
+6. **Zap.** Run `brew uninstall --zap --cask snoozy`. Afterwards
+   `~/Library/Application Support/Snoozy`, `~/Library/Caches/com.ruban24.snoozy`
+   and `~/Library/Preferences/com.ruban24.snoozy.plist` are gone. Nothing
+   named `LetItBrew` or `com.ruban24.letitbrew` was touched.
+7. **Deprecated `letitbrew` cask.** On an account with Let It Brew 1.0.1
+   installed from the tap, run `brew update`, then `brew info --cask
+   ruban-24/tap/letitbrew`: it says the cask is deprecated because it "is now
+   Snoozy" and shows "Replacement: brew install --cask snoozy". `brew upgrade`
+   leaves Let It Brew 1.0.1 alone, and `brew install --cask
+   ruban-24/tap/letitbrew` on a clean account still installs 1.0.1 with the
+   same warning. Record the exact wording.
+8. **Switch from Let It Brew.** On that account, uninstall Let It Brew from its
+   Settings → About, run `brew uninstall --cask letitbrew`, then
+   `brew install --cask ruban-24/tap/snoozy`. Snoozy starts fresh in the
+   Welcome flow, and no `__letitbrew_*` hook entries are left in any agent.
 
-### Homebrew tap update (#69)
+### Homebrew tap update (#69, #104)
 
 `scripts/tests/homebrew-tap-update-tests.sh` runs the update against a local
 copy of the tap with a fake release. Only the real release can show the real
-push. During the 2.0.0 cut, right after publishing GitHub release `v2.0.0`:
+push. The tap's `snoozy` cask lands with 2.0.0: draft PR ruban-24/homebrew-tap#2
+(branch `snoozy-cask`) adds it with a placeholder `sha256` of 64 zeros and
+deprecates `letitbrew`. During the 2.0.0 cut, after the repository rename:
 
-1. Run `scripts/update-homebrew-tap.sh 2.0.0 --dry-run`. The printed SHA-256
-   matches the `LetItBrew-2.0.0.dmg` line in the published
-   `LetItBrew-2.0.0-SHA256SUMS`, the diff changes only `version` and `sha256`,
-   and `gh api repos/ruban-24/homebrew-tap/commits/main --jq .sha` is the same
-   before and after.
-2. Run `scripts/update-homebrew-tap.sh 2.0.0`. It ends with "Pushed letitbrew
-   2.0.0 to the Homebrew tap", and the tap's latest commit is
-   "letitbrew 2.0.0". Run it again: "Nothing to do", with no new commit.
-3. Run `brew update`, then `brew info --cask ruban-24/tap/letitbrew` shows
-   2.0.0, and `brew fetch --cask ruban-24/tap/letitbrew` downloads the DMG
-   without a checksum error.
-4. Confirm the GitHub release `v2.0.0` and its three assets are unchanged by
+1. Publish GitHub release `v2.0.0` with `Snoozy-2.0.0.dmg`,
+   `Snoozy-2.0.0-SHA256SUMS`, `Snoozy.dmg` and `LetItBrew.dmg`.
+2. Merge ruban-24/homebrew-tap#2. Straight away, run
+   `scripts/update-homebrew-tap.sh 2.0.0 --dry-run`. The printed SHA-256
+   matches the `Snoozy-2.0.0.dmg` line in the published
+   `Snoozy-2.0.0-SHA256SUMS`, the diff changes only the snoozy cask's `sha256`
+   (from the zeros), and `gh api repos/ruban-24/homebrew-tap/commits/main
+   --jq .sha` is the same before and after.
+3. Run `scripts/update-homebrew-tap.sh 2.0.0`. It ends with "Pushed snoozy
+   2.0.0 to the Homebrew tap", and the tap's latest commit is "snoozy 2.0.0".
+   Run it again: "Nothing to do", with no new commit. `Casks/letitbrew.rb` is
+   unchanged.
+4. Run `brew update`, then `brew info --cask ruban-24/tap/snoozy` shows 2.0.0,
+   and `brew fetch --cask ruban-24/tap/snoozy` downloads the DMG without a
+   checksum error.
+5. Confirm the GitHub release `v2.0.0` and its four assets are unchanged by
    the tap step.
 
 ### Command-line tool in Settings (#61)
@@ -314,41 +338,41 @@ Silicon and Intel, another app's file), the Settings wording for each state,
 and the install and remove commands run without privileges against a temp
 directory, including never replacing another app's file and never removing a
 link that isn't ours. These need the signed app and an administrator account.
-Before starting, record `ls -l /usr/local/bin/letitbrew /opt/homebrew/bin/letitbrew`.
+Before starting, record `ls -l /usr/local/bin/snoozy /opt/homebrew/bin/snoozy`.
 
-1. On a Mac installed from the DMG with nothing at `/usr/local/bin/letitbrew`,
+1. On a Mac installed from the DMG with nothing at `/usr/local/bin/snoozy`,
    open Settings → General. Command-line tool sits between the launch-at-login
    group (and Appearance, once it lands) and Updates. The row reads
-   "`letitbrew` command" (letitbrew in monospace), "Not installed", and
-   Install…, with the footer "Lets you run `letitbrew hold` in any terminal.
+   "`snoozy` command" (snoozy in monospace), "Not installed", and
+   Install…, with the footer "Lets you run `snoozy hold` in any terminal.
    Adds a link in /usr/local/bin and asks for your password."
 2. Click Install… and choose Cancel in the password prompt. Confirm the prompt
    is the standard macOS administrator password prompt (macOS may name
    osascript as the requester; record what it shows), no error is shown,
-   the row still reads "Not installed", and `ls -l /usr/local/bin/letitbrew`
+   the row still reads "Not installed", and `ls -l /usr/local/bin/snoozy`
    reports no such file.
 3. Click Install… and enter your password. The row reads "● Installed in
    /usr/local/bin" with a green dot and Remove…, and the footer is gone.
-   `readlink /usr/local/bin/letitbrew` prints
-   `/Applications/Let It Brew.app/Contents/Helpers/letitbrew`.
-4. Open a new Terminal window and run `which letitbrew` (prints
-   `/usr/local/bin/letitbrew`) and `letitbrew hold -- sleep 30`: the menu lists
+   `readlink /usr/local/bin/snoozy` prints
+   `/Applications/Snoozy.app/Contents/Helpers/snoozy`.
+4. Open a new Terminal window and run `which snoozy` (prints
+   `/usr/local/bin/snoozy`) and `snoozy hold -- sleep 30`: the menu lists
    "Holding · sleep 30" and the command exits 0.
 5. Connect Claude Code (or reconnect it) and confirm the hook command in
    `~/.claude/settings.json` still points at
-   `/Applications/Let It Brew.app/Contents/Helpers/letitbrew`, not
-   `/usr/local/bin/letitbrew`.
+   `/Applications/Snoozy.app/Contents/Helpers/snoozy`, not
+   `/usr/local/bin/snoozy`.
 6. Click Remove…, cancel the prompt: nothing changes. Click Remove… again and
    enter your password: the row returns to "Not installed" and the link is
    gone; the app bundle's CLI is untouched.
 7. On a Mac where `/usr/local/bin` does not exist (common on a clean Apple
    Silicon Mac), Install… creates it and the link.
-8. Put another app's file there: `sudo sh -c 'printf "#!/bin/sh\n" > /usr/local/bin/letitbrew'`.
-   Reopen Settings: the row reads "/usr/local/bin/letitbrew belongs to another
-   app. Let It Brew won't replace it." with no button. Remove the file.
-9. On an Apple Silicon Mac with `brew install ruban-24/tap/letitbrew`, the row
+8. Put another app's file there: `sudo sh -c 'printf "#!/bin/sh\n" > /usr/local/bin/snoozy'`.
+   Reopen Settings: the row reads "/usr/local/bin/snoozy belongs to another
+   app. Snoozy won't replace it." with no button. Remove the file.
+9. On an Apple Silicon Mac with `brew install --cask ruban-24/tap/snoozy`, the row
    reads "● Installed by Homebrew" with no button. On an Intel Mac with the
-   cask installed (its link is `/usr/local/bin/letitbrew`), the row also reads
+   cask installed (its link is `/usr/local/bin/snoozy`), the row also reads
    "● Installed by Homebrew" with no button, never Remove….
 10. Check the group in light and dark appearance, and with VoiceOver: the dot
     is not read out, the row reads the state text and the button.
@@ -389,7 +413,7 @@ With the signed app:
 `swift test` covers the session state machine (start, +1h, End, deadline
 expiry), last-action-wins with Pause, resume on the same boot and discard
 after a reboot or once expired, every power rule releasing a session, the
-row and header wording, and `letitbrew status` (+ `--json`). These need the
+row and header wording, and `snoozy status` (+ `--json`). These need the
 signed app, light and dark appearance (**System Settings → Appearance**),
 and a MacBook:
 
@@ -419,16 +443,16 @@ and a MacBook:
    turn: the session still holds. End the session while the turn runs: the
    agent still holds.
 6. Turn the switch off (Pause). The session ends at once, the header reads
-   "Let It Brew is paused" / "Agents will not keep your Mac awake", and the
-   buttons show with "Starting one turns Let It Brew back on." under them.
+   "Snoozy is paused" / "Agents will not keep your Mac awake", and the
+   buttons show with "Starting one turns Snoozy back on." under them.
    Click 30m: the switch turns back on and the session runs. A
-   `letitbrew hold` running during the Pause is unaffected by the session.
+   `snoozy hold` running during the Pause is unaffected by the session.
 7. Start a 30m session on battery with closed-lid operation on, run
    `sh -c 'for i in $(seq 24); do date +%T | tee -a session.log; sleep 5; done'`,
    and close the lid. After two minutes open it: no gap in the timestamps,
    and with closed-lid Low Power Mode on, the Mac switched to Low Power Mode
    while closed. Repeat with the closed-lid switch off: the Mac sleeps.
-8. Start a 30m session, then use `letitbrew status` and `letitbrew status
+8. Start a 30m session, then use `snoozy status` and `snoozy status
    --json`: they report "manual session: until <time> (0:30 left)" and
    `manual_session` with `deadline` and `seconds_remaining`. With an
    Indefinitely session: "manual session: no time limit" and
@@ -440,16 +464,16 @@ and a MacBook:
     session is held back", and the row reads "Held back · 0:30 left". Repeat
     for connected-power-only on battery and for Low Power Mode with "Respect
     Low Power Mode" on.
-11. Start a 2h session, quit Let It Brew and relaunch it (or install an
+11. Start a 2h session, quit Snoozy and relaunch it (or install an
     update): the row resumes with the original Until time. Start an
     Indefinitely session and restart the Mac: after login the buttons show
     and no session runs.
 12. With closed-lid Low Power Mode on, a 1h session, and nothing else
     holding, close the lid for a minute and open it: the row read "Awake",
-    never "Held back", while Let It Brew's own Low Power Mode was on.
-13. Start a 1h session, then begin Settings → About → Uninstall Let It Brew…
+    never "Held back", while Snoozy's own Low Power Mode was on.
+13. Start a 1h session, then begin Settings → About → Uninstall Snoozy…
     and leave the confirmation open: the session has ended and the duration
-    buttons do nothing. Cancel the uninstall: Let It Brew turns back on with
+    buttons do nothing. Cancel the uninstall: Snoozy turns back on with
     no session.
 
 ### ntfy phone alerts (#65)
@@ -476,7 +500,7 @@ throwaway topic; never paste a real topic into an issue.
    Below them, a QR code (about 84 pt) with "On Android, scan this to open the
    topic in ntfy.", then Advanced with Server "https://ntfy.sh" and Access
    token ("Optional"). There is no Copy button and no App Store line. Confirm
-   with Little Snitch or `nettop -p "Let It Brew"` that Set Up and editing
+   with Little Snitch or `nettop -p Snoozy` that Set Up and editing
    Advanced send no request. Press Cancel: the section returns to Set Up, and
    Set Up again shows a new topic. Set a custom server in Advanced: the note
    under the topic says "Choose <host> as the server in ntfy." instead.
@@ -493,7 +517,7 @@ throwaway topic; never paste a real topic into an issue.
    server under a path (for example `https://example.com/ntfy`), the code
    encodes `ntfy://example.com/ntfy/<topic>`; record whether Android ntfy
    opens that topic on that server.
-4. Press Send Test. The phone shows "Let It Brew test" / "Phone alerts are
+4. Press Send Test. The phone shows "Snoozy test" / "Phone alerts are
    working." Settings shows "● Working · test sent at <time>" (green dot,
    the real time), Turn Off, a "Your topic" row with the topic as selectable
    text, "Type it into ntfy on another phone." and Send Test, no QR code,
@@ -501,17 +525,17 @@ throwaway topic; never paste a real topic into an issue.
    "ntfy.sh". The "Alert me when" and Privacy groups are no longer dimmed,
    and the "Turn on desktop or phone alerts…" footer is gone, even with
    Desktop alerts off.
-5. **Existing topic kept (#102).** On a Mac already set up with a
-   `letitbrew-` topic from an earlier build, install this build, press Turn
-   Off, then Set Up: the same `letitbrew-` topic is shown and the phone keeps
-   receiving alerts without resubscribing.
+5. **Existing topic kept (#102).** On a Mac where this Snoozy was set up
+   before, press Turn Off, then Set Up: the same topic is shown and the phone
+   keeps receiving alerts without resubscribing. (Let It Brew's
+   `letitbrew-` topics are not carried over; Snoozy starts fresh.)
 6. Away rule, with Always send to phone off and an approval left waiting 30
    seconds each time:
    - At the Mac, typing: no phone alert (desktop banner only, if on).
    - Lock the screen (Ctrl-Cmd-Q): the phone gets "Claude Code needs you" /
      "<folder> · Waiting for your approval", the desktop banner's words.
    - Close the lid with closed-lid support on while something keeps the Mac
-     awake (a second agent Working, or `letitbrew hold -- sleep 600`; a lone
+     awake (a second agent Working, or `snoozy hold -- sleep 600`; a lone
      Waiting agent releases the hold and the Mac sleeps): the phone gets the
      alert.
    - Docked with the lid closed and an external display, typing: no phone
@@ -528,7 +552,7 @@ throwaway topic; never paste a real topic into an issue.
 7. The other alert types follow the same away rule, with the desktop's
    words, and are never resent on becoming away. With the screen locked
    and Always send to phone off:
-   - `letitbrew hold -- sh -c 'sleep 200'` ends: the phone gets "sh
+   - `snoozy hold -- sh -c 'sleep 200'` ends: the phone gets "sh
      finished" / "Succeeded after 3 min". An agent turn of over 3
      minutes ending sends "<Agent> finished" / "<folder> · Worked for N min".
    - With Connected power only on, hold the Mac with work while plugged in,
@@ -563,9 +587,9 @@ throwaway topic; never paste a real topic into an issue.
    approval wait 30 seconds: the real alert arrives on the phone through the
    self-hosted server. Check the server's log shows the request carried the
    token and nothing but the topic, title and message.
-12. Keychain: in Keychain Access, find "Let It Brew ntfy access token"
+12. Keychain: in Keychain Access, find "Snoozy ntfy access token"
    (service ending `.ntfy`). Confirm the token is not in
-   `defaults read com.ruban24.letitbrew` (only `ntfyTopic`, `ntfyServer`,
+   `defaults read com.ruban24.snoozy` (only `ntfyTopic`, `ntfyServer`,
    `ntfyTestSentAt`, `ntfyTestSent`, `phoneAlertsOn`,
    `alwaysSendToPhone`). Quit and relaunch: still Working and the token
    still works. Turn on Always send to phone, then Turn Off: the section
@@ -607,25 +631,23 @@ throwaway topic; never paste a real topic into an issue.
    is needed again; the self-hosted server's log shows no further request
    with the token, and ntfy.sh gets no Authorization header.
 
-### Update from 1.0.1 with desktop alerts (notifications framework)
+### Desktop alerts framework
 
-1.0.1 refuses an update whose main executable links UserNotifications, so 2.0
-keeps notifications in `Contents/Frameworks/LetItBrewAlerts.framework`.
-`verify-artifact.sh` and the 1.0.1 verifier prove the linkage; these steps prove
-the update and the alerts still work.
+Notifications live in `Contents/Frameworks/LetItBrewAlerts.framework`, not the
+main executable. `verify-artifact.sh` proves the linkage; these steps prove the
+alerts work from the signed app. Let It Brew 1.0.x never updates to Snoozy, so
+there is no update step to test here (see "Alongside Let It Brew 1.0.x" under
+#97).
 
-1. Install 1.0.1 with Homebrew (`brew install --cask letitbrew` from the tap)
-   and confirm it runs with closed-lid support on.
-2. Point the in-app update at the 2.0.0 candidate and choose Update. Confirm it
-   installs and relaunches as 2.0.0, with no "links UserNotifications" refusal
-   in the update log, and `otool -L "/Applications/Let It Brew.app/Contents/MacOS/LetItBrew"`
-   lists `LetItBrewAlerts.framework` but not UserNotifications.
-3. Turn on Desktop alerts. Confirm macOS asks for notification permission once
-   and the system Notifications settings list Let It Brew (not a separate
+1. On the signed build,
+   `otool -L /Applications/Snoozy.app/Contents/MacOS/Snoozy` lists
+   `LetItBrewAlerts.framework` but not UserNotifications.
+2. Turn on Desktop alerts. Confirm macOS asks for notification permission once
+   and the system Notifications settings list Snoozy (not a separate
    framework entry).
-4. Leave a Claude Code approval unanswered for 30 seconds. Confirm one banner,
+3. Leave a Claude Code approval unanswered for 30 seconds. Confirm one banner,
    "Claude Code needs you", posts.
-5. Switch to another app and click the banner. Confirm the agent's host app
+4. Switch to another app and click the banner. Confirm the agent's host app
    (Terminal, iTerm2, Ghostty, VS Code, Orca) comes forward.
 
 ### Menu layout polish (2.0.0)
@@ -636,7 +658,7 @@ signed app. Check every step in light and dark appearance (**System Settings
 
 1. Fresh setup, with closed-lid setup unfinished and the alerts tip not yet
    dismissed, open the menu. It has one divider, directly above Settings…
-   and Quit Let It Brew. The header, Keep awake, the session list and the
+   and Quit Snoozy. The header, Keep awake, the session list and the
    cards are separated by space, not lines.
 2. "Keep awake" is a small grey label, the same style as the session list's
    section titles, with no timer icon. Below it, compact buttons "30m" "1h"
@@ -670,13 +692,13 @@ support approved and running:
    time, including once at login. "Finish closed-lid setup" never appears,
    not even briefly.
    If it does appear, note the time and run
-   `log show --last 5m --style compact --predicate 'process == "LetItBrew" AND eventMessage CONTAINS "name=com.ruban24.letitbrew.daemon"'`.
+   `log show --last 5m --style compact --predicate 'process == "Snoozy" AND eventMessage CONTAINS "name=com.ruban24.snoozy.daemon"'`.
    Two connection lines at launch is a normal start. A third line about
    5 seconds later is the reconnect after a lost first hold sync, which #103
    now hides. If there are only two, the card came from another path:
    attach the log to #103.
 3. In Settings, closed-lid support still reads "Running normally". Then
-   unregister the service (Login Items & Extensions → turn Let It Brew off)
+   unregister the service (Login Items & Extensions → turn Snoozy off)
    and relaunch: the "Finish closed-lid setup" card does appear and stays.
 
 ### Night sky app icon (#96)
@@ -777,6 +799,37 @@ configurations or a phone.
    confirmation and an update prompt. Each one says Snoozy, never "Let It
    Brew", "helper" or "daemon". The closed-lid row in Settings reads
    "Closed-lid service", with a **Repair Service** button when it needs one.
+
+### Snoozy README and docs (#104)
+
+`scripts/tests/public-source-tests.sh` pins the README badges, the
+`Snoozy.dmg` link and the rename note, and rejects other Let It Brew mentions
+in the README. It cannot see GitHub render the page. After the repository
+rename and the v2.0.0 release:
+
+1. **Downloads badge.** On https://github.com/ruban-24/snoozy, the badge row
+   shows License, macOS 14+, CI and "downloads" with a number (GitHub release
+   downloads, including Let It Brew's). Clicking "downloads" opens the
+   releases page. The CI badge is green.
+2. **Download links.** The README's download button and Install step download
+   `Snoozy.dmg`, and it opens to the Night sky install window. The old
+   `https://github.com/ruban-24/letitbrew/releases/latest/download/LetItBrew.dmg`
+   also downloads the Snoozy disk image.
+3. **Rename note.** The README shows "Let It Brew is now Snoozy. Uninstall Let
+   It Brew from Settings → About, then download Snoozy." once, under the
+   download button, and the 2.0.0 release notes start with it.
+4. **Repository description.** Set it by hand (`gh repo edit` or the About
+   cog). Proposed text: "Close your MacBook. Your agents keep working. Snoozy
+   is a free, open-source macOS menu-bar robot pet that keeps your Mac awake
+   while Claude Code, Codex, Cursor and 6 more agents work, and lets it sleep
+   the moment they're done." Check the GitHub link preview shows it.
+5. **Hero picture.** The README lost its Let It Brew menu screenshot. Add a
+   new one of Snoozy's menu (or the notch) from the late-stage automated
+   screenshots, or leave it out.
+6. **Website links.** The README, SUPPORT and TRADEMARKS still link
+   letitbrew.app (the comparison page and the official site). Once the Snoozy
+   domain is chosen (#71), update those links or confirm letitbrew.app
+   redirects.
 
 ## v1.0.1 release scope
 
@@ -1140,20 +1193,21 @@ exists.
 ## One-click update
 
 Run update UAT only from a Developer ID signed, release-verified install at the
-exact path `/Applications/Let It Brew.app`. Record the old and new marketing
+exact path `/Applications/Snoozy.app`. Record the old and new marketing
 versions, decimal builds, full artifact hashes, app/daemon/helper CDHashes, and
 the exact `SleepDisabled` entry before changing anything.
 
 First exercise **Settings → General → Check for Updates…** when the current
 published release is equal to or older than the installed app. It must report
-**Let It Brew is up to date.** without downloading or quitting.
+**Snoozy is up to date.** without downloading or quitting.
 
 An available-update check requires a strictly newer published GitHub release with
-exactly these two versioned updater assets, plus the byte-identical website alias:
+exactly these two versioned updater assets, plus the byte-identical download aliases:
 
-- `LetItBrew-<version>.dmg`
-- `LetItBrew-<version>-SHA256SUMS`
-- `LetItBrew.dmg` (direct website download; ignored by updater asset selection)
+- `Snoozy-<version>.dmg`
+- `Snoozy-<version>-SHA256SUMS`
+- `Snoozy.dmg` and `LetItBrew.dmg` (direct downloads; ignored by updater asset
+  selection)
 
 Publishing, uploading, tagging, or promoting a release always needs separate
 authorization. Until an authorized higher release exists, the production
@@ -1164,7 +1218,7 @@ When that release exists, walk this checklist independently for each service
 state below:
 
 1. Record the old signed app identity, exact `SleepDisabled` baseline, relevant
-   preferences, and a harmless user-data fixture beneath Let It Brew's user data
+   preferences, and a harmless user-data fixture beneath Snoozy's user data
    directory.
 2. Choose **Check for Updates…**. Confirm the exact expected version is offered
    and that cancelling once leaves the app, daemon, baseline, settings, and data
@@ -1175,7 +1229,7 @@ state below:
    hashes, Team ID, and app/helper/daemon identities match the new artifact.
 5. Confirm the original preference values and user-data fixture are unchanged.
 6. Confirm `pmset -g` still has the exact recorded `SleepDisabled` value and
-   `/Library/Application Support/LetItBrew/` has no unexpected sleep debt.
+   `/Library/Application Support/Snoozy/` has no unexpected sleep debt.
 7. Confirm there is no updater lock, backup, staged app, failed-new app, or
    download workspace left after proven success.
 
@@ -1193,11 +1247,11 @@ Run this flow with a signed candidate whose exact Codex hook definitions are
 installed but not yet trusted:
 
 1. Open **Settings → Agents** and confirm Codex reports **Action needed**.
-2. In Codex, run `/hooks`, inspect the exact Let It Brew hook definitions, and
+2. In Codex, run `/hooks`, inspect the exact Snoozy hook definitions, and
    approve them.
-3. Return to Let It Brew without clicking **Refresh Connections**.
+3. Return to Snoozy without clicking **Refresh Connections**.
 4. Confirm the Codex row changes to **Connected** automatically.
-5. If Let It Brew says existing Codex sessions must be restarted, confirm an
+5. If Snoozy says existing Codex sessions must be restarted, confirm an
    already-open session does not count as refreshed until it is restarted.
 6. Repeat once by opening **Settings → Agents** directly and confirm pane
    appearance also refreshes the status without **Refresh Connections**.
@@ -1223,7 +1277,7 @@ replacing its lexical symlink and make a private `0700` evidence directory
 beneath `/private/tmp`. For each present final regular file, reserve a unique
 recovery **name in that file's same parent directory and filesystem**. Do the
 identical procedure for the exact registry
-`~/Library/Application Support/LetItBrew/agent-hook-targets.json`.
+`~/Library/Application Support/Snoozy/agent-hook-targets.json`.
 
 For every present target and registry, record bytes and SHA-256, device/inode,
 mode, owner/group, flags, mtime and birthtime where available, ACLs, and extended
@@ -1302,7 +1356,7 @@ observed, it preserves the existing Working state.
 Codex cannot be made to omit `SubagentStop` on demand, so replay that case
 through the installed helper with a throwaway session. Pipe each payload, such
 as `{"session_id":"uat-silent","cwd":"/tmp","agent_id":"A"}` (omit `agent_id`
-for parent events), to `/Applications/Let It Brew.app/Contents/Helpers/letitbrew
+for parent events), to `/Applications/Snoozy.app/Contents/Helpers/snoozy
 hook codex <Event>`. Send `UserPromptSubmit`, `SubagentStart` for `A`, `Stop`,
 `UserPromptSubmit`, `SubagentStart` for `B`, then `Stop`. Confirm `A` disappears
 at the second `Stop` while `B`, heard during that turn, stays Working and holds
@@ -1335,7 +1389,7 @@ substitute for a lifecycle hook.
 Run this only with an isolated, signed Dev candidate. Do not install, launch, or
 exercise the production bundle for this check. Keep closed-lid support disabled,
 do not approve or register the Dev background service, and confirm
-`com.ruban24.letitbrew.dev.daemon` is absent before, during, and after the run.
+`com.ruban24.snoozy.dev.daemon` is absent before, during, and after the run.
 This is an open-lid assertion and menu test; it must not change `SleepDisabled`.
 
 Before connecting any agent, follow **Exact-target preservation and recovery**
@@ -1407,7 +1461,7 @@ Record these visual and accessibility results during the matrix:
 
 At cleanup, quit the Dev app and end the test sessions before removing only the
 exact disposable root. Unless the user explicitly approves retaining the
-validated Let It Brew-owned hooks, use the quarantine-then-atomic-rename
+validated Snoozy-owned hooks, use the quarantine-then-atomic-rename
 procedure above to restore each retained original target and registry inode
 without replacing a lexical symlink. Quarantine a newly created config only when
 preflight recorded true absence. Finally record the visible Working count as
@@ -1424,25 +1478,25 @@ scripts/test-uninstall-safety.sh
 
 The daemon gates and the app's self-trash cannot be automated — they need a
 reinstall per run. Verify them attended on a signed install at
-`/Applications/Let It Brew.app`:
+`/Applications/Snoozy.app`:
 
-1. Record whether Let It Brew is active or already paused. Choose **Uninstall
-   Let It Brew…** and confirm that exactly one confirmation appears.
+1. Record whether Snoozy is active or already paused. Choose **Uninstall
+   Snoozy…** and confirm that exactly one confirmation appears.
 2. Cancel once. A previously active app must resume; a previously paused app
    must stay paused. Start uninstall again, confirm, and verify the dialog stays
    dismissed throughout teardown.
-3. `sudo launchctl print system/com.ruban24.letitbrew.daemon` reports no such
+3. `sudo launchctl print system/com.ruban24.snoozy.daemon` reports no such
    service.
-4. `pgrep -f Let It Brew` reports nothing.
+4. `pgrep -f Snoozy.app` reports nothing.
 5. `pmset -g | grep SleepDisabled` matches the value recorded before the test.
-6. `/Library/Application Support/LetItBrew/` contains no `.sleep-debt.json`.
-7. `~/Library/Application Support/LetItBrew/` is absent.
-8. `defaults read com.ruban24.letitbrew` reports the domain does not exist.
-9. `Let It Brew.app` is in the Trash and absent from `/Applications`.
+6. `/Library/Application Support/Snoozy/` contains no `.sleep-debt.json`.
+7. `~/Library/Application Support/Snoozy/` is absent.
+8. `defaults read com.ruban24.snoozy` reports the domain does not exist.
+9. `Snoozy.app` is in the Trash and absent from `/Applications`.
 
 For a never-registered Launch at Login state, confirm uninstall treats both
 Service Management's documented `kSMErrorJobNotFound` and macOS 26's observed
-`SMAppServiceErrorDomain (1)` response as already absent only when Let It Brew
+`SMAppServiceErrorDomain (1)` response as already absent only when Snoozy
 did not record an enabled choice. The app must quit without showing a leftovers
 report.
 
@@ -1463,7 +1517,7 @@ report is visible, the ordinary menu-bar item must disappear.
 
 If a real hard gate blocks during an attended run, do not manufacture a second
 failure. Confirm the error remains visible while the app stays paused and that
-**Try Again** and **Resume Let It Brew** remain usable. When the diagnostic is
+**Try Again** and **Resume Snoozy** remain usable. When the diagnostic is
 offered after a retry or a confirm-time refusal, confirm **Copy Diagnostic**
 also remains usable.
 
@@ -1487,9 +1541,9 @@ and cleanup completes normally. For update UAT: the daemon is affirmatively
 absent before and after, and no launchd job or daemon process appears.
 
 **2. Registered and running.** Turn the toggle on, click **Set Up Closed-Lid
-Support** if shown, and approve Let It Brew in **System Settings → General →
+Support** if shown, and approve Snoozy in **System Settings → General →
 Login Items & Extensions → App Background Activity**. Confirm
-`sudo launchctl print system/com.ruban24.letitbrew.daemon` reports
+`sudo launchctl print system/com.ruban24.snoozy.daemon` reports
 `state = running`, then run the checklist. This is the primary case. For update
 UAT: afterwards exactly one new daemon answers with the installed candidate's
 native CDHash/version/build.
