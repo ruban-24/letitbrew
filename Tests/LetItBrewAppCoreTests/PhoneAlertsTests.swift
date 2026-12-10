@@ -105,13 +105,40 @@ private func json(_ request: URLRequest) -> [String: String] {
     #expect(result.requests.count == 1)
 }
 
-@Test func generatedTopicsArePrivateAndRandom() {
-    let topic = NtfyTopic.generate()
-    #expect(topic.hasPrefix("letitbrew-"))
-    let suffix = topic.dropFirst("letitbrew-".count)
-    #expect(suffix.count >= 12)
-    #expect(suffix.allSatisfy { ("a"..."z").contains($0) || ("0"..."9").contains($0) })
-    #expect(NtfyTopic.generate() != topic)
+private struct ConstantRandom: RandomNumberGenerator {
+    let value: UInt64
+
+    mutating func next() -> UInt64 { value }
+}
+
+@Test func newTopicsAreThreeEasyWordsAndFourDigits() {
+    var lowest = ConstantRandom(value: 1)
+    #expect(NtfyTopic.generate(using: &lowest) == "abandon-abandon-abandon-0000")
+    var highest = ConstantRandom(value: .max)
+    #expect(NtfyTopic.generate(using: &highest) == "zoo-zoo-zoo-9999")
+
+    var system = SystemRandomNumberGenerator()
+    let topic = NtfyTopic.generate(using: &system)
+    let parts = topic.split(separator: "-").map(String.init)
+    #expect(parts.count == 4)
+    #expect(parts.prefix(3).allSatisfy(BIP39EnglishWords.all.contains))
+    #expect(parts[3].count == 4)
+    #expect(parts[3].allSatisfy { ("0"..."9").contains($0) })
+    #expect(NtfyTopic.generate(using: &system) != topic)
+}
+
+@Test func topicsUseTheWholeBIP39EnglishList() {
+    #expect(BIP39EnglishWords.all.count == 2048)
+    #expect(Set(BIP39EnglishWords.all).count == 2048)
+    #expect(BIP39EnglishWords.all.first == "abandon")
+    #expect(BIP39EnglishWords.all.last == "zoo")
+}
+
+@Test func settingUpAgainKeepsAnExistingTopic() {
+    var generator = ConstantRandom(value: 1)
+    #expect(NtfyTopic.resolve(existing: "letitbrew-abcdefghjkmnpqrs", using: &generator) == "letitbrew-abcdefghjkmnpqrs")
+    #expect(NtfyTopic.resolve(existing: "maple-otter-quiet-4821", using: &generator) == "maple-otter-quiet-4821")
+    #expect(NtfyTopic.resolve(existing: nil, using: &generator) == "abandon-abandon-abandon-0000")
 }
 
 @Test func serverMustBeHTTPSSoTheTokenNeverTravelsInTheClear() {
@@ -131,9 +158,14 @@ private func json(_ request: URLRequest) -> [String: String] {
     #expect(request.url?.absoluteString == "https://example.com/ntfy/")
 }
 
-@Test func theTopicAddressShownAndScannedUsesTheRealServer() {
-    #expect(configuration.topicURL.absoluteString == "https://ntfy.example.com/letitbrew-abcdefghjkmnpqrs")
-    #expect(configuration.displayAddress == "ntfy.example.com/letitbrew-abcdefghjkmnpqrs")
+@Test func theAndroidLinkOpensTheTopicOnTheRealServer() {
+    #expect(configuration.androidSubscribeLink.absoluteString == "ntfy://ntfy.example.com/letitbrew-abcdefghjkmnpqrs")
+    let selfHosted = NtfyConfiguration(
+        server: URL(string: "https://example.com:8443/ntfy")!,
+        topic: "maple-otter-quiet-4821",
+        token: nil
+    )
+    #expect(selfHosted.androidSubscribeLink.absoluteString == "ntfy://example.com:8443/ntfy/maple-otter-quiet-4821")
     #expect(NtfyServer.displayHost(URL(string: "https://ntfy.sh")!) == "ntfy.sh")
     #expect(NtfyServer.displayHost(URL(string: "https://example.com:8443/ntfy")!) == "example.com:8443/ntfy")
 }

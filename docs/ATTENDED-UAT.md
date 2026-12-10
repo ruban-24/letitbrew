@@ -16,32 +16,35 @@ using the affected feature until it is understood.
 
 ## v2.0.0 release scope
 
-### Menu-bar flask
+### Snoozy's moods in the menu bar (#99)
 
-`swift test` proves the flask draws distinct idle, awake, needs-you and paused
-frames, that the awake sequence loops, and that Reduce Motion and Low Power Mode
-leave a single frame. It cannot see the status item. With the signed app, on a
-light menu bar and then a dark one (change the wallpaper or **System Settings →
-Appearance**):
+`swift test` proves each look draws distinct Asleep, Awake, Needs you and
+Paused frames inside its canvas, that the awake loop bobs, blinks and repeats,
+that Reduce Motion and Low Power Mode leave one frame with the eyes open, that
+only Needs you has the orange dot, and that Paused leaves the screen empty. It
+cannot see the status item. With the signed app, on a light menu bar and then a
+dark one (change the wallpaper or **System Settings → Appearance**):
 
-1. With no agent Working, confirm an empty, still flask. Hover it: the tooltip
-   reads "Watching for agents" (or the release reason, such as "Low Power Mode
-   is on").
-2. Start a Claude turn that runs for a minute. Confirm the flask fills and its
-   bubbles rise in a steady loop, and the tooltip reads "Keeping awake · 1 agent
-   working". Open the menu: the icon stays legible on the highlighted button.
-3. Leave a Claude approval unanswered. Confirm the flask is filled and still
-   with an orange dot at its top right, the glyph matches the menu-bar colour on
-   both light and dark bars, and the tooltip reads "1 agent needs you" (with
+1. With no agent Working, confirm Snoozy is asleep (eyes shut, still). Hover
+   it: the tooltip reads "Watching for agents" (or the release reason, such as
+   "Low Power Mode is on").
+2. Start a Claude turn that runs for a minute. Confirm Snoozy is awake: eyes
+   open, a slow bob and an occasional blink, with no jitter. The tooltip reads
+   "Keeping awake · 1 agent working". Open the menu: Snoozy stays legible on the
+   highlighted button.
+3. Leave a Claude approval unanswered. Confirm wide eyes, still, with the orange
+   dot at the top right in a cleared ring; the robot matches the menu-bar colour
+   on both light and dark bars; the tooltip reads "1 agent needs you" (with
    "Keeping awake · " in front while another agent is Working).
-4. Pause Let It Brew. Confirm an empty flask with a slash, distinct from idle,
-   and the tooltip "Let It Brew is paused".
+4. Pause the app. Confirm an empty screen with a slash and a cleared gap either
+   side, distinct from asleep, and the paused tooltip.
 5. With an agent Working, turn on **System Settings → Accessibility → Display →
-   Reduce motion**, then separately turn on Low Power Mode. Each time the flask
-   stops on one filled frame within a second and resumes when switched off.
-6. In Activity Monitor, confirm Let It Brew's CPU stays near zero while the
-   flask is idle, paused, or needs you; it only wakes for frames while awake.
-7. With VoiceOver on, focus the status item: it reads "Let It Brew," then the
+   Reduce motion**, then separately turn on Low Power Mode. Each time Snoozy
+   stops on one frame with its eyes open within a second, and resumes when
+   switched off.
+6. In Activity Monitor, confirm the app's CPU stays near zero while Snoozy is
+   asleep, paused, or needs you; it only wakes for frames while awake.
+7. With VoiceOver on, focus the status item: it reads the app name, then the
    tooltip text.
 
 ### Needs-you desktop alerts (#63)
@@ -306,38 +309,32 @@ Before starting, record `ls -l /usr/local/bin/letitbrew /opt/homebrew/bin/letitb
 11. Restore anything changed so the `ls -l` output matches the record from the
     start.
 
-### Menu-bar icon picker (#67)
+### Snoozy's look picker (#99)
 
-`swift test` proves the beer mug, coffee cup, kettle and cauldron each draw
-distinct idle, awake, needs-you and paused frames inside the canvas, that their
-awake sequences loop (the kettle's in four frames, the others in eight), that
-Reduce Motion and Low Power Mode leave one frame, and that a missing or unknown
-saved choice is the flask. It cannot see the status item or Settings. With the
-signed app:
+`swift test` proves the four looks are offered in order, that a missing,
+unknown or old brew-icon choice loads as Nightcap, and that a saved look comes
+back. It cannot see Settings or check that a choice applies without a relaunch.
+With the signed app:
 
-1. Update from a build without the picker. Confirm the menu bar still shows the
-   flask and Settings → General → Appearance has Flask selected, directly under
-   the launch-at-login group and above Updates.
-2. Confirm the Appearance group reads "Menu bar icon" with "Changes right away.
-   It moves while your Mac is kept awake." under it, then five tiles in one row:
-   Flask, Beer mug, Coffee, Kettle, Cauldron. Each tile's icon (about 30 pt)
-   plays its awake loop; the selected tile has an accent border and a soft
-   accent fill.
-3. With an agent Working, click each tile in turn. The menu-bar icon changes at
-   once without a relaunch and keeps animating: the mug's fizz rises and its
-   foam bobs, the coffee steams, the kettle puffs from its spout, the cauldron
-   bubbles.
-4. For each new icon, at true size on a light menu bar and then a dark one
-   (change the wallpaper or **System Settings → Appearance**), check the
-   1.8 pt stroke reads cleanly next to other status items in all four states:
-   idle (empty, still); awake; needs-you (filled and still, no steam, puffs or
-   bubbles, with the orange dot at the top right in a cleared ring); paused
-   (empty with a slash and a cleared gap either side). Open the menu: the icon
-   stays legible on the highlighted button.
-5. Turn on **Reduce motion**, then separately Low Power Mode. The menu-bar icon
-   and every Settings preview stop on one frame, and resume when switched off.
-6. Choose Cauldron, quit Let It Brew and relaunch it: the cauldron is still in
-   the menu bar and selected in Settings.
+1. On a fresh install, confirm the menu bar shows Nightcap and Settings →
+   General → Appearance has Nightcap selected, directly under the
+   launch-at-login group and above the command-line tool.
+2. Confirm the Appearance group reads "Robot" with "Changes right away. It
+   wakes up while your Mac is kept awake." under it, then four tiles in one row:
+   Nightcap, TV-head, Cat-bot, Bear-bot. Each tile shows the colour robot
+   (about 40 pt) bobbing and blinking; the selected tile has an accent border
+   and a soft accent fill. Check the tiles in light and dark mode.
+3. With an agent Working, click each tile in turn. The menu-bar robot changes
+   at once, without a relaunch, and keeps its awake animation.
+4. For each look, at true size on a light menu bar and then a dark one, check
+   all four moods read cleanly next to other status items (repeat steps 1–4 of
+   "Snoozy's moods in the menu bar"). The 4 looks × 4 moods should match
+   `docs/design/snoozy-2.0/mockups/index.html` → Robots → "Menu bar, true size".
+5. Turn on **Reduce motion**, then separately Low Power Mode. The menu-bar
+   robot and every Settings preview stop on one frame, and resume when
+   switched off.
+6. Choose Bear-bot, quit and relaunch: Bear-bot is still in the menu bar and
+   selected in Settings.
 7. With VoiceOver, move through the tiles: each reads its name and the chosen
    one reads as selected.
 
@@ -421,32 +418,48 @@ throwaway topic; never paste a real topic into an issue.
 1. Settings → Alerts, "On your phone": "Phone alerts" with "Get alerts on your
    phone through the free ntfy app." and Set Up; footer "Phone alerts go out
    only when you're away from your Mac." Press Set Up. The group expands in
-   place: "Waiting for a test to arrive…", Cancel, a QR code (about 92 pt), the
-   two steps naming a `letitbrew-` topic with at least 12 random characters
-   and a Copy button beside it, the line "On iPhone, open ntfy, tap +, and
-   paste this topic.", Send Test, and Advanced with Server "https://ntfy.sh"
-   and Access token ("Optional"). Press Copy and paste somewhere: only the
-   bare topic is pasted. Confirm with Little Snitch or `nettop -p "Let It
-   Brew"` that Set Up and editing Advanced send no request. Press Cancel: the
-   section returns to Set Up, and Set Up again shows a new topic.
-2. **QR code (open question).** The code encodes the topic's https address
-   (`https://ntfy.sh/<topic>`). The ntfy docs offer a subscribe deep link
-   (`ntfy://<host>/<topic>`) only for Android, and the iOS app registers no
-   URL scheme. Scan the code with an iPhone and an Android phone (the ntfy app
-   and the system camera) and record what happens. If the app does not
-   subscribe, report the result so the payload can change. On iPhone, also
-   follow the hint: press Copy, open ntfy, tap +, paste the topic and
-   subscribe (with a self-hosted server, choose it in ntfy's "Use another
-   server" before subscribing).
-3. Press Send Test. The phone shows "Let It Brew test" / "Phone alerts are
+   place: "Waiting for a test to arrive…", Cancel, then three numbered steps
+   (#102):
+   1. "Get the free ntfy app on your phone."
+   2. "In ntfy, tap + and type this topic exactly:", the topic large,
+      monospaced and selectable, three words and four digits such as
+      `maple-otter-quiet-4821`, then "Leave the server as ntfy.sh. Anyone with
+      this topic can read your alerts, so keep it to yourself."
+   3. "Tap Send Test." with Send Test.
+
+   Below them, a QR code (about 84 pt) with "On Android, scan this to open the
+   topic in ntfy.", then Advanced with Server "https://ntfy.sh" and Access
+   token ("Optional"). There is no Copy button and no App Store line. Confirm
+   with Little Snitch or `nettop -p "Let It Brew"` that Set Up and editing
+   Advanced send no request. Press Cancel: the section returns to Set Up, and
+   Set Up again shows a new topic. Set a custom server in Advanced: the note
+   under the topic says "Choose <host> as the server in ntfy." instead.
+2. **iPhone, by typing (#102).** In the iPhone ntfy app, tap +, type the topic
+   exactly and leave the server as ntfy.sh. Press Send Test: the phone shows
+   the test. Record any word that autocorrect or capitalisation changed.
+3. **Android QR (#102).** The code encodes `ntfy://ntfy.sh/<topic>`. Scan it
+   on an Android phone with the ntfy app installed, with the system camera
+   and with any scanner ntfy offers, and record what happens. If it opens ntfy
+   on the topic, keep the wording. If it does something else, change "On
+   Android, scan this to open the topic in ntfy." to say what happens, or
+   report it so the payload can change. Also scan it with an iPhone camera
+   and record the result (nothing useful is expected). With a self-hosted
+   server under a path (for example `https://example.com/ntfy`), the code
+   encodes `ntfy://example.com/ntfy/<topic>`; record whether Android ntfy
+   opens that topic on that server.
+4. Press Send Test. The phone shows "Let It Brew test" / "Phone alerts are
    working." Settings shows "● Working · test sent at <time>" (green dot,
-   the real time), Turn Off, a smaller QR code with "ntfy.sh/<topic>" and a
-   Copy button (it copies the bare topic), the iPhone line, Send Test,
+   the real time), Turn Off, a "Your topic" row with the topic as selectable
+   text, "Type it into ntfy on another phone." and Send Test, no QR code,
    "Always send to phone" (off), and a collapsed Advanced showing
    "ntfy.sh". The "Alert me when" and Privacy groups are no longer dimmed,
    and the "Turn on desktop or phone alerts…" footer is gone, even with
    Desktop alerts off.
-4. Away rule, with Always send to phone off and an approval left waiting 30
+5. **Existing topic kept (#102).** On a Mac already set up with a
+   `letitbrew-` topic from an earlier build, install this build, press Turn
+   Off, then Set Up: the same `letitbrew-` topic is shown and the phone keeps
+   receiving alerts without resubscribing.
+6. Away rule, with Always send to phone off and an approval left waiting 30
    seconds each time:
    - At the Mac, typing: no phone alert (desktop banner only, if on).
    - Lock the screen (Ctrl-Cmd-Q): the phone gets "Claude Code needs you" /
@@ -466,7 +479,7 @@ throwaway topic; never paste a real topic into an issue.
      arrives for that wait. Repeat with Desktop alerts off: the phone still
      gets it once on locking. Answer a wait before locking: nothing arrives.
    Turn on Always send to phone and repeat at the Mac: the phone gets it.
-5. The other alert types follow the same away rule, with the desktop's
+7. The other alert types follow the same away rule, with the desktop's
    words, and are never resent on becoming away. With the screen locked
    and Always send to phone off:
    - `letitbrew hold -- sh -c 'sleep 200'` ends: the phone gets "sh
@@ -480,31 +493,31 @@ throwaway topic; never paste a real topic into an issue.
    - The Wi-Fi alert fires only while the network is down, so its phone send
      fails, is retried once, and is dropped. Expect no Wi-Fi alert on the
      phone; it still shows on the desktop.
-6. Turn on Hide project names: the phone body is only the state ("Waiting
+8. Turn on Hide project names: the phone body is only the state ("Waiting
    for your approval", "Worked for N min") and a held command is "A held
    command". Confirm no phone alert ever contains a prompt, question, or
    command arguments, and has no emoji.
-7. Turn Wi-Fi off, lock the screen, and let an approval wait 30 seconds.
+9. Turn Wi-Fi off, lock the screen, and let an approval wait 30 seconds.
    Confirm the menu shows no error, the hold is unchanged, and nothing arrives
    later when Wi-Fi returns (the send was retried once, then dropped).
    With Wi-Fi off, Send Test shows "The test didn't reach ntfy.sh. Check your
    connection and try again." in Settings only.
-8. Custom server and token (needs a self-hosted ntfy with auth, or an ntfy.sh
+10. Custom server and token (needs a self-hosted ntfy with auth, or an ntfy.sh
    account token): open Advanced, enter the https server and an access token,
    press Return. Status drops back to "Waiting for a test to arrive…".
    Subscribe the phone to the topic on that server, press Send Test, and
    confirm it arrives. An `http://` server is rejected and the field reverts.
-9. End to end on the maintainer's self-hosted ntfy server: open Advanced
+11. End to end on the maintainer's self-hosted ntfy server: open Advanced
    and enter the server's https URL and an access token (press Return after
    each). Status drops back to "Waiting for a test to arrive…" with Turn Off
-   (not Cancel, since a test has been sent). Scan the QR code with the phone, or
-   subscribe the ntfy app to that server and topic, then press Send Test: it
+   (not Cancel, since a test has been sent). Subscribe the ntfy app to that
+   server and topic (Android can scan the QR code), then press Send Test: it
    arrives on the phone and Settings shows "● Working · test sent at <time>". Then close
-   the lid with something keeping the Mac awake (see step 4) and let an agent
+   the lid with something keeping the Mac awake (see step 6) and let an agent
    approval wait 30 seconds: the real alert arrives on the phone through the
    self-hosted server. Check the server's log shows the request carried the
    token and nothing but the topic, title and message.
-10. Keychain: in Keychain Access, find "Let It Brew ntfy access token"
+12. Keychain: in Keychain Access, find "Let It Brew ntfy access token"
    (service ending `.ntfy`). Confirm the token is not in
    `defaults read com.ruban24.letitbrew` (only `ntfyTopic`, `ntfyServer`,
    `ntfyTestSentAt`, `ntfyTestSent`, `phoneAlertsOn`,
@@ -513,19 +526,19 @@ throwaway topic; never paste a real topic into an issue.
    returns to Set Up, the Keychain item and the topic stay, and a waiting
    approval with the screen locked sends nothing. Press Set Up: straight back
    to Working with the same topic, server, token and Always send to phone;
-   the phone needs no new scan and the next alert arrives. Cancel on a fresh
+   the phone needs no new subscription and the next alert arrives. Cancel on a fresh
    setup (step 1, before any test) is the only thing that removes the
    Keychain item and the topic.
-11. Never set up: with Desktop alerts on and no Set Up, lock the screen and
+13. Never set up: with Desktop alerts on and no Set Up, lock the screen and
    let an approval wait. Confirm no request leaves the Mac (Little Snitch or
    `nettop`).
-12. Uninstall from Settings: confirm the Keychain item is removed.
-13. Check the section in light and dark appearance, in all three states.
+14. Uninstall from Settings: confirm the Keychain item is removed.
+15. Check the section in light and dark appearance, in all three states.
    With Set Up pressed (the tallest state), and again in Working with
    Advanced expanded, the whole "On your phone" group shows below "On this
    Mac" without scrolling or clipping; "Alert me when" and Privacy are reached
    by scrolling.
-14. Lid closed, no external display, Always send to phone off, closed-lid
+16. Lid closed, no external display, Always send to phone off, closed-lid
    support on:
    - A Claude turn of over 3 minutes finishes while it is the only thing
      holding: the phone gets "<Agent> finished" promptly, not when the lid is
@@ -534,15 +547,15 @@ throwaway topic; never paste a real topic into an issue.
      unplug and wait for the floor: the phone gets "Your Mac stopped keeping
      awake" before the Mac sleeps. Check the Mac does go to sleep within about
      15 seconds of the alert (`pmset -g log | grep -i sleep` after waking).
-15. Manual sessions: start a manual keep-awake session from the menu (no
+17. Manual sessions: start a manual keep-awake session from the menu (no
    agents) and lock the screen.
    - With Connected power only on, unplug: the phone gets "Your Mac stopped
      keeping awake" / "It switched to battery power."
    - Turn Wi-Fi off for over 60 seconds: the desktop shows the Wi-Fi alert.
-16. Heat, if `pmset -g therm` can be pushed to serious: with work held and
+18. Heat, if `pmset -g therm` can be pushed to serious: with work held and
    the screen locked, the phone gets "Your Mac stopped keeping awake" / "It
    got too warm."
-17. Token follows the server: with a custom server and token Working, change
+19. Token follows the server: with a custom server and token Working, change
    Server to https://ntfy.sh and press Return. The Access token field is
    empty, status drops back to "Waiting for a test to arrive…", and Send Test
    is needed again; the self-hosted server's log shows no further request
@@ -596,6 +609,29 @@ signed app. Check every step in light and dark appearance (**System Settings
 4. Click 1h. The small "Keep awake" label stays above "Awake · 1:00 left"
    (no timer icon), with "Until <time>" below and +1h and End on the right.
    End returns to the buttons.
+
+### Menu fixes (#103)
+
+`swift test` covers "22d" durations and when the closed-lid card may show.
+The wrap and the launch behaviour need the signed app with closed-lid
+support approved and running:
+
+1. Start several agents and a `hold` command so the header's second line
+   is long (for example "2 agents are working · 1 monitoring · 1 command is
+   holding · 1 waiting"). Open the menu: the line wraps onto a second line
+   and is not cut off with "…". It never takes more than two lines.
+2. Quit and relaunch the app ten times, opening the menu right away each
+   time, including once at login. "Finish closed-lid setup" never appears,
+   not even briefly.
+   If it does appear, note the time and run
+   `log show --last 5m --style compact --predicate 'process == "LetItBrew" AND eventMessage CONTAINS "name=com.ruban24.letitbrew.daemon"'`.
+   Two connection lines at launch is a normal start. A third line about
+   5 seconds later is the reconnect after a lost first hold sync, which #103
+   now hides. If there are only two, the card came from another path:
+   attach the log to #103.
+3. In Settings, closed-lid support still reads "Running normally". Then
+   unregister the service (Login Items & Extensions → turn Let It Brew off)
+   and relaunch: the "Finish closed-lid setup" card does appear and stays.
 
 ### Night sky app icon (#96)
 

@@ -69,7 +69,7 @@ struct LetItBrewSettingsView: View {
                 openLoginItems: { model.openLoginItemSettings() }
             )
 
-            AppearanceSettingsSection(selection: $model.menuBarIcon)
+            AppearanceSettingsSection(selection: $model.look)
 
             CommandLineToolSettingsSection(
                 actionsBlocked: model.updateBlocksOtherActions || model.uninstallInProgress
