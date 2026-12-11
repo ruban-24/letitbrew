@@ -297,11 +297,13 @@ struct WelcomeFlowView: View {
     init(
         start: WelcomeStep,
         agentGrid: WelcomeAgentGrid? = nil,
+        openedLoginItems: Bool = false,
         saveStep: @escaping (WelcomeStep) -> Void,
         finish: @escaping () -> Void
     ) {
         _step = State(initialValue: start)
         _agentGrid = State(initialValue: agentGrid)
+        _openedLoginItems = State(initialValue: openedLoginItems)
         self.saveStep = saveStep
         self.finish = finish
     }
@@ -575,13 +577,14 @@ struct WelcomeFlowView: View {
             titleSize: 24,
             sentence: "macOS lets only you approve background services, so Snoozy shows you exactly where.",
             sentenceIsNote: true,
-            primary: allowed ? "Continue" : "Open Login Items again",
+            primary: allowed ? "Continue" : (openedLoginItems ? "Open Login Items again" : "Open Login Items"),
             link: allowed ? nil : "Skip for now",
             back: { go(to: step.previous) },
             primaryAction: {
                 if allowed {
                     go(to: step.next)
                 } else {
+                    openedLoginItems = true
                     model.openLoginItemSettings()
                 }
             },
@@ -603,7 +606,7 @@ struct WelcomeFlowView: View {
                 .padding(.top, 60)
         } extra: {
             VStack(alignment: .leading, spacing: 7) {
-                guideStep(1, "We opened Login Items for you.")
+                guideStep(1, openedLoginItems ? "We opened Login Items for you." : "Click Open Login Items below.")
                 guideStep(2, "Under Allow in the Background, turn on Snoozy. macOS may ask for Touch ID.")
                 guideStep(3, "Come back. This page ticks itself when it sees the switch.")
                 if allowed {

@@ -135,7 +135,13 @@ struct WelcomeDesignPreview: View {
 
     var body: some View {
         if let welcomeStep = step.welcomeStep {
-            WelcomeFlowView(start: welcomeStep, agentGrid: agentGrid, saveStep: { _ in }, finish: {})
+            WelcomeFlowView(
+                start: welcomeStep,
+                agentGrid: agentGrid,
+                openedLoginItems: step == .closedLidWaiting,
+                saveStep: { _ in },
+                finish: {}
+            )
                 .environmentObject(model)
         } else {
             MoveToApplicationsView(
