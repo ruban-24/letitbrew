@@ -28,7 +28,8 @@ private func header(
     rows: [MenuSessionPresentation] = [],
     holdCount: Int = 0,
     releaseConstraint: MenuHeaderCopy.ReleaseConstraint? = nil,
-    manualSessionDetail: String? = nil
+    manualSessionDetail: String? = nil,
+    batteryPercentOnBattery: Int? = nil
 ) -> MenuHeaderPresentation {
     MenuHeaderPresentationPolicy.resolve(
         MenuHeaderInput(
@@ -38,7 +39,8 @@ private func header(
             rows: rows,
             holdCount: holdCount,
             releaseConstraint: releaseConstraint,
-            manualSessionDetail: manualSessionDetail
+            manualSessionDetail: manualSessionDetail,
+            batteryPercentOnBattery: batteryPercentOnBattery
         ),
         formatTime: clock
     )
@@ -174,4 +176,40 @@ func releasedHoldHeaderNamesWhatLetTheMacSleep(
         == [.header, .notices, .board, .keepAwake, .footer])
     #expect(MenuSectionOrderPolicy.sections(surface: .notch, hasWaiting: true)
         == [.header, .notices, .board, .keepAwake, .footer])
+}
+
+@Test func awakeHeaderAddsTheBatteryLevelWhenRunningOnBattery() {
+    let presentation = header(.awake, rows: rows([.working, .working]), batteryPercentOnBattery: 89)
+
+    #expect(presentation.batteryPercent == 89)
+    #expect(presentation.notchDetail == "2 agents · 89%")
+    #expect(presentation.detail == "2 agents working")
+}
+
+@Test func headerLeavesTheBatteryOutOnPowerAndWhenNotAwake() {
+    #expect(header(.awake, rows: rows([.working])).batteryPercent == nil)
+    #expect(header(.awake, rows: rows([.working])).notchDetail == "1 agent")
+
+    let paused = header(.paused, awakeSince: nil, rows: rows([.working]), batteryPercentOnBattery: 89)
+    #expect(paused.batteryPercent == nil)
+    #expect(paused.notchDetail == "Your Mac sleeps as usual")
+
+    let idle = header(.idle, awakeSince: nil, batteryPercentOnBattery: 89)
+    #expect(idle.batteryPercent == nil)
+}
+
+@Test func waitingAgentsOutrankAKeepAwakeSessionInTheHeader() {
+    let waiting = header(
+        .awake,
+        rows: rows([.waitingForApproval, .working]),
+        manualSessionDetail: "You asked to keep it awake · 1 agent is working · 1 waiting"
+    )
+    #expect(waiting.detail == "1 agent needs you · 1 working")
+
+    let working = header(
+        .awake,
+        rows: rows([.working]),
+        manualSessionDetail: "You asked to keep it awake · 1 agent is working"
+    )
+    #expect(working.detail == "You asked to keep it awake · 1 agent is working")
 }

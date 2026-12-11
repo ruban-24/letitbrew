@@ -81,7 +81,6 @@ private func row(
 @Test func peekNamesTheAgentTheProjectAndWhatItIsWaitingFor() {
     #expect(NotchPeekPresentation(row("a", .waitingForApproval)) == NotchPeekPresentation(
         sessionID: "a",
-        toolID: "claude",
         title: "Claude Code needs you",
         detail: "uatproj · Waiting for your approval",
         agentPID: 42

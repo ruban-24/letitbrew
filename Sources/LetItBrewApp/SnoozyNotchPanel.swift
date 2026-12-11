@@ -49,6 +49,7 @@ private final class NotchIslandPanel: NSPanel {
 final class SnoozyNotchPanel {
     private static let peekDuration: Duration = .seconds(6)
     private static let foldDelay: Duration = .milliseconds(350)
+    private static let escapeKeyCode: UInt16 = 53
 
     private unowned let model: LetItBrewAppModel
     private let ear = NotchEarState()
@@ -92,9 +93,11 @@ final class SnoozyNotchPanel {
             .sink { [weak self] in self?.ear.mood = $0 }
             .store(in: &subscriptions)
         model.$menuBarToolTip.removeDuplicates()
-            .sink { [weak self] toolTip in
-                self?.ear.toolTip = toolTip
-                self?.ear.accessibilityLabel = "Snoozy, \(toolTip)"
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.ear.toolTip = self.model.menuBarToolTip
+                self.ear.accessibilityLabel = self.model.menuBarAccessibilityLabel
             }
             .store(in: &subscriptions)
         model.$sessions.map { _ in () }
@@ -326,6 +329,7 @@ final class SnoozyNotchPanel {
             || NSApp.modalWindow != nil
             || menuIsTracking
             || panel.firstResponder is NSTextView
+            || panel.firstResponder is NSDatePicker
     }
 
     private func installEventMonitors() {
@@ -352,7 +356,7 @@ final class SnoozyNotchPanel {
         }) { eventMonitors.append(monitor) }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             let folded = MainActor.assumeIsolated {
-                guard let self, event.keyCode == 53, self.island.mode == .open,
+                guard let self, event.keyCode == Self.escapeKeyCode, self.island.mode == .open,
                       event.window === self.islandPanel
                 else { return false }
                 self.fold(animated: true)

@@ -753,6 +753,11 @@ public struct MenuSetupAttentionPresentation: Equatable, Sendable {
 }
 
 public enum MenuSetupAttentionPolicy {
+    public static func awaitsApproval(_ recoveryState: DaemonRecoveryState) -> Bool {
+        if case .approvalRequired = recoveryState { return true }
+        return false
+    }
+
     public static func presentation(
         for input: MenuSetupAttentionInput
     ) -> MenuSetupAttentionPresentation? {

@@ -199,7 +199,8 @@ struct MenuBarContentView: View {
                 rows: model.sessions,
                 holdCount: model.holdRows.count,
                 releaseConstraint: model.releaseConstraint,
-                manualSessionDetail: model.manualSessionHeaderDetail
+                manualSessionDetail: model.manualSessionHeaderDetail,
+                batteryPercentOnBattery: model.currentPower.onBattery ? model.currentPower.batteryPercent : nil
             ),
             formatTime: { $0.formatted(date: .omitted, time: .shortened) }
         )
@@ -272,7 +273,7 @@ struct MenuBarContentView: View {
 
     private func eyebrow(_ header: MenuHeaderPresentation, color: Color) -> some View {
         HStack(spacing: 8) {
-            if case .awakeFor = header.headline {
+            if !isNotch, case .awakeFor = header.headline {
                 Circle()
                     .fill(SnoozyColors.moon)
                     .frame(width: 8, height: 8)
@@ -296,7 +297,6 @@ struct MenuBarContentView: View {
                 .tracking(-0.68)
                 .foregroundStyle(timeColor)
                 .lineLimit(1)
-                .accessibilityLabel(Text("Awake for \(AwakeStretch.format(Date().timeIntervalSince(since)))"))
         case .text(let title):
             Text(title)
                 .font(.system(size: 24, weight: .heavy))
@@ -318,8 +318,8 @@ struct MenuBarContentView: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
                 .layoutPriority(1)
-            if showsBattery(header) {
-                batteryLevel
+            if let percent = header.batteryPercent {
+                batteryLevel(percent)
                     .fixedSize()
             }
         }
@@ -332,7 +332,7 @@ struct MenuBarContentView: View {
             if header.needsYou {
                 StatusDot(color: SnoozyColors.orange)
             }
-            Text(showsBattery(header) ? "\(text) · \(model.currentPower.batteryPercent)%" : text)
+            Text(text)
                 .lineLimit(1)
         }
         .font(.system(size: 12.5))
@@ -340,23 +340,17 @@ struct MenuBarContentView: View {
         .help(batteryPresentation?.text ?? "")
     }
 
-    private func showsBattery(_ header: MenuHeaderPresentation) -> Bool {
-        guard model.currentPower.onBattery else { return false }
-        if case .awakeFor = header.headline { return true }
-        return model.presentationState == .awake
-    }
-
-    private var batteryLevel: some View {
+    private func batteryLevel(_ percent: Int) -> some View {
         HStack(spacing: 4) {
             Text("·")
-            Image(systemName: MenuBatteryIconPolicy.systemImageName(percent: model.currentPower.batteryPercent))
+            Image(systemName: MenuBatteryIconPolicy.systemImageName(percent: percent))
                 .accessibilityHidden(true)
-            Text("\(model.currentPower.batteryPercent)%")
+            Text("\(percent)%")
                 .monospacedDigit()
         }
         .help(batteryPresentation?.text ?? "")
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Battery \(model.currentPower.batteryPercent)%")
+        .accessibilityLabel("Battery \(percent)%")
     }
 
     @ViewBuilder
@@ -435,7 +429,7 @@ struct MenuBarContentView: View {
                     .help("Try to release every sleep hold again")
             }
             .padding(10)
-            .noticeCard(isNotch)
+            .noticeCard(surface)
 
         case .battery(let presentation):
             batteryAttentionLine(presentation)
@@ -463,7 +457,7 @@ struct MenuBarContentView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .modifier(NoticeRowChrome(isNotch: isNotch))
+            .modifier(NoticeRowChrome(surface: surface))
         }
     }
 
@@ -487,7 +481,7 @@ struct MenuBarContentView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .modifier(NoticeRowChrome(isNotch: false))
+        .modifier(NoticeRowChrome(surface: .menu))
         .help(attention.detail)
         .accessibilityLabel("\(attention.title), \(attention.detail)")
         .accessibilityHint(attention.actionTitle)
@@ -557,21 +551,22 @@ struct MenuBarContentView: View {
             Spacer(minLength: 0)
         }
         .padding(10)
-        .noticeCard(isNotch)
+        .noticeCard(surface)
     }
 
     private var sessionBoard: some View {
         let items = boardItems
-        let gapCount = items.indices.filter { rowGap(at: $0, in: items) > 0 }.count
         return ScrollView {
             VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     Group {
                         switch item {
-                        case .section:
+                        case .section(let section):
                             Color.clear
                                 .frame(height: RowMetrics.sectionHeaderHeight)
-                                .accessibilityHidden(true)
+                                .accessibilityElement()
+                                .accessibilityLabel(section.title)
+                                .accessibilityAddTraits(.isHeader)
 
                         case .header(let group):
                             RepositoryGroupRowView(
@@ -607,23 +602,19 @@ struct MenuBarContentView: View {
                             hoveredFolderRows[item.id] = nil
                         }
                     }
-                    .padding(.top, rowGap(at: index, in: items))
+                    .padding(.top, MenuBoardSurfacePolicy.gap(before: index, in: items, on: surface))
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
             .padding(.horizontal, isNotch ? 0 : 6)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(height: MenuActivityViewportMetrics.height(for: items) + 6 * CGFloat(gapCount))
+        .frame(height: MenuBoardSurfacePolicy.height(for: items, on: surface))
         .onChange(of: items) { _, current in
             hoveredFolderRows = hoveredFolderRows.filter { id, folder in
                 current.contains { $0.id == id && expandedFolderID(of: $0) == folder }
             }
         }
-    }
-
-    private func rowGap(at index: Int, in items: [MenuRepositoryLayoutItem]) -> CGFloat {
-        isNotch && index > 0 && !items[index].isGroupedSession ? 6 : 0
     }
 
     private func expandedFolderID(of item: MenuRepositoryLayoutItem) -> String? {
@@ -664,11 +655,7 @@ struct MenuBarContentView: View {
             holds: model.holdRows,
             expandedRepositoryID: expandedRepositoryID
         )
-        guard isNotch else { return items }
-        return items.filter {
-            if case .section = $0 { return false }
-            return true
-        }
+        return MenuBoardSurfacePolicy.items(items, on: surface)
     }
 
     private var repositoryStructure: [String] {
@@ -793,10 +780,7 @@ struct MenuBarContentView: View {
             closedLidNeedsRepair: ClosedLidSetupAttentionPolicy.needsRepair(
                 recoveryState: model.daemonRecoveryState
             ),
-            closedLidAwaitsApproval: {
-                if case .approvalRequired = model.daemonRecoveryState { return true }
-                return false
-            }(),
+            closedLidAwaitsApproval: MenuSetupAttentionPolicy.awaitsApproval(model.daemonRecoveryState),
             connectedAgentCount: model.agentHooks.filter {
                 $0.state == .connected && $0.disposition == .managed
             }.count
@@ -838,10 +822,10 @@ struct MenuBarContentView: View {
 }
 
 private struct NoticeRowChrome: ViewModifier {
-    let isNotch: Bool
+    let surface: MenuSurface
 
     func body(content: Content) -> some View {
-        if isNotch {
+        if surface == .notch {
             content
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow))
         } else {
@@ -858,8 +842,8 @@ private struct NoticeRowChrome: ViewModifier {
 
 private extension View {
     @ViewBuilder
-    func noticeCard(_ isNotch: Bool) -> some View {
-        if isNotch {
+    func noticeCard(_ surface: MenuSurface) -> some View {
+        if surface == .notch {
             background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow))
         } else {
             menuCard()

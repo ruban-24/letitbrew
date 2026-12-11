@@ -59,14 +59,12 @@ public struct NotchPeekTrigger: Sendable {
 
 public struct NotchPeekPresentation: Equatable, Sendable {
     public let sessionID: String
-    public let toolID: String
     public let title: String
     public let detail: String
     public let agentPID: Int32?
 
-    public init(sessionID: String, toolID: String, title: String, detail: String, agentPID: Int32?) {
+    public init(sessionID: String, title: String, detail: String, agentPID: Int32?) {
         self.sessionID = sessionID
-        self.toolID = toolID
         self.title = title
         self.detail = detail
         self.agentPID = agentPID
@@ -76,7 +74,6 @@ public struct NotchPeekPresentation: Equatable, Sendable {
         let wait = row.state == .waitingForApproval ? "Waiting for your approval" : "Waiting for your answer"
         self.init(
             sessionID: row.id,
-            toolID: row.toolID,
             title: "\(row.toolName) needs you",
             detail: "\(row.project) · \(wait)",
             agentPID: row.agentPID

@@ -14,6 +14,7 @@ public struct MenuHeaderInput: Equatable, Sendable {
     public let holdCount: Int
     public let releaseConstraint: MenuHeaderCopy.ReleaseConstraint?
     public let manualSessionDetail: String?
+    public let batteryPercentOnBattery: Int?
 
     public init(
         state: MenuHeaderState,
@@ -22,7 +23,8 @@ public struct MenuHeaderInput: Equatable, Sendable {
         rows: [MenuSessionPresentation],
         holdCount: Int,
         releaseConstraint: MenuHeaderCopy.ReleaseConstraint?,
-        manualSessionDetail: String?
+        manualSessionDetail: String?,
+        batteryPercentOnBattery: Int? = nil
     ) {
         self.state = state
         self.awakeSince = awakeSince
@@ -31,6 +33,7 @@ public struct MenuHeaderInput: Equatable, Sendable {
         self.holdCount = holdCount
         self.releaseConstraint = releaseConstraint
         self.manualSessionDetail = manualSessionDetail
+        self.batteryPercentOnBattery = batteryPercentOnBattery
     }
 }
 
@@ -46,6 +49,7 @@ public struct MenuHeaderPresentation: Equatable, Sendable {
     public let notchDetail: String?
     public let needsYou: Bool
     public let agentToolIDs: [String]
+    public let batteryPercent: Int?
 }
 
 public enum MenuHeaderPresentationPolicy {
@@ -55,14 +59,18 @@ public enum MenuHeaderPresentationPolicy {
     ) -> MenuHeaderPresentation {
         switch input.state {
         case .awake:
+            let needsYou = input.rows.contains(where: \.isWaiting)
+            let battery = input.batteryPercentOnBattery
+            let summary = agentSummary(rows: input.rows, holdCount: input.holdCount)
+            let compact = compactSummary(rows: input.rows, holdCount: input.holdCount)
             return MenuHeaderPresentation(
                 eyebrow: input.awakeSince == nil ? "AWAKE" : "AWAKE FOR",
                 headline: input.awakeSince.map { .awakeFor(since: $0) } ?? .text("Keeping your Mac awake"),
-                detail: input.manualSessionDetail
-                    ?? agentSummary(rows: input.rows, holdCount: input.holdCount),
-                notchDetail: compactSummary(rows: input.rows, holdCount: input.holdCount),
-                needsYou: input.rows.contains(where: \.isWaiting),
-                agentToolIDs: toolIDs(input.rows)
+                detail: needsYou ? summary : input.manualSessionDetail ?? summary,
+                notchDetail: battery.map { "\(compact) · \($0)%" } ?? compact,
+                needsYou: needsYou,
+                agentToolIDs: toolIDs(input.rows),
+                batteryPercent: battery
             )
         case .paused:
             return text(eyebrow: "PAUSED", title: "Snoozy is paused", detail: "Your Mac sleeps as usual")
@@ -104,7 +112,8 @@ public enum MenuHeaderPresentationPolicy {
             detail: detail,
             notchDetail: detail,
             needsYou: needsYou,
-            agentToolIDs: agentToolIDs
+            agentToolIDs: agentToolIDs,
+            batteryPercent: nil
         )
     }
 
@@ -147,31 +156,5 @@ public enum MenuHeaderPresentationPolicy {
     private static func toolIDs(_ rows: [MenuSessionPresentation]) -> [String] {
         var seen: Set<String> = []
         return rows.map(\.toolID).filter { seen.insert($0).inserted }
-    }
-}
-
-public enum MenuSurface: Equatable, Sendable {
-    case menu
-    case notch
-}
-
-public enum MenuSection: Hashable, Sendable {
-    case header
-    case keepAwake
-    case notices
-    case board
-    case footer
-}
-
-public enum MenuSectionOrderPolicy {
-    public static func sections(surface: MenuSurface, hasWaiting: Bool) -> [MenuSection] {
-        switch surface {
-        case .notch:
-            [.header, .notices, .board, .keepAwake, .footer]
-        case .menu where hasWaiting:
-            [.header, .board, .keepAwake, .notices, .footer]
-        case .menu:
-            [.header, .keepAwake, .notices, .board, .footer]
-        }
     }
 }

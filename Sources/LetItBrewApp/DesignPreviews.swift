@@ -201,7 +201,6 @@ struct NotchDesignPreview: View {
         case .peek:
             NotchIslandDesignPreview(model: model, mode: .peek(NotchPeekPresentation(
                 sessionID: "preview-claude",
-                toolID: "claude",
                 title: "Claude Code needs you",
                 detail: "uatproj · Waiting for your approval",
                 agentPID: 1

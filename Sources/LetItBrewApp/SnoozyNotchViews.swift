@@ -157,7 +157,7 @@ struct NotchIslandView: View {
                 .opacity(state.expanded ? 1 : 0)
             if state.mode == .open {
                 Color.clear
-                    .frame(width: notch.width, height: notch.height)
+                    .frame(width: metrics.width, height: notch.height)
                     .contentShape(Rectangle())
                     .onTapGesture { actions.close() }
                     .accessibilityHidden(true)
@@ -221,11 +221,15 @@ struct NotchPeekView: View {
             }
             .lineLimit(1)
             Spacer(minLength: 8)
-            if let pid = peek.agentPID {
-                Button("Open") { open(pid) }
-                    .buttonStyle(NotchPillButtonStyle())
-                    .help("Show this session's app")
+            Button("Open") {
+                if let pid = peek.agentPID {
+                    open(pid)
+                } else {
+                    expand()
+                }
             }
+            .buttonStyle(NotchPillButtonStyle())
+            .help(peek.agentPID == nil ? "Open Snoozy" : "Show this session's app")
         }
         .contentShape(Rectangle())
         .onTapGesture { expand() }

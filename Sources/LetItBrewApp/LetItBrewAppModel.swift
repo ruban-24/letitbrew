@@ -2246,10 +2246,10 @@ final class LetItBrewAppModel: ObservableObject {
     private func apply(_ snapshot: LetItBrewSnapshot) {
         latestSnapshot = snapshot
         applySnapshot(snapshot, connectedAgentIDs: connectedAgentIDs)
-        publish(\.hasLoadedSessionSnapshot, true)
+        publishIfChanged(\.hasLoadedSessionSnapshot, true)
     }
 
-    private func publish<Value: Equatable>(
+    private func publishIfChanged<Value: Equatable>(
         _ keyPath: ReferenceWritableKeyPath<LetItBrewAppModel, Value>,
         _ value: Value
     ) {
@@ -2302,7 +2302,7 @@ final class LetItBrewAppModel: ObservableObject {
         settings.respectLowPowerMode = respectLowPowerMode
         settings.allowDisplaysToSleep = allowDisplaysToSleep
         settings.lidClosedFollowsSession = keepWorkingWithLidClosed
-        publish(\.currentPower, snapshot.power)
+        publishIfChanged(\.currentPower, snapshot.power)
         let liveSessions = SessionStore.excludingExitedAgents(snapshot.sessions)
         let runningApprovals = RunningApprovals.observing(
             liveSessions, children: snapshot.agentChildren, now: snapshot.now
@@ -2322,12 +2322,12 @@ final class LetItBrewAppModel: ObservableObject {
             now: snapshot.now,
             previousIDs: sessions.map(\.id)
         )
-        publish(\.sessionGroups, MenuRepositoryPresentationPolicy.groups(
+        publishIfChanged(\.sessionGroups, MenuRepositoryPresentationPolicy.groups(
             from: nextSessions.filter { !$0.isWaiting },
             previousIDs: sessionGroups.map(\.id)
         ))
-        publish(\.sessions, nextSessions)
-        publish(\.holdRows, MenuHoldPresentationPolicy.rows(from: snapshot.holds, now: snapshot.now))
+        publishIfChanged(\.sessions, nextSessions)
+        publishIfChanged(\.holdRows, MenuHoldPresentationPolicy.rows(from: snapshot.holds, now: snapshot.now))
         pauseController.expireManualSession(at: snapshot.now)
         let manualSessionDemands = pauseController.manualSessionDemand(at: snapshot.now)
             .map { [$0] } ?? []
@@ -2449,32 +2449,32 @@ final class LetItBrewAppModel: ObservableObject {
         } else {
             nil
         }
-        publish(\.releaseConstraint, releaseConstraint)
+        publishIfChanged(\.releaseConstraint, releaseConstraint)
         if isPaused {
-            publish(\.presentationState, .paused)
+            publishIfChanged(\.presentationState, .paused)
         } else if isKeepingAwake {
-            publish(\.presentationState, .awake)
+            publishIfChanged(\.presentationState, .awake)
         } else {
-            publish(\.presentationState, .idle)
+            publishIfChanged(\.presentationState, .idle)
         }
         updateKeepAwakePresentation(
             now: snapshot.now,
             isKeepingAwake: isKeepingAwake,
             isHeldBack: !decision.holdSystem && decision.wantedBy.manualSessions > 0
         )
-        publish(\.reason, MenuHeaderCopy.resolve(
+        publishIfChanged(\.reason, MenuHeaderCopy.resolve(
             isPaused: isPaused,
             isKeepingAwake: isKeepingAwake,
             releaseConstraint: releaseConstraint,
             isWaitingForYou: sessions.contains(where: \.isWaiting)
         ))
         let waitingCount = sessions.count(where: \.isWaiting)
-        publish(\.mood, SnoozyMood.resolve(
+        publishIfChanged(\.mood, SnoozyMood.resolve(
             isPaused: isPaused,
             isKeepingAwake: isKeepingAwake,
             isWaitingForYou: waitingCount > 0
         ))
-        publish(\.menuBarToolTip, MenuBarToolTipCopy.resolve(
+        publishIfChanged(\.menuBarToolTip, MenuBarToolTipCopy.resolve(
             mood: mood,
             workingCount: sessions.count(where: \.isWorking),
             waitingCount: waitingCount,
@@ -2492,12 +2492,12 @@ final class LetItBrewAppModel: ObservableObject {
         let formatTime: (Date) -> String = { $0.formatted(date: .omitted, time: .shortened) }
         let session = pauseController.manualSession
         let now = max(now, session?.startedAt ?? now)
-        publish(\.keepAwakeRow, session.map {
+        publishIfChanged(\.keepAwakeRow, session.map {
             MenuKeepAwakePresentationPolicy.running(
                 $0, now: now, isHeldBack: isHeldBack, formatTime: formatTime
             )
         })
-        publish(\.manualSessionHeaderDetail, MenuKeepAwakePresentationPolicy.headerDetail(
+        publishIfChanged(\.manualSessionHeaderDetail, MenuKeepAwakePresentationPolicy.headerDetail(
             session: session,
             isKeepingAwake: isKeepingAwake,
             isHeldBack: isHeldBack,
@@ -2747,7 +2747,7 @@ final class LetItBrewAppModel: ObservableObject {
             && !daemonHoldRequestState.isInFlight
             && daemonHoldRequestState.releaseConfirmationRequired
             && !daemonHoldRequestState.isReleaseConfirmed
-        publish(\.holdReleaseFailure, !systemReleased || !displayReleased || daemonReleaseUnconfirmed
+        publishIfChanged(\.holdReleaseFailure, !systemReleased || !displayReleased || daemonReleaseUnconfirmed
             ? "Snoozy could not confirm that every sleep hold was released. Try again or quit Snoozy."
             : nil)
     }
@@ -2780,7 +2780,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func updateHoldOwnership(now: Date = Date()) {
-        publish(\.ownsHold, requestedSystemHold
+        publishIfChanged(\.ownsHold, requestedSystemHold
             || (requestedLidHold && daemonHoldRequestState.confirmedHold == true))
         awakeStretch.record(holding: requestedSystemHold, at: now)
         if awakeSince != awakeStretch.currentStart { awakeSince = awakeStretch.currentStart }
