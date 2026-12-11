@@ -122,8 +122,9 @@ runs. With the signed app:
 
 `swift test` proves the placement rule for every combination of the setting,
 a notch, and the built-in screen being on and main, and that the setting
-starts on Menu bar. It also proves the panel's black shape reaches 12 pt
-under the notch, to cover the notch's rounded bottom corner, while the
+starts on Menu bar. It also proves the panel's black shape reaches under
+the notch by half the notch's height (at least 12 pt, 16 pt at the default
+scaling) to cover the notch's rounded bottom corner, while the
 robot and the menu anchor stay in the visible part beside it. It cannot see
 the notch, the panel or
 real displays. With the signed app on a MacBook with a notch, then on a Mac
@@ -140,7 +141,10 @@ without one:
    one shape, with no gap at the bottom corner and no thin line between them.
    The panel's bottom edge is level with the notch's, and its outer corner is
    rounded like the notch's. Hovering or clicking the black part under the
-   notch does nothing; only the robot's part opens the menu.
+   notch does nothing; only the robot's part opens the menu. Repeat this
+   seam check at Displays → "More Space" and "Larger Text". Note any mismatch
+   between the panel's outer corner and the notch's corner style as a tuning
+   item.
 3. Run through the moods there (asleep, awake with an agent Working, needs you
    with an unanswered approval, paused). Each is legible white on black; the
    needs-you orange dot shows in its cleared ring; the hover tooltip matches the

@@ -11,11 +11,8 @@ private let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
         auxiliaryTopRightMinX: 848.5
     ))
 
-    #expect(geometry.panelFrame.minX <= 848.5 - SnoozyNotchEarGeometry.notchOverlap)
-    #expect(geometry.panelFrame.minX == 836)
+    #expect(geometry.panelFrame == CGRect(x: 832, y: 950, width: 57, height: 32))
     #expect(geometry.panelFrame.maxY == builtIn.maxY)
-    #expect(geometry.panelFrame.height == 32)
-    #expect(geometry.panelFrame.maxX == 848.5 + 32 + SnoozyNotchEarGeometry.earPadding)
 }
 
 @Test func theRobotAndTheMenuStayInTheVisibleEarBesideTheNotch() throws {
@@ -25,13 +22,32 @@ private let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
         auxiliaryTopRightMinX: 848.5
     ))
 
-    #expect(geometry.earRect == CGRect(x: 12.5, y: 0, width: 40, height: 32))
     #expect(geometry.panelFrame.minX + geometry.earRect.minX == 848.5)
+    #expect(geometry.earRect.width >= 32 + SnoozyNotchEarGeometry.earPadding)
     #expect(geometry.earRect.maxX == geometry.panelFrame.width)
+    #expect(geometry.earRect.height == 32)
 }
 
-@Test func theOverlapCoversANotchCornerRadius() {
-    #expect(SnoozyNotchEarGeometry.notchOverlap >= 10)
+@Test(arguments: [
+    (CGFloat(24), CGFloat(700.25)),
+    (32, 848.5),
+    (38, 1000),
+    (44, 1200.5),
+])
+func theOverlapGrowsWithTheNotchAndThePanelStaysOnWholePoints(
+    topInset: CGFloat,
+    earMinX: CGFloat
+) throws {
+    let geometry = try #require(SnoozyNotchEarGeometry.resolve(
+        screenFrame: builtIn,
+        topInset: topInset,
+        auxiliaryTopRightMinX: earMinX
+    ))
+
+    #expect(earMinX - geometry.panelFrame.minX >= max(SnoozyNotchEarGeometry.minimumNotchOverlap, topInset / 2))
+    #expect(geometry.panelFrame.minX == geometry.panelFrame.minX.rounded())
+    #expect(geometry.panelFrame.width == geometry.panelFrame.width.rounded())
+    #expect(geometry.panelFrame.height == topInset)
 }
 
 @Test func aScreenWithoutANotchHasNoEar() {

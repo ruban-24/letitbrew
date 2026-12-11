@@ -141,9 +141,9 @@ private struct SnoozyNotchEar: View {
             }
             .buttonStyle(.plain)
             .frame(width: layout.earRect.width, height: layout.earRect.height)
-            .padding(.leading, layout.earRect.minX)
             .help(model.menuBarToolTip)
             .accessibilityLabel(model.menuBarAccessibilityLabel)
+            .padding(.leading, layout.earRect.minX)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .refreshesOnActivationAndPowerChanges(model)
