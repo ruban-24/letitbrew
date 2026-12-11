@@ -3,52 +3,6 @@ import LetItBrewAppCore
 import LetItBrewCore
 import SwiftUI
 
-struct MenuBarStatusIcon: View {
-    let look: SnoozyLook
-    let mood: SnoozyMood
-    let toolTip: String
-    var style = SnoozyImages.Style.menuBar
-    private static let size: CGFloat = 18
-
-    @State private var frame = 0
-    @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-
-    private var frameCount: Int {
-        look.frameCount(for: mood, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
-    }
-
-    var body: some View {
-        Image(nsImage: SnoozyImages.image(
-            look: look,
-            mood: mood,
-            frame: frameCount > 1 ? frame % frameCount : 0,
-            side: Self.size,
-            style: style
-        ))
-        .task(id: frameCount) {
-            frame = 0
-            guard frameCount > 1 else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: SnoozyLook.frameInterval)
-                frame = SnoozyLook.frame(after: frame, count: frameCount)
-            }
-        }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(
-            for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification
-        )) { _ in
-            reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: Notification.Name.NSProcessInfoPowerStateDidChange
-        ).receive(on: RunLoop.main)) { _ in
-            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-        }
-        .onAppear { MenuBarStatusItemToolTip.apply(toolTip) }
-        .onChange(of: toolTip) { _, newValue in MenuBarStatusItemToolTip.apply(newValue) }
-    }
-}
-
 extension View {
     @MainActor
     func refreshesOnActivationAndPowerChanges(_ model: LetItBrewAppModel) -> some View {
@@ -62,83 +16,6 @@ extension View {
         )) { _ in
             model.refreshNow()
         }
-    }
-}
-
-@MainActor
-enum SnoozyImages {
-    enum Style: Hashable {
-        case menuBar
-        case onBlack
-        case colour
-    }
-
-    private struct Key: Hashable {
-        let look: SnoozyLook
-        let mood: SnoozyMood
-        let frame: Int
-        let side: CGFloat
-        let style: Style
-    }
-
-    private static var cache: [Key: NSImage] = [:]
-
-    static func image(
-        look: SnoozyLook,
-        mood: SnoozyMood,
-        frame: Int,
-        side: CGFloat,
-        style: Style
-    ) -> NSImage {
-        let key = Key(look: look, mood: mood, frame: frame, side: side, style: style)
-        if let image = cache[key] { return image }
-
-        let isTemplate = style == .menuBar && mood != .needsYou
-        let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
-            guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            let dot = NSColor.systemOrange.cgColor
-            let drawing: SnoozyStyle = switch style {
-            case .colour: .colour(dot: dot)
-            case .onBlack: .template(ink: NSColor.white.cgColor, dot: dot)
-            case .menuBar: .template(
-                ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor,
-                dot: dot
-            )
-            }
-            look.draw(
-                in: context,
-                mood: mood,
-                frame: frame,
-                scale: min(rect.width, rect.height) / SnoozyLook.canvas,
-                style: drawing
-            )
-            return true
-        }
-        image.isTemplate = isTemplate
-        if !isTemplate { image.cacheMode = .never }
-        cache[key] = image
-        return image
-    }
-}
-
-@MainActor
-private enum MenuBarStatusItemToolTip {
-    static func apply(_ text: String) {
-        DispatchQueue.main.async {
-            for window in NSApp.windows where window.className == "NSStatusBarWindow" {
-                guard let button = statusBarButton(in: window.contentView) else { continue }
-                button.toolTip = text
-            }
-        }
-    }
-
-    private static func statusBarButton(in view: NSView?) -> NSStatusBarButton? {
-        guard let view else { return nil }
-        if let button = view as? NSStatusBarButton { return button }
-        for subview in view.subviews {
-            if let button = statusBarButton(in: subview) { return button }
-        }
-        return nil
     }
 }
 
@@ -912,71 +789,6 @@ private struct HoldRowView: View {
         .frame(height: RowMetrics.sessionHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(hold.title), \(hold.subtitle), active for \(hold.elapsedText)")
-    }
-}
-
-struct AgentLogo: View {
-    let toolID: String
-
-    var body: some View {
-        Group {
-            switch toolID.lowercased() {
-            case "claude":
-                Image("ClaudeAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "codex":
-                Image("CodexAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "opencode":
-                Image("OpenCodeAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "pi":
-                Image("PiAgent")
-                    .renderingMode(.template)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "copilot":
-                Image("CopilotAgent")
-                    .renderingMode(.template)
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "cursor":
-                Image("CursorAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "gemini":
-                Image("GeminiAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "qwen":
-                Image("QwenAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            case "kimi":
-                Image("KimiAgent")
-                    .resizable()
-                    .interpolation(.high)
-                    .scaledToFit()
-            default:
-                Image(systemName: "terminal")
-                    .resizable()
-                    .scaledToFit()
-                    .foregroundStyle(.secondary)
-                    .padding(3)
-            }
-        }
-        .accessibilityHidden(true)
     }
 }
 
