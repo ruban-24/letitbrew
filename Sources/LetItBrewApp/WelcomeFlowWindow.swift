@@ -26,7 +26,7 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
 
     func showMoveToApplicationsOnly() {
         quitsWhenClosed = true
-        show(MoveToApplicationsView())
+        showMoveToApplications()
     }
 
     func launched(isLoginLaunch: Bool, runsFromApplications: Bool) {
@@ -48,7 +48,7 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
         case .nothing:
             return
         case .moveToApplications:
-            show(MoveToApplicationsView())
+            showMoveToApplications()
         case .show(let step):
             show(WelcomeFlowView(
                 start: step,
@@ -61,6 +61,13 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
                 }
             ).environmentObject(model))
         }
+    }
+
+    private func showMoveToApplications() {
+        show(MoveToApplicationsView(
+            plan: MoveToApplicationsOperationsLive.currentPlan(),
+            operations: MoveToApplicationsOperationsLive()
+        ))
     }
 
     private func show<Content: View>(_ content: Content) {
@@ -86,6 +93,7 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
     }
 
     func windowWillClose(_ notification: Notification) {
+        (notification.object as? NSWindow)?.contentView = nil
         window = nil
         if quitsWhenClosed {
             NSApp.terminate(nil)
@@ -96,24 +104,60 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
 enum WelcomeStyle {
     static let windowSize = NSSize(width: 640, height: 580)
 
-    static var background: LinearGradient {
-        LinearGradient(
-            stops: [
-                .init(color: SnoozyColors.skyTop, location: 0),
-                .init(color: SnoozyColors.skyMiddle, location: 0.58),
-                .init(color: SnoozyColors.skyBottom, location: 1),
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
+    static let body = SnoozyColors.dynamic(light: 0x3A4270, dark: 0xC9CDEB)
+    static let glow = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0x2A3168)
+    static let backFill = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.7, darkAlpha: 0.1)
+    static let rowFill = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.8, darkAlpha: 0.07)
+    static let rowBorder = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.12)
+    static let dotInactive = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.18, darkAlpha: 0.22)
+    static let waiting = SnoozyColors.dynamic(light: 0xE8B931, dark: 0xF6D36B)
+    static let allowed = SnoozyColors.dynamic(light: 0x2FB35A, dark: 0x4CC873)
+    static let heroShadow = SnoozyColors.dynamic(light: 0x1B2350, dark: 0x000000, lightAlpha: 0.18, darkAlpha: 0.4)
+    static let pillInk = SnoozyColors.dynamic(light: 0x1F2A66, dark: 0x1B2350)
+
+    static let drawingWindow = SnoozyColors.dynamic(light: 0xF6F6F8, dark: 0x2B2B2F)
+    static let drawingBar = SnoozyColors.dynamic(light: 0xECECEF, dark: 0x36363B)
+    static let drawingTitle = SnoozyColors.dynamic(light: 0x333333, dark: 0xE5E5EA)
+    static let drawingLabel = SnoozyColors.dynamic(light: 0x666666, dark: 0xA0A0A8)
+    static let drawingRow = SnoozyColors.dynamic(light: 0xFFF7DB, dark: 0xF6D36B, darkAlpha: 0.16)
+    static let drawingRowBorder = SnoozyColors.dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.12, darkAlpha: 0.14)
+    static let drawingText = SnoozyColors.dynamic(light: 0x111111, dark: 0xF2F2F5)
+    static let drawingSwitchOff = SnoozyColors.dynamic(light: 0x000000, dark: 0xFFFFFF, lightAlpha: 0.14, darkAlpha: 0.22)
+}
+
+private struct WelcomeBackground: View {
+    var body: some View {
+        GeometryReader { proxy in
+            let radius = proxy.size.width * 0.6 * 0.7
+            LinearGradient(
+                colors: [SnoozyColors.glowTop, SnoozyColors.glowBottom],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .overlay {
+                RadialGradient(
+                    colors: [WelcomeStyle.glow, WelcomeStyle.glow.opacity(0)],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: radius
+                )
+                .frame(width: radius * 2, height: radius * 2)
+                .scaleEffect(x: 1, y: (proxy.size.height * 0.45) / (proxy.size.width * 0.6))
+                .position(x: proxy.size.width / 2, y: proxy.size.height * 0.32)
+            }
+        }
     }
 }
 
 private struct WelcomePage<Hero: View, Extra: View>: View {
     let step: WelcomeStep?
+    let titleTop: CGFloat
     let title: String
+    var titleSize: CGFloat = 26
     let sentence: String
+    var sentenceIsNote = false
     let primary: String
+    var primaryEnabled = true
     var link: String?
     var back: (() -> Void)?
     let primaryAction: () -> Void
@@ -124,68 +168,73 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
     var body: some View {
         VStack(spacing: 0) {
             hero
-                .frame(height: 290)
                 .frame(maxWidth: .infinity)
+                .frame(height: titleTop, alignment: .top)
 
-            VStack(spacing: 10) {
+            VStack(spacing: 0) {
                 Text(title)
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: titleSize, weight: .bold))
+                    .tracking(titleSize >= 26 ? -0.39 : 0)
                     .foregroundStyle(SnoozyColors.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(sentence)
-                    .font(.system(size: 14))
-                    .foregroundStyle(SnoozyColors.secondaryText)
-                    .frame(maxWidth: 420)
+                    .font(.system(size: sentenceIsNote ? 12 : 14))
+                    .lineSpacing(sentenceIsNote ? 2 : 4)
+                    .foregroundStyle(sentenceIsNote ? SnoozyColors.secondaryText : WelcomeStyle.body)
+                    .padding(.top, sentenceIsNote ? 6 : 10)
                 extra
             }
             .multilineTextAlignment(.center)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, 64)
+            .padding(.horizontal, 60)
 
-            Spacer(minLength: 12)
+            Spacer(minLength: 0)
 
-            VStack(spacing: 12) {
+            VStack(spacing: 0) {
                 Button(action: primaryAction) {
                     Text(primary)
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(SnoozyColors.buttonInk)
-                        .frame(width: 264, height: 40)
+                        .frame(width: 260, height: 40)
                         .background(Capsule().fill(SnoozyColors.button))
                         .contentShape(Capsule())
+                        .opacity(primaryEnabled ? 1 : 0.55)
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
+                .disabled(!primaryEnabled)
 
                 if let link, let linkAction {
                     Button(link, action: linkAction)
                         .buttonStyle(.plain)
                         .font(.system(size: 12.5))
                         .foregroundStyle(SnoozyColors.secondaryText)
+                        .padding(.top, 10)
                 }
 
                 if let step {
                     StepDots(current: step)
+                        .padding(.top, link == nil ? 18 : 24)
                 }
             }
-            .padding(.bottom, 26)
+            .padding(.bottom, step == nil ? 46 : 22)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(WelcomeStyle.background)
+        .background(WelcomeBackground())
         .overlay(alignment: .topLeading) {
             if let back {
                 Button(action: back) {
                     Image(systemName: "chevron.left")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(SnoozyColors.secondaryText)
-                        .frame(width: 30, height: 30)
-                        .background(Circle().fill(SnoozyColors.card))
-                        .overlay(Circle().strokeBorder(SnoozyColors.line))
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(WelcomeStyle.backFill))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .keyboardShortcut(.cancelAction)
                 .accessibilityLabel("Back")
-                .padding(.top, 40)
+                .padding(.top, 42)
                 .padding(.leading, 18)
             }
         }
@@ -200,8 +249,8 @@ private struct StepDots: View {
         HStack(spacing: 6) {
             ForEach(WelcomeStep.allCases, id: \.self) { step in
                 Capsule()
-                    .fill(step == current ? SnoozyColors.ink : SnoozyColors.line)
-                    .frame(width: step == current ? 22 : 7, height: 7)
+                    .fill(step == current ? SnoozyColors.button : WelcomeStyle.dotInactive)
+                    .frame(width: step == current ? 18 : 6, height: 6)
             }
         }
         .accessibilityElement(children: .ignore)
@@ -209,14 +258,25 @@ private struct StepDots: View {
     }
 }
 
-private struct RobotPicture: View {
-    let look: SnoozyLook
-    let mood: SnoozyMood
-    let size: CGFloat
+private struct WelcomeHero: View {
+    let render: SnoozyRender
+    let width: CGFloat
+    let top: CGFloat
+    var shadow = true
 
     var body: some View {
-        SnoozyFace(look: look, mood: mood, size: size, blinks: true)
-            .accessibilityHidden(true)
+        SnoozyRenderImage(render)
+            .frame(width: width, height: width)
+            .shadow(color: shadow ? WelcomeStyle.heroShadow : .clear, radius: 9, y: 14)
+            .padding(.top, top)
+    }
+}
+
+private struct StatusDot: View {
+    let color: Color
+
+    var body: some View {
+        Circle().fill(color).frame(width: 7, height: 7)
     }
 }
 
@@ -225,16 +285,23 @@ struct WelcomeFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var step: WelcomeStep
-    @State private var listedAgents: [AgentID] = []
-    @State private var checkedAgents: Set<AgentID> = []
-    @State private var agentsLoaded = false
+    @State private var agentGrid: WelcomeAgentGrid?
     @State private var settledClosedLidStatus: WelcomeClosedLidStatus?
+    @State private var turnOnPressed = false
+    @State private var openedLoginItems = false
+    @State private var sawApprovalWait = false
 
     let saveStep: (WelcomeStep) -> Void
     let finish: () -> Void
 
-    init(start: WelcomeStep, saveStep: @escaping (WelcomeStep) -> Void, finish: @escaping () -> Void) {
+    init(
+        start: WelcomeStep,
+        agentGrid: WelcomeAgentGrid? = nil,
+        saveStep: @escaping (WelcomeStep) -> Void,
+        finish: @escaping () -> Void
+    ) {
         _step = State(initialValue: start)
+        _agentGrid = State(initialValue: agentGrid)
         self.saveStep = saveStep
         self.finish = finish
     }
@@ -268,20 +335,22 @@ struct WelcomeFlowView: View {
     private var hello: some View {
         WelcomePage(
             step: step,
+            titleTop: 282,
             title: "Meet Snoozy.",
-            sentence: "Snoozy stays awake while your coding agents work, and lets your Mac sleep the moment they’re done. Close the lid and they keep going.",
+            sentence: "Snoozy keeps your Mac awake while your agents work, and lets it sleep when they're done working. Even with the lid closed.",
             primary: "Get Started",
             primaryAction: { go(to: step.next) }
         ) {
-            RobotPicture(look: model.look, mood: .awake, size: 190)
+            WelcomeHero(render: .avatar(model.look, .awake), width: 230, top: 34)
         } extra: { EmptyView() }
     }
 
     private var lookAndPlacement: some View {
         WelcomePage(
             step: step,
-            title: "Pick your Snoozy",
-            sentence: "It sleeps when your agents are idle and wakes when they work. Choose one, and where it lives. You can change both in Settings.",
+            titleTop: 326,
+            title: "Pick your Snoozy Avatar",
+            sentence: "Click Snoozy any time to see your agents, pause it, or keep your Mac awake on purpose. You can change both later in Settings.",
             primary: "Continue",
             back: { go(to: step.previous) },
             primaryAction: { go(to: step.next) }
@@ -296,91 +365,72 @@ struct WelcomeFlowView: View {
             }
             .tint(SnoozyColors.ink)
             .foregroundStyle(SnoozyColors.ink)
-            .padding(.top, model.notchAvailable ? 28 : 14)
+            .padding(.top, model.notchAvailable ? 50 : 40)
         } extra: { EmptyView() }
     }
 
-    private var agents: some View {
-        WelcomePage(
-            step: step,
-            title: "Connect your agents",
-            sentence: listedAgents.isEmpty
-                ? "Snoozy didn’t find any coding agents yet. Once you install one, connect it in Settings → Agents."
-                : "Snoozy adds small hooks to each agent so it knows when they work. It never reads your prompts.",
-            primary: listedAgents.isEmpty ? "Continue" : "Connect",
-            back: { go(to: step.previous) },
-            primaryAction: {
-                for id in WelcomeAgents.toConnect(
-                    listed: listedAgents,
-                    checked: checkedAgents,
-                    alreadyConnected: Set(listedAgents.filter { model.isAgentWatched($0.rawValue) })
-                ) {
-                    model.setAgent(id.rawValue, watched: true)
+    @ViewBuilder private var agents: some View {
+        let grid = agentGrid ?? WelcomeAgentGrid(detected: [], connected: [])
+        if grid.hasNoAgents {
+            WelcomePage(
+                step: step,
+                titleTop: 352,
+                title: "Connect your agents",
+                sentence: "Snoozy didn't find any coding agents yet. Once you install one, connect it in Settings → Agents.",
+                primary: "Continue",
+                back: { go(to: step.previous) },
+                primaryAction: { go(to: step.next) }
+            ) {
+                WelcomeHero(render: .avatar(model.look, .asleep), width: 230, top: 90)
+            } extra: { EmptyView() }
+        } else {
+            WelcomePage(
+                step: step,
+                titleTop: 352,
+                title: "Connect your agents",
+                sentence: "Click the agents you use. Snoozy adds small hooks so it knows when they work. It never reads your prompts.",
+                primary: grid.primaryTitle,
+                back: { go(to: step.previous) },
+                primaryAction: {
+                    for id in grid.toConnect {
+                        model.setAgent(id.rawValue, watched: true)
+                    }
+                    go(to: step.next)
                 }
-                go(to: step.next)
-            }
-        ) {
-            if listedAgents.isEmpty {
-                RobotPicture(look: model.look, mood: .asleep, size: 150)
-            } else {
-                ScrollView {
-                    VStack(spacing: 0) {
-                        ForEach(listedAgents, id: \.self) { agent in
-                            agentRow(agent)
-                            if agent != listedAgents.last {
-                                Divider().overlay(SnoozyColors.line)
-                            }
-                        }
+            ) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                    ForEach(grid.tiles, id: \.agent) { tile in
+                        agentTile(tile)
                     }
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(width: 420)
-                .frame(maxHeight: 230)
-                .fixedSize(horizontal: false, vertical: true)
-                .background(RoundedRectangle(cornerRadius: 12).fill(SnoozyColors.card))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(SnoozyColors.line))
-                .padding(.top, 40)
-            }
-        } extra: {
-            Text("Codex asks you to trust Snoozy’s hooks. Next time you open Codex, choose Trust.")
-                .font(.system(size: 12))
-                .foregroundStyle(SnoozyColors.secondaryText)
+                .frame(width: 500)
+                .padding(.top, 50)
+            } extra: { EmptyView() }
         }
     }
 
-    private func agentRow(_ agent: AgentID) -> some View {
-        Toggle(isOn: Binding(
-            get: { checkedAgents.contains(agent) },
-            set: { isOn in
-                if isOn {
-                    checkedAgents.insert(agent)
-                } else {
-                    checkedAgents.remove(agent)
-                }
+    private func agentTile(_ tile: WelcomeAgentGrid.Tile) -> some View {
+        let isCodex = tile.agent == .codex
+        return AgentTile(
+            agent: tile.agent,
+            isSelected: tile.isSelected,
+            info: isCodex && tile.isFound
+                ? "Codex asks you to trust Snoozy's hooks. Next time you open Codex, choose Trust."
+                : nil,
+            isFound: tile.isFound,
+            action: { agentGrid?.toggle(tile.agent) }
+        ) {
+            if tile.isConnected {
+                Text("Connected")
+            } else if isCodex {
+                Text("Trust once in Codex")
             }
-        )) {
-            HStack {
-                Text(agent.displayName)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SnoozyColors.ink)
-                Spacer()
-                if model.isAgentWatched(agent.rawValue) {
-                    Text("Connected")
-                        .font(.system(size: 12))
-                        .foregroundStyle(SnoozyColors.secondaryText)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .toggleStyle(.checkbox)
-        .tint(SnoozyColors.button)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 9)
+        .disabled(!tile.isFound || tile.isConnected)
     }
 
     private func loadAgents() {
-        guard !agentsLoaded else { return }
-        agentsLoaded = true
+        guard agentGrid == nil else { return }
         let home = FileManager.default.homeDirectoryForCurrentUser
         let environment = ProcessInfo.processInfo.environment
         let targets = Dictionary(uniqueKeysWithValues: AgentID.allCases.map {
@@ -391,11 +441,10 @@ struct WelcomeFlowView: View {
             return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory)
                 && isDirectory.boolValue
         }
-        listedAgents = WelcomeAgents.listed(
+        agentGrid = WelcomeAgentGrid(
             detected: detected,
             connected: Set(AgentID.allCases.filter { model.isAgentWatched($0.rawValue) })
         )
-        checkedAgents = Set(listedAgents)
     }
 
     private var liveClosedLidStatus: WelcomeClosedLidStatus {
@@ -408,24 +457,21 @@ struct WelcomeFlowView: View {
     private var closedLid: some View {
         let live = liveClosedLidStatus
         let status = live.state == .checking ? settledClosedLidStatus ?? live : live
-        return WelcomePage(
-            step: step,
-            title: "Keep working with the lid closed",
-            sentence: "The closed-lid service keeps your agents running when you close your MacBook. macOS asks you to allow it once.",
-            primary: "Continue",
-            link: "Skip for now",
-            back: { go(to: step.previous) },
-            primaryAction: { go(to: step.next) },
-            linkAction: { go(to: step.next) }
-        ) {
-            HStack(spacing: 30) {
-                RobotPicture(look: model.look, mood: .awake, size: 120)
-                closedLidCard(status)
+        return Group {
+            if status.showsLoginItemsGuide(afterWaiting: sawApprovalWait) {
+                loginItemsGuide(status)
+            } else {
+                turnOnClosedLid(status)
             }
-            .padding(.top, 30)
-        } extra: { EmptyView() }
+        }
         .onChange(of: live, initial: true) { _, live in
             if live.state != .checking { settledClosedLidStatus = live }
+            guard live.state == .waitingForApproval else { return }
+            sawApprovalWait = true
+            if turnOnPressed, !openedLoginItems {
+                openedLoginItems = true
+                model.openLoginItemSettings()
+            }
         }
         .task {
             model.refreshBackgroundHelper()
@@ -443,109 +489,411 @@ struct WelcomeFlowView: View {
         }
     }
 
-    private func closedLidCard(_ status: WelcomeClosedLidStatus) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Closed-lid service")
-                .font(.system(size: 13, weight: .semibold))
-            HStack(spacing: 6) {
+    private func turnOnClosedLid(_ status: WelcomeClosedLidStatus) -> some View {
+        WelcomePage(
+            step: step,
+            titleTop: 236,
+            title: "Keep working with the lid closed",
+            sentence: "Close your MacBook and your agents keep going. Turn it on and Snoozy opens the one switch macOS needs.",
+            primary: primaryTitle(status),
+            primaryEnabled: status.state != .checking,
+            link: status.state == .allowed ? nil : "Skip for now",
+            back: { go(to: step.previous) },
+            primaryAction: { performPrimary(status) },
+            linkAction: { go(to: step.next) }
+        ) {
+            SnoozyRenderImage(.closedLidScene)
+                .frame(width: 330, height: 220)
+                .padding(.top, 30)
+        } extra: {
+            VStack(spacing: 8) {
+                closedLidRow(status)
+                if status.state == .problem {
+                    Text(status.detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(SnoozyColors.secondaryText)
+                }
+                if let message = model.loginItemMessage {
+                    Text(message)
+                        .font(.system(size: 11))
+                        .foregroundStyle(SnoozyColors.orange)
+                }
+            }
+            .padding(.top, 12)
+        }
+    }
+
+    private func closedLidRow(_ status: WelcomeClosedLidStatus) -> some View {
+        HStack(spacing: 10) {
+            Group {
                 if status.state == .checking {
                     ProgressView().controlSize(.mini)
                 } else {
-                    Circle()
-                        .fill(statusColour(status.state))
-                        .frame(width: 8, height: 8)
+                    StatusDot(color: statusColour(status.state))
                 }
-                Text(status.label)
-                    .font(.system(size: 12.5, weight: .semibold))
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Closed-lid service: \(status.label)")
-            Text(status.detail)
-                .font(.system(size: 12))
-                .foregroundStyle(SnoozyColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-            if let action = status.action {
-                Button(actionTitle(action)) { perform(action) }
-                    .controlSize(.regular)
-            }
-            Divider().overlay(SnoozyColors.line)
+            .frame(width: 12)
+            (Text("Closed-lid service").fontWeight(.semibold).foregroundStyle(SnoozyColors.ink)
+                + Text(" · \(status.label)").foregroundStyle(SnoozyColors.secondaryText))
+                .font(.system(size: 13))
+                .lineLimit(1)
+                .accessibilityLabel("Closed-lid service: \(status.label)")
+            Spacer(minLength: 8)
             Toggle(isOn: Binding(
                 get: { model.launchAtLogin },
                 set: { model.setLaunchAtLogin($0) }
             )) {
-                Text("Open Snoozy when you log in")
+                Text("Open at login")
                     .font(.system(size: 12.5))
+                    .foregroundStyle(SnoozyColors.secondaryText)
             }
             .toggleStyle(.switch)
-            .controlSize(.small)
-            .tint(SnoozyColors.button)
+            .controlSize(.mini)
+            .tint(SnoozyColors.navy)
             .disabled(model.loginItemUpdateInProgress)
-            if let message = model.loginItemMessage {
-                Text(message)
-                    .font(.system(size: 11))
-                    .foregroundStyle(.red)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .foregroundStyle(SnoozyColors.ink)
-        .padding(14)
-        .frame(width: 270, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(SnoozyColors.card))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(SnoozyColors.line))
+        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .frame(width: 440)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WelcomeStyle.rowFill))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(WelcomeStyle.rowBorder))
+        .multilineTextAlignment(.leading)
+    }
+
+    private func loginItemsGuide(_ status: WelcomeClosedLidStatus) -> some View {
+        let allowed = status.state == .allowed
+        return WelcomePage(
+            step: step,
+            titleTop: 252,
+            title: "One switch in System Settings",
+            titleSize: 24,
+            sentence: "macOS lets only you approve background services, so Snoozy shows you exactly where.",
+            sentenceIsNote: true,
+            primary: allowed ? "Continue" : "Open Login Items again",
+            link: allowed ? nil : "Skip for now",
+            back: { go(to: step.previous) },
+            primaryAction: {
+                if allowed {
+                    go(to: step.next)
+                } else {
+                    model.openLoginItemSettings()
+                }
+            },
+            linkAction: { go(to: step.next) }
+        ) {
+            LoginItemsDrawing(isOn: allowed)
+                .overlay(alignment: .bottomTrailing) {
+                    if !allowed {
+                        Text("Turn this on")
+                            .font(.system(size: 12.5, weight: .bold))
+                            .foregroundStyle(WelcomeStyle.pillInk)
+                            .padding(.vertical, 5)
+                            .padding(.horizontal, 10)
+                            .background(Capsule().fill(SnoozyColors.moon))
+                            .offset(x: -26, y: 14)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .padding(.top, 60)
+        } extra: {
+            VStack(alignment: .leading, spacing: 7) {
+                guideStep(1, "We opened Login Items for you.")
+                guideStep(2, "Under Allow in the Background, turn on Snoozy. macOS may ask for Touch ID.")
+                guideStep(3, "Come back. This page ticks itself when it sees the switch.")
+                HStack(spacing: 8) {
+                    if allowed {
+                        Image(systemName: "checkmark.circle.fill")
+                            .foregroundStyle(WelcomeStyle.allowed)
+                        Text("Snoozy is allowed. You're all set.")
+                    } else {
+                        StatusDot(color: WelcomeStyle.waiting)
+                        Text("Waiting for the switch…")
+                    }
+                }
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(SnoozyColors.ink)
+                .padding(.top, 4)
+                .accessibilityElement(children: .combine)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(width: 420, alignment: .leading)
+            .padding(.top, 20)
+        }
+    }
+
+    private func guideStep(_ number: Int, _ text: String) -> some View {
+        (Text("\(number). ").fontWeight(.bold).foregroundStyle(SnoozyColors.ink)
+            + Text(text).foregroundStyle(WelcomeStyle.body))
+            .font(.system(size: 13))
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func statusColour(_ state: WelcomeClosedLidStatus.State) -> Color {
         switch state {
-        case .allowed: Color(red: 0.18, green: 0.70, blue: 0.35)
-        case .waitingForApproval, .notSetUp: Color(red: 0.88, green: 0.63, blue: 0)
-        case .problem: .red
-        case .checking: .secondary
+        case .allowed: WelcomeStyle.allowed
+        case .waitingForApproval, .notSetUp: WelcomeStyle.waiting
+        case .problem: SnoozyColors.orange
+        case .checking: SnoozyColors.secondaryText
         }
     }
 
-    private func actionTitle(_ action: WelcomeClosedLidStatus.Action) -> String {
-        switch action {
+    private func primaryTitle(_ status: WelcomeClosedLidStatus) -> String {
+        switch status.action {
         case .turnOn: "Turn On"
-        case .openSystemSettings: "Open System Settings"
+        case .openSystemSettings: "Open Login Items"
         case .tryAgain: "Try Again"
+        case nil: status.state == .checking ? "Turning On…" : "Continue"
         }
     }
 
-    private func perform(_ action: WelcomeClosedLidStatus.Action) {
-        switch action {
+    private func performPrimary(_ status: WelcomeClosedLidStatus) {
+        switch status.action {
         case .turnOn:
+            turnOnPressed = true
             settledClosedLidStatus = nil
             model.turnOnClosedLidService()
         case .openSystemSettings:
             model.openLoginItemSettings()
         case .tryAgain:
             model.retryDaemonConnection()
+        case nil:
+            go(to: step.next)
         }
     }
 
     private var done: some View {
-        let inNotch = model.snoozyPlacement == .notch
-        return WelcomePage(
+        WelcomePage(
             step: step,
-            title: inNotch ? "Snoozy is beside your notch." : "Snoozy is in your menu bar.",
-            sentence: "It wakes up when an agent starts working and naps when they’re done. Click it to see your agents, or to keep your Mac awake on purpose.",
+            titleTop: 272,
+            title: "Snoozy is on watch.",
+            sentence: "It wakes up when an agent starts working and naps when they're done. Click Snoozy any time to see your agents or keep your Mac awake on purpose.",
             primary: "Done",
             back: { go(to: step.previous) },
             primaryAction: finish
         ) {
-            RobotPicture(look: model.look, mood: .asleep, size: 140)
+            WelcomeHero(render: .avatar(model.look, .awake), width: 210, top: 40)
         } extra: {
             Text("Alerts and the snoozy terminal command are in Settings.")
                 .font(.system(size: 12))
                 .foregroundStyle(SnoozyColors.secondaryText)
+                .padding(.top, 28)
         }
     }
 }
 
-struct MoveToApplicationsView: View {
+private struct LoginItemsDrawing: View {
+    let isOn: Bool
+
     var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                ForEach([0xFF5F57, 0xFEBC2E, 0x28C840] as [UInt32], id: \.self) { colour in
+                    Circle()
+                        .fill(SnoozyColors.dynamic(light: colour, dark: colour))
+                        .frame(width: 9, height: 9)
+                }
+                Text("Login Items & Extensions")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WelcomeStyle.drawingTitle)
+                    .padding(.leading, 6)
+            }
+            .padding(.leading, 10)
+            .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
+            .background(WelcomeStyle.drawingBar)
+
+            Text("Allow in the Background")
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundStyle(WelcomeStyle.drawingLabel)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+
+            HStack(spacing: 8) {
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: 22, height: 22)
+                Text("Snoozy")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(WelcomeStyle.drawingText)
+                Spacer()
+                DrawnSwitch(isOn: isOn)
+                    .padding(5)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(SnoozyColors.moon, lineWidth: 2.5)
+                    )
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(WelcomeStyle.drawingRow)
+            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .strokeBorder(WelcomeStyle.drawingRowBorder, lineWidth: 0.5)
+            )
+            .padding(.horizontal, 12)
+
+            Spacer(minLength: 0)
+        }
+        .frame(width: 500, height: 118)
+        .background(WelcomeStyle.drawingWindow)
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(WelcomeStyle.drawingRowBorder, lineWidth: 0.5)
+        )
+        .shadow(color: WelcomeStyle.heroShadow.opacity(0.8), radius: 10, y: 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("In Login Items & Extensions, under Allow in the Background, turn on the switch next to Snoozy.")
+    }
+}
+
+private struct DrawnSwitch: View {
+    let isOn: Bool
+
+    var body: some View {
+        Capsule()
+            .fill(isOn ? SnoozyColors.navy : WelcomeStyle.drawingSwitchOff)
+            .frame(width: 32, height: 19)
+            .overlay(alignment: isOn ? .trailing : .leading) {
+                Circle()
+                    .fill(.white)
+                    .frame(width: 15, height: 15)
+                    .shadow(color: .black.opacity(0.25), radius: 1, y: 1)
+                    .padding(2)
+            }
+    }
+}
+
+struct MoveToApplicationsView: View {
+    let plan: MoveToApplicationsPlan
+    let operations: any MoveToApplicationsOperations
+
+    private enum Phase: Equatable {
+        case ready
+        case askToReplace
+        case working(MoveToApplicationsStage)
+        case failed(String)
+    }
+
+    @State private var phase = Phase.ready
+    @State private var replaceConfirmed = false
+
+    var body: some View {
+        switch plan.screen {
+        case .moveFromDiskImage: oneClickMove
+        case .dragToApplications: dragToApplications
+        }
+    }
+
+    private var oneClickMove: some View {
         WelcomePage(
             step: nil,
+            titleTop: 250,
+            title: "Move Snoozy to Applications",
+            sentence: "You opened Snoozy from the disk image. It needs to live in Applications to start at login and run the closed-lid service.",
+            primary: primaryTitle,
+            primaryEnabled: !isWorking,
+            link: isWorking ? nil : (phase == .askToReplace ? "Cancel" : "Quit"),
+            primaryAction: {
+                if phase == .askToReplace { replaceConfirmed = true }
+                move()
+            },
+            linkAction: {
+                if phase == .askToReplace {
+                    phase = .ready
+                } else {
+                    NSApp.terminate(nil)
+                }
+            }
+        ) {
+            WelcomeHero(render: .avatar(.nightcap, .asleep), width: 190, top: 44, shadow: false)
+        } extra: {
+            note
+                .frame(width: 460)
+                .padding(.top, 34)
+        }
+    }
+
+    @ViewBuilder private var note: some View {
+        switch phase {
+        case .ready:
+            Text("Snoozy copies itself to Applications, ejects the disk image and reopens there. Welcome continues from the new copy.")
+                .font(.system(size: 12))
+                .lineSpacing(2)
+                .foregroundStyle(SnoozyColors.secondaryText)
+        case .askToReplace:
+            Text("There's already a Snoozy in Applications. Replace it with this copy? The old one goes to the Trash.")
+                .font(.system(size: 12.5, weight: .semibold))
+                .lineSpacing(2)
+                .foregroundStyle(SnoozyColors.ink)
+        case .working(let stage):
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text(stage == .copying ? "Copying Snoozy to Applications…" : "Opening Snoozy from Applications…")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(SnoozyColors.ink)
+            }
+            .accessibilityElement(children: .combine)
+        case .failed(let message):
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(SnoozyColors.orange)
+                Text(message)
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(SnoozyColors.ink)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private var isWorking: Bool {
+        if case .working = phase { return true }
+        return false
+    }
+
+    private var primaryTitle: String {
+        switch phase {
+        case .askToReplace: "Replace"
+        case .failed: "Try Again"
+        case .ready, .working: "Move to Applications"
+        }
+    }
+
+    private func move() {
+        phase = .working(.copying)
+        let plan = plan
+        let operations = operations
+        let replacingExisting = replaceConfirmed
+        Task { @MainActor in
+            do {
+                let outcome = try await MoveToApplications.run(
+                    plan,
+                    replacingExisting: replacingExisting,
+                    operations: operations
+                ) { stage in
+                    await MainActor.run { phase = .working(stage) }
+                }
+                switch outcome {
+                case .askToReplace:
+                    phase = .askToReplace
+                case .quitOtherCopyFirst:
+                    phase = .failed("Snoozy is already running from Applications. Quit it from its menu, then try again.")
+                case .opened:
+                    NSApp.terminate(nil)
+                }
+            } catch let failure as MoveToApplicationsFailure {
+                phase = .failed(failure.message)
+            } catch {
+                phase = .failed(MoveToApplicationsFailure(stage: .copying).message)
+            }
+        }
+    }
+
+    private var dragToApplications: some View {
+        WelcomePage(
+            step: nil,
+            titleTop: 250,
             title: "Drag Snoozy to Applications first",
             sentence: "Snoozy needs to run from your Applications folder. Quit, drag Snoozy to Applications, then open it from there.",
             primary: "Quit Snoozy",
@@ -555,6 +903,7 @@ struct MoveToApplicationsView: View {
                 .resizable()
                 .interpolation(.high)
                 .frame(width: 180, height: 180)
+                .padding(.top, 44)
                 .accessibilityHidden(true)
         } extra: { EmptyView() }
     }
