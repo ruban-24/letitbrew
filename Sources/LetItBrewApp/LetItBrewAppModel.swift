@@ -2956,9 +2956,16 @@ extension LetItBrewAppModel {
         awakeSince: Date?,
         lastStretch: DateInterval?,
         closedLidEnabled: Bool,
-        closedLidState: DaemonRecoveryState = .ready
+        closedLidState: DaemonRecoveryState = .ready,
+        connectedAgents: Set<AgentID> = []
     ) {
         isDesignPreview = true
+        connectedAgentIDs = Set(connectedAgents.map(\.rawValue))
+        agentHooks = agentHooks.map { hook in
+            guard connectedAgentIDs.contains(hook.id) else { return hook }
+            return AgentHookHealth(id: hook.id, name: hook.name, state: .connected, details: [])
+        }
+        reapplyLatestSnapshot()
         lastKnownBuiltInNotch = true
         applyHomeDefault(macHasNotch: true)
         keepWorkingWithLidClosed = closedLidEnabled

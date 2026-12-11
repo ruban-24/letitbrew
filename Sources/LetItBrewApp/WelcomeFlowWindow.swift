@@ -286,7 +286,7 @@ struct WelcomeFlowView: View {
             back: { go(to: step.previous) },
             primaryAction: { go(to: step.next) }
         ) {
-            VStack(spacing: 18) {
+            VStack(spacing: model.notchAvailable ? 18 : 12) {
                 SnoozyLookPicker(selection: $model.look)
                 SnoozyHomePicker(
                     home: $model.snoozyHome,
@@ -296,7 +296,7 @@ struct WelcomeFlowView: View {
             }
             .tint(SnoozyColors.ink)
             .foregroundStyle(SnoozyColors.ink)
-            .padding(.top, 28)
+            .padding(.top, model.notchAvailable ? 28 : 14)
         } extra: { EmptyView() }
     }
 

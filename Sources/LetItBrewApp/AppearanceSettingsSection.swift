@@ -64,7 +64,7 @@ struct SnoozyHomePicker: View {
             .accessibilityLabel("Show Snoozy in")
             if !notchAvailable {
                 Text("Only on a Mac with a notch, while its built-in screen is on.")
-                    .font(.callout)
+                    .font(variant == .welcome ? .system(size: 11) : .callout)
                     .foregroundStyle(.secondary)
             }
         }

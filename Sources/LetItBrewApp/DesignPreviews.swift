@@ -54,7 +54,16 @@ enum DesignPreviewNotchState: String {
 extension LetItBrewAppModel {
     @MainActor
     static func designPreview(menu: DesignPreviewMenuState?) -> LetItBrewAppModel {
-        guard let menu else { return designPreview() }
+        guard let menu else {
+            let model = designPreview()
+            model.configureDesignPreview(
+                awakeSince: Date().addingTimeInterval(-5_160),
+                lastStretch: nil,
+                closedLidEnabled: true,
+                connectedAgents: [.claude, .codex]
+            )
+            return model
+        }
         let now = Date()
         let sessions: [SessionRecord] = switch menu {
         case .working, .paused:
@@ -81,7 +90,8 @@ extension LetItBrewAppModel {
         model.configureDesignPreview(
             awakeSince: menu == .working || menu == .needsYou ? now.addingTimeInterval(-5_160) : nil,
             lastStretch: lastStretch,
-            closedLidEnabled: true
+            closedLidEnabled: true,
+            connectedAgents: [.claude, .codex]
         )
         return model
     }
