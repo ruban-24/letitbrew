@@ -114,6 +114,7 @@ struct NotchIslandMetrics: Equatable {
     let shoulder: CGFloat
     let cornerRadius: CGFloat
 
+    static let spring = Animation.spring(duration: 0.42, bounce: 0.18)
     static let open = NotchIslandMetrics(width: 560, shoulder: 12, cornerRadius: 28)
     static let peek = NotchIslandMetrics(width: 460, shoulder: 10, cornerRadius: 26)
 
@@ -148,7 +149,10 @@ struct NotchIslandView: View {
                 .onGeometryChange(for: CGFloat.self) { proxy in
                     proxy.size.height
                 } action: { height in
-                    if abs(state.contentHeight - height) > 0.5 { state.contentHeight = height }
+                    guard abs(state.contentHeight - height) > 0.5 else { return }
+                    withAnimation(state.expanded ? NotchIslandMetrics.spring : nil) {
+                        state.contentHeight = height
+                    }
                 }
                 .opacity(state.expanded ? 1 : 0)
             if state.mode == .open {
@@ -234,7 +238,7 @@ struct NotchSkyBackground: View {
     let showsStars: Bool
 
     private static let stars: [(x: CGFloat, y: CGFloat, size: CGFloat, moon: Bool, opacity: Double)] = [
-        (0.08, 0.12, 1.5, false, 0.5), (0.21, 0.34, 1, false, 0.4), (0.37, 0.09, 1.5, true, 0.55),
+        (0.04, 0.10, 1.5, false, 0.5), (0.21, 0.34, 1, false, 0.4), (0.37, 0.09, 1.5, true, 0.55),
         (0.52, 0.22, 1, false, 0.45), (0.64, 0.06, 1.5, false, 0.5), (0.78, 0.30, 1, false, 0.4),
         (0.91, 0.14, 1.5, true, 0.5), (0.13, 0.62, 1, false, 0.35), (0.46, 0.74, 1, false, 0.3),
         (0.71, 0.58, 1.5, false, 0.35), (0.88, 0.80, 1, false, 0.3), (0.30, 0.88, 1, true, 0.35),

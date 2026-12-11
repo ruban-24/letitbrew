@@ -47,7 +47,6 @@ private final class NotchIslandPanel: NSPanel {
 
 @MainActor
 final class SnoozyNotchPanel {
-    private static let spring = Animation.spring(duration: 0.42, bounce: 0.18)
     private static let peekDuration: Duration = .seconds(6)
     private static let foldDelay: Duration = .milliseconds(350)
 
@@ -63,6 +62,7 @@ final class SnoozyNotchPanel {
     private var peekTask: Task<Void, Never>?
     private var foldTask: Task<Void, Never>?
     private var peekExpired = false
+    private var pendingExpand = false
     private var pointerInside = false
     private var menuIsTracking = false
 
@@ -78,7 +78,7 @@ final class SnoozyNotchPanel {
         .merge(with: NotificationCenter.default
             .publisher(for: NSApplication.didChangeScreenParametersNotification)
             .map { _ in () })
-        .receive(on: RunLoop.main)
+        .receive(on: DispatchQueue.main)
         .sink { [weak self] in self?.updatePlacement() }
         .store(in: &subscriptions)
 
@@ -97,13 +97,17 @@ final class SnoozyNotchPanel {
                 self?.ear.accessibilityLabel = "Snoozy, \(toolTip)"
             }
             .store(in: &subscriptions)
-        model.$sessions.combineLatest(model.$hasLoadedSessionSnapshot)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] sessions, loaded in self?.observeWaits(sessions, loaded: loaded) }
+        model.$sessions.map { _ in () }
+            .merge(with: model.$hasLoadedSessionSnapshot.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.observeWaits() }
             .store(in: &subscriptions)
         island.$contentHeight.removeDuplicates()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in self?.layoutIsland() }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                self?.layoutIsland()
+                self?.expandWhenMeasured()
+            }
             .store(in: &subscriptions)
         NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)
             .sink { [weak self] _ in self?.menuIsTracking = true }
@@ -172,6 +176,7 @@ final class SnoozyNotchPanel {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.appearance = NSAppearance(named: .darkAqua)
+        panel.acceptsMouseMovedEvents = true
         let actions = NotchIslandActions(
             close: { [weak self] in self?.fold(animated: true) },
             expand: { [weak self] in self?.open() },
@@ -191,7 +196,7 @@ final class SnoozyNotchPanel {
     }
 
     private func toggle() {
-        if island.mode == .open {
+        if island.mode == .open, island.expanded {
             fold(animated: true)
         } else {
             open()
@@ -206,7 +211,7 @@ final class SnoozyNotchPanel {
         let panel = islandPanel ?? makeIslandPanel()
         let wasShown = island.mode != .hidden
         if wasShown {
-            withAnimation(Self.spring) { island.mode = .open }
+            withAnimation(NotchIslandMetrics.spring) { island.mode = .open }
         } else {
             island.mode = .open
             island.expanded = false
@@ -215,11 +220,11 @@ final class SnoozyNotchPanel {
         NSApp.activate(ignoringOtherApps: true)
         panel.makeKeyAndOrderFront(nil)
         installEventMonitors()
-        expandOnNextTurn()
+        requestExpand()
     }
 
-    private func observeWaits(_ sessions: [MenuSessionPresentation], loaded: Bool) {
-        let newlyWaiting = peekTrigger.observe(sessions, snapshotLoaded: loaded)
+    private func observeWaits() {
+        let newlyWaiting = peekTrigger.observe(model.sessions, snapshotLoaded: model.hasLoadedSessionSnapshot)
         guard let peek = NotchPeekPresentation.next(
             newlyWaiting: newlyWaiting,
             livesInNotch: geometry != nil,
@@ -236,12 +241,12 @@ final class SnoozyNotchPanel {
             island.mode = .peek(peek)
             island.expanded = false
         } else {
-            withAnimation(Self.spring) { island.mode = .peek(peek) }
+            withAnimation(NotchIslandMetrics.spring) { island.mode = .peek(peek) }
         }
         layoutIsland()
         panel.orderFrontRegardless()
         installEventMonitors()
-        expandOnNextTurn()
+        requestExpand()
         peekTask?.cancel()
         peekTask = Task { [weak self] in
             try? await Task.sleep(for: Self.peekDuration)
@@ -256,10 +261,20 @@ final class SnoozyNotchPanel {
         if !pointerInside { fold(animated: true) }
     }
 
-    private func expandOnNextTurn() {
+    private func requestExpand() {
+        guard !island.expanded else { return }
+        pendingExpand = true
+        expandWhenMeasured()
+    }
+
+    private func expandWhenMeasured() {
+        guard pendingExpand, island.mode != .hidden, let geometry,
+              island.contentHeight > geometry.notchRect.height + 1
+        else { return }
+        pendingExpand = false
         DispatchQueue.main.async { [weak self] in
             guard let self, self.island.mode != .hidden, !self.island.expanded else { return }
-            withAnimation(Self.spring) { self.island.expanded = true }
+            withAnimation(NotchIslandMetrics.spring) { self.island.expanded = true }
         }
     }
 
@@ -274,7 +289,7 @@ final class SnoozyNotchPanel {
             hideIsland()
             return
         }
-        withAnimation(Self.spring, completionCriteria: .removed) {
+        withAnimation(NotchIslandMetrics.spring, completionCriteria: .removed) {
             island.expanded = false
         } completion: { [weak self] in
             guard let self, !self.island.expanded else { return }
@@ -283,8 +298,10 @@ final class SnoozyNotchPanel {
     }
 
     private func hideIsland() {
+        pendingExpand = false
         island.expanded = false
         island.mode = .hidden
+        island.contentHeight = 0
         islandPanel?.orderOut(nil)
     }
 
@@ -375,7 +392,7 @@ final class SnoozyNotchPanel {
     }
 
     private func clickedOutside() {
-        guard let panel = islandPanel, island.mode != .hidden, !panelIsBusy,
+        guard let panel = islandPanel, island.mode == .open, !panelIsBusy,
               !panel.frame.contains(NSEvent.mouseLocation)
         else { return }
         fold(animated: true)

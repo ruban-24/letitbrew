@@ -562,9 +562,9 @@ struct MenuBarContentView: View {
 
     private var sessionBoard: some View {
         let items = boardItems
-        let spacing: CGFloat = isNotch ? 6 : 0
+        let gapCount = items.indices.filter { rowGap(at: $0, in: items) > 0 }.count
         return ScrollView {
-            VStack(spacing: spacing) {
+            VStack(spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                     Group {
                         switch item {
@@ -607,19 +607,23 @@ struct MenuBarContentView: View {
                             hoveredFolderRows[item.id] = nil
                         }
                     }
+                    .padding(.top, rowGap(at: index, in: items))
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
             .padding(.horizontal, isNotch ? 0 : 6)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .frame(height: MenuActivityViewportMetrics.height(for: items)
-            + spacing * CGFloat(max(0, items.count - 1)))
+        .frame(height: MenuActivityViewportMetrics.height(for: items) + 6 * CGFloat(gapCount))
         .onChange(of: items) { _, current in
             hoveredFolderRows = hoveredFolderRows.filter { id, folder in
                 current.contains { $0.id == id && expandedFolderID(of: $0) == folder }
             }
         }
+    }
+
+    private func rowGap(at index: Int, in items: [MenuRepositoryLayoutItem]) -> CGFloat {
+        isNotch && index > 0 && !items[index].isGroupedSession ? 6 : 0
     }
 
     private func expandedFolderID(of item: MenuRepositoryLayoutItem) -> String? {
@@ -654,12 +658,17 @@ struct MenuBarContentView: View {
     }
 
     private var boardItems: [MenuRepositoryLayoutItem] {
-        MenuBoardLayoutPolicy.items(
+        let items = MenuBoardLayoutPolicy.items(
             waiting: model.sessions.filter(\.isWaiting),
             groups: model.sessionGroups,
             holds: model.holdRows,
             expandedRepositoryID: expandedRepositoryID
         )
+        guard isNotch else { return items }
+        return items.filter {
+            if case .section = $0 { return false }
+            return true
+        }
     }
 
     private var repositoryStructure: [String] {
