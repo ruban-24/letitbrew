@@ -33,29 +33,33 @@ private let decisiveOutcomes: [DaemonRecoveryState] = [
 ]
 
 private let allTriggers: [DaemonRecoveryTrigger] = [
-    .automaticLaunch, .userRequestedRetry, .userRequestedSetup,
+    .automaticLaunch, .appActivated, .userRequestedRetry, .userRequestedSetup,
 ]
 
-private let continuityTable: [ContinuityCase] =
-    allTriggers.flatMap { trigger in
-        progress.map {
-            .init(previous: awaiting, next: $0, trigger: trigger, shown: awaiting)
-        }
-        + decisiveOutcomes.map {
-            .init(previous: awaiting, next: $0, trigger: trigger, shown: $0)
-        }
-        + (progress + silentFailures + decisiveOutcomes).map {
-            .init(previous: .checking, next: $0, trigger: trigger, shown: $0)
-        }
+private let everyTriggerRows: [ContinuityCase] = allTriggers.flatMap { trigger -> [ContinuityCase] in
+    let held: [ContinuityCase] = progress.map {
+        .init(previous: awaiting, next: $0, trigger: trigger, shown: awaiting)
     }
-    + silentFailures.map {
-        .init(previous: awaiting, next: $0, trigger: .automaticLaunch, shown: awaiting)
+    let passed: [ContinuityCase] = decisiveOutcomes.map {
+        .init(previous: awaiting, next: $0, trigger: trigger, shown: $0)
     }
-    + silentFailures.flatMap { next in
-        [DaemonRecoveryTrigger.userRequestedRetry, .userRequestedSetup].map {
-            .init(previous: awaiting, next: next, trigger: $0, shown: next)
-        }
+    let notAwaiting: [ContinuityCase] = (progress + silentFailures + decisiveOutcomes).map {
+        .init(previous: .checking, next: $0, trigger: trigger, shown: $0)
     }
+    return held + passed + notAwaiting
+}
+
+private let silentFailureRows: [ContinuityCase] = silentFailures.flatMap { next -> [ContinuityCase] in
+    let heldOnRecheck: [ContinuityCase] = [DaemonRecoveryTrigger.automaticLaunch, .appActivated].map {
+        .init(previous: awaiting, next: next, trigger: $0, shown: awaiting)
+    }
+    let shownOnClick: [ContinuityCase] = [DaemonRecoveryTrigger.userRequestedRetry, .userRequestedSetup].map {
+        .init(previous: awaiting, next: next, trigger: $0, shown: next)
+    }
+    return heldOnRecheck + shownOnClick
+}
+
+private let continuityTable: [ContinuityCase] = everyTriggerRows + silentFailureRows
 
 @Test(arguments: continuityTable)
 private func awaitingApprovalSurvivesProgressAndSilentAutomaticRechecks(_ row: ContinuityCase) {

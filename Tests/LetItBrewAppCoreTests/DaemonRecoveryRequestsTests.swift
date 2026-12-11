@@ -33,3 +33,11 @@ import Testing
     _ = requests.next()
     #expect(!requests.runningIsSuperseded)
 }
+
+@Test func anActivationDuringTurnOnNeitherQueuesNorSupersedesIt() {
+    var requests = DaemonRecoveryRequests()
+
+    #expect(requests.request(.appActivated, whileRunning: true) == nil)
+    #expect(!requests.runningIsSuperseded)
+    #expect(requests.next() == nil)
+}

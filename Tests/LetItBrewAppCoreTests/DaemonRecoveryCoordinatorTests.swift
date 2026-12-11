@@ -392,6 +392,7 @@ private extension DaemonRecoveryState {
 
 @Test(arguments: [
     DaemonRecoveryTrigger.automaticLaunch,
+    .appActivated,
     .userRequestedRetry,
     .userRequestedSetup,
 ])
@@ -742,6 +743,7 @@ func sameBuildFailuresDoNotAutomaticallyRefresh(
 
 @Test(arguments: [
     DaemonRecoveryTrigger.automaticLaunch,
+    .appActivated,
     .userRequestedRetry,
     .userRequestedSetup,
 ])
@@ -1035,4 +1037,93 @@ func settledClosedLidFailuresStillAskToFinishSetup(state: DaemonRecoveryState) {
         recoveryState: state,
         reconnectPending: false
     ))
+}
+
+@Test(arguments: [
+    DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+    .timedOut,
+])
+func activationNeverRegistersAServiceTheUserHasNotSetUp(
+    handshake: DaemonHandshakeResult
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [handshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .retryableFailure(.explicitSetupRequired(
+        message: "Choose Set Up to enable closed-lid support on this Mac."
+    )))
+    #expect(!events.events.contains("start"))
+    #expect(!events.events.contains("stop"))
+}
+
+@Test func turnOnRegistersAServiceTheUserHasNotSetUp() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid"), expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedSetup)
+
+    #expect(result == .ready)
+    #expect(events.events.contains("start"))
+}
+
+@Test func activationStillRepairsAServiceThatWasSetUpBefore() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid"), expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .ready)
+    #expect(events.events.contains("start"))
+}
+
+@Test func activationAcceptsAServiceTheUserJustAllowed() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("start"))
 }

@@ -11,7 +11,9 @@ public enum DaemonApprovalContinuity {
         case .retryableFailure(.explicitSetupRequired),
              .retryableFailure(.handshakeFailed),
              .retryableFailure(.handshakeTimedOut):
-            return trigger == .automaticLaunch ? previous : next
+            return trigger == .automaticLaunch || trigger == .appActivated
+                ? previous
+                : next
         default:
             return next
         }

@@ -80,6 +80,8 @@ public enum DaemonServiceOperationResult: Equatable, Sendable {
 public enum DaemonRecoveryTrigger: Equatable, Sendable {
     case automaticLaunch
 
+    case appActivated
+
     case userRequestedRetry
 
     case userRequestedSetup
@@ -218,7 +220,7 @@ public struct DaemonRecoveryRequests: Equatable, Sendable {
         whileRunning running: Bool
     ) -> DaemonRecoveryTrigger? {
         guard running else { return trigger }
-        if trigger != .automaticLaunch {
+        if trigger == .userRequestedRetry || trigger == .userRequestedSetup {
             queued = trigger
         }
         return nil
@@ -382,7 +384,9 @@ public enum DaemonRecoveryPolicy {
                 return .fail(failure(for: handshake, expected: expected))
             }
             return .requestExplicitSetup
-        case .userRequestedRetry:
+        case .appActivated where persistence.lastHealthyIdentity == nil:
+            return .fail(.explicitSetupRequired(message: explicitSetupMessage))
+        case .userRequestedRetry, .appActivated:
             if mayRefresh {
                 return .requestExplicitRefresh
             }
@@ -392,9 +396,7 @@ public enum DaemonRecoveryPolicy {
             return .requestExplicitSetup
         case .automaticLaunch:
             guard let lastHealthy = persistence.lastHealthyIdentity else {
-                return .fail(.explicitSetupRequired(
-                    message: "Choose Set Up to enable closed-lid support on this Mac."
-                ))
+                return .fail(.explicitSetupRequired(message: explicitSetupMessage))
             }
             guard lastHealthy != expected else {
                 return .fail(failure(for: handshake, expected: expected))
@@ -410,6 +412,9 @@ public enum DaemonRecoveryPolicy {
             return .requestAutomaticRefresh
         }
     }
+
+    private static let explicitSetupMessage =
+        "Choose Set Up to enable closed-lid support on this Mac."
 
     private static func isAuthenticatedRefreshCandidate(
         _ handshake: DaemonHandshakeResult,

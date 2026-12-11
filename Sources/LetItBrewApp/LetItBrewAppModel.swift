@@ -1112,7 +1112,7 @@ final class LetItBrewAppModel: ObservableObject {
     func applicationDidBecomeActive() {
         refreshDesktopAlertAuthorization()
         refreshCodexTrustIfNeeded()
-        refreshBackgroundHelper(trigger: .userRequestedRetry)
+        refreshBackgroundHelper(trigger: .appActivated)
     }
 
     func refreshBackgroundHelper(
