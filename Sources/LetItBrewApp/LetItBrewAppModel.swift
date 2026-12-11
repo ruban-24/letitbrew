@@ -243,6 +243,7 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
     @Published private var lastKnownBuiltInNotch: Bool?
     @Published private(set) var daemonAvailable = false
+    @Published var requestedSettingsPane: SettingsPane?
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
     @Published private(set) var ownsHold = false
@@ -418,6 +419,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var lastDaemonAttempt = Date.distantPast
     private var nextDaemonHealthCheck = Date.distantPast
     private var lastDaemonRecheck = Date.distantPast
+    private var daemonRefusedHold = false
     private var sessionTrackingSuppressions: [SessionTrackingSuppression]
     private var wasPausedBeforeUninstall: Bool?
     private var connectedAgentIDs: Set<String> = []
@@ -2141,7 +2143,8 @@ final class LetItBrewAppModel: ObservableObject {
         let context: DaemonRecoveryContext
         do {
             context = try LiveDaemonRecoveryContext.make(
-                closedLidEnabled: keepWorkingWithLidClosed
+                closedLidEnabled: keepWorkingWithLidClosed,
+                holdRefused: daemonRefusedHold
             )
         } catch {
             applyDaemonRecoveryState(.ineligible(message: error.localizedDescription))
@@ -2561,6 +2564,7 @@ final class LetItBrewAppModel: ObservableObject {
                 else { return }
                 switch result {
                 case .success:
+                    self.daemonRefusedHold = false
                     self.daemonReconnectGrace.holdSyncConfirmed()
                     self.nextDaemonHealthCheck = Date().addingTimeInterval(desired ? 5 : 15)
                     self.updateHoldOwnership()
@@ -2582,6 +2586,9 @@ final class LetItBrewAppModel: ObservableObject {
                         )
                     }
                 case .failure(let error):
+                    if case DaemonConnectionFailure.holdRefused = error {
+                        self.daemonRefusedHold = true
+                    }
                     self.markDaemonUnavailable(error.localizedDescription)
                 }
             }

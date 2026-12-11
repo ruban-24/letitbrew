@@ -396,6 +396,9 @@ struct MenuBarContentView: View {
 
     private func setupAttentionRow(_ attention: MenuSetupAttentionPresentation) -> some View {
         Button {
+            if attention.opensClosedLid {
+                model.requestedSettingsPane = .closedLid
+            }
             showSettings()
         } label: {
             HStack(spacing: 10) {
@@ -657,6 +660,9 @@ struct MenuBarContentView: View {
         MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
             hasUpdateResult: model.updateCompletionReport != nil,
             closedLidNeedsAttention: model.daemonNeedsSetupAttention,
+            closedLidNeedsRepair: ClosedLidSetupAttentionPolicy.needsRepair(
+                recoveryState: model.daemonRecoveryState
+            ),
             connectedAgentCount: model.agentHooks.filter {
                 $0.state == .connected && $0.disposition == .managed
             }.count

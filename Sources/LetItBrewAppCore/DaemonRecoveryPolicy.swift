@@ -272,6 +272,15 @@ public enum ClosedLidSetupAttentionPolicy {
             && !reconnectPending
             && DaemonRecoveryPresentation(state: recoveryState).requiresAttention
     }
+
+    public static func needsRepair(recoveryState: DaemonRecoveryState) -> Bool {
+        switch recoveryState {
+        case .approvalRequired, .retryableFailure(.explicitSetupRequired):
+            false
+        default:
+            true
+        }
+    }
 }
 
 public struct BackgroundHelperPresentation: Equatable, Sendable {

@@ -109,7 +109,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
                 let retainForPreparation: Bool
                 switch result {
                 case .success(let identity):
-                    retainForPreparation = false
+                    retainForPreparation = true
                     evidence = .responded(DaemonHandshakeEvidence(
                         protocolVersion: LetItBrewDaemonProtocolVersion.current,
                         daemonBuild: identity.codeDirectoryHash,
@@ -266,7 +266,7 @@ struct LiveDaemonServiceController: DaemonServiceControlling {
 }
 
 enum LiveDaemonRecoveryContext {
-    static func make(closedLidEnabled: Bool) throws -> DaemonRecoveryContext {
+    static func make(closedLidEnabled: Bool, holdRefused: Bool) throws -> DaemonRecoveryContext {
         let build = try DaemonConnection.expectedBuildIdentity()
         let identity = DaemonRecoveryIdentity(
             protocolVersion: LetItBrewDaemonProtocolVersion.current,
@@ -281,7 +281,8 @@ enum LiveDaemonRecoveryContext {
         return DaemonRecoveryContext(
             expectedIdentity: identity,
             closedLidEnabled: closedLidEnabled,
-            mayManageService: mayManage
+            mayManageService: mayManage,
+            holdRefused: holdRefused
         )
     }
 }

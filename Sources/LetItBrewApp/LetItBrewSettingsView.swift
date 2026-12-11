@@ -14,6 +14,12 @@ struct LetItBrewSettingsView: View {
         _selectedPane = State(initialValue: initialPane)
     }
 
+    private func showRequestedPane() {
+        guard let pane = model.requestedSettingsPane else { return }
+        selectedPane = pane
+        model.requestedSettingsPane = nil
+    }
+
     var body: some View {
         TabView(selection: $selectedPane) {
             general
@@ -29,6 +35,8 @@ struct LetItBrewSettingsView: View {
             about
                 .settingsPane(.about)
         }
+        .onAppear(perform: showRequestedPane)
+        .onChange(of: model.requestedSettingsPane) { showRequestedPane() }
         .sheet(isPresented: updateCompletionReportBinding) { updateCompletionReport }
         .sheet(isPresented: uninstallReportBinding) { uninstallReport }
         .sheet(item: $presentedRecovery) { guidance in

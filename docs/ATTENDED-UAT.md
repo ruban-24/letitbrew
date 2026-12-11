@@ -798,6 +798,24 @@ support approved and running:
    minutes and a hold active, turn Snoozy off in Login Items & Extensions:
    the card appears within about 15 seconds and stays, rather than staying
    hidden.
+5. With an agent working and closed-lid support running, open Settings →
+   About → Uninstall, then Cancel at the confirmation. The agent keeps the
+   Mac awake, Settings → Closed Lid still reads "Running normally", and
+   `log show --last 5m --predicate 'subsystem == "com.ruban24.snoozy.daemon"'`
+   has no "is updating" line.
+6. With no agent working, put the service into its updating state by hand:
+   run
+   `/Applications/Snoozy.app/Contents/MacOS/Snoozy --prepare-daemon-upgrade --json`,
+   then start an agent. Within about 15 seconds the menu card reads
+   "Closed-lid service needs attention · Repair it in Settings → Closed Lid",
+   and clicking it opens Settings on Closed Lid, not General. Click Repair
+   Service once: the service restarts (`pgrep -f SnoozyDaemon` shows a new
+   pid), the row returns to "Running normally" and the card goes away.
+   Repeat the command and leave it alone instead: within about 10 minutes
+   the agent's hold succeeds again on its own.
+7. While closed-lid setup is unfinished (Turn On not yet chosen, or waiting
+   for approval), the card still reads "Finish closed-lid setup" and also
+   opens Settings on Closed Lid.
 
 ### Night sky app icon (#96)
 

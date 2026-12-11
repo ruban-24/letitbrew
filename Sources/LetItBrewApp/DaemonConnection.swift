@@ -7,6 +7,7 @@ enum DaemonConnectionFailure: LocalizedError {
     case invalidAppIdentifier
     case invalidEmbeddedDaemon(String)
     case unavailable(String)
+    case holdRefused(String)
     case transportUnreachable(domain: String, code: Int, message: String)
     case incompatibleVersion(expected: Int, received: Int)
     case legacyOrUnidentified(receivedProtocol: Int?)
@@ -29,7 +30,7 @@ enum DaemonConnectionFailure: LocalizedError {
             "Snoozy's closed-lid service identifier could not be derived from the app signature."
         case .invalidEmbeddedDaemon(let message):
             "Snoozy's built-in closed-lid service could not be verified: \(message)"
-        case .unavailable(let message):
+        case .unavailable(let message), .holdRefused(let message):
             "The closed-lid service is unavailable: \(message)"
         case .transportUnreachable(_, _, let message):
             "The closed-lid service is unavailable: \(message)"
@@ -417,7 +418,7 @@ final class DaemonConnection: @unchecked Sendable {
             if succeeded {
                 completion(.success(()))
             } else {
-                completion(.failure(DaemonConnectionFailure.unavailable(
+                completion(.failure(DaemonConnectionFailure.holdRefused(
                     message ?? "The closed-lid service refused the hold."
                 )))
             }

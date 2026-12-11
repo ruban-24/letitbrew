@@ -232,12 +232,14 @@ private func snapshot(
 
 private func context(
     enabled: Bool = true,
-    eligible: Bool = true
+    eligible: Bool = true,
+    holdRefused: Bool = false
 ) -> DaemonRecoveryContext {
     DaemonRecoveryContext(
         expectedIdentity: expectedIdentity,
         closedLidEnabled: enabled,
-        mayManageService: eligible
+        mayManageService: eligible,
+        holdRefused: holdRefused
     )
 }
 
@@ -1229,4 +1231,93 @@ func aRecheckFindsTheServiceRunningOnceTheUserAllowsIt(
 
     #expect(result == .ready)
     #expect(!events.events.contains("start"))
+}
+
+@Test(arguments: [DaemonRecoveryTrigger.userRequestedRetry, .userRequestedSetup])
+func repairRestartsAnAnsweringServiceThatRefusedAHold(trigger: DaemonRecoveryTrigger) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake, expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(holdRefused: true), trigger: trigger)
+
+    #expect(result == .ready)
+    #expect(events.events.filter { $0 == "stop" || $0 == "start" } == ["stop", "start"])
+    #expect(persistence.attemptWrites.isEmpty)
+}
+
+@Test(arguments: [DaemonRecoveryTrigger.automaticLaunch, .appActivated, .recheck])
+func onlyTheUserRestartsAServiceThatRefusedAHold(trigger: DaemonRecoveryTrigger) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(holdRefused: true), trigger: trigger)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("stop"))
+    #expect(!events.events.contains("start"))
+}
+
+@Test func repairNeverStopsAServiceThatCannotBePreparedForTheRestart() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        preparations: [.failed(message: "restore debt remains")],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(
+        context: context(holdRefused: true),
+        trigger: .userRequestedRetry
+    )
+
+    #expect(result == .retryableFailure(.upgradePreparationFailed(message: "restore debt remains")))
+    #expect(!events.events.contains("stop"))
+    #expect(!events.events.contains("start"))
+}
+
+@Test func repairAcceptsAnAnsweringServiceWhenNoHoldWasRefused() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedRetry)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("stop"))
 }

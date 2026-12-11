@@ -699,15 +699,18 @@ public enum MenuHeaderDetailCopy {
 public struct MenuSetupAttentionInput: Equatable, Sendable {
     public let hasUpdateResult: Bool
     public let closedLidNeedsAttention: Bool
+    public let closedLidNeedsRepair: Bool
     public let connectedAgentCount: Int
 
     public init(
         hasUpdateResult: Bool,
         closedLidNeedsAttention: Bool,
+        closedLidNeedsRepair: Bool = false,
         connectedAgentCount: Int
     ) {
         self.hasUpdateResult = hasUpdateResult
         self.closedLidNeedsAttention = closedLidNeedsAttention
+        self.closedLidNeedsRepair = closedLidNeedsRepair
         self.connectedAgentCount = connectedAgentCount
     }
 }
@@ -716,15 +719,18 @@ public struct MenuSetupAttentionPresentation: Equatable, Sendable {
     public let title: String
     public let detail: String
     public let systemImageName: String
+    public let opensClosedLid: Bool
 
     public init(
         title: String,
         detail: String,
-        systemImageName: String
+        systemImageName: String,
+        opensClosedLid: Bool = false
     ) {
         self.title = title
         self.detail = detail
         self.systemImageName = systemImageName
+        self.opensClosedLid = opensClosedLid
     }
 }
 
@@ -739,11 +745,20 @@ public enum MenuSetupAttentionPolicy {
                 systemImageName: "exclamationmark.circle.fill"
             )
         }
+        if input.closedLidNeedsAttention, input.closedLidNeedsRepair {
+            return MenuSetupAttentionPresentation(
+                title: "Closed-lid service needs attention",
+                detail: "Repair it in Settings → Closed Lid",
+                systemImageName: "laptopcomputer",
+                opensClosedLid: true
+            )
+        }
         if input.closedLidNeedsAttention {
             return MenuSetupAttentionPresentation(
                 title: "Finish closed-lid setup",
                 detail: "Complete the remaining step in Settings",
-                systemImageName: "laptopcomputer"
+                systemImageName: "laptopcomputer",
+                opensClosedLid: true
             )
         }
         if input.connectedAgentCount == 0 {

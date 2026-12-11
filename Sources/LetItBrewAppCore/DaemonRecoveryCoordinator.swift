@@ -26,17 +26,20 @@ public struct DaemonRecoveryContext: Equatable, Sendable {
     public let closedLidEnabled: Bool
     public let mayManageService: Bool
     public let ineligibleMessage: String
+    public let holdRefused: Bool
 
     public init(
         expectedIdentity: DaemonRecoveryIdentity,
         closedLidEnabled: Bool,
         mayManageService: Bool,
-        ineligibleMessage: String = "Run the correctly signed Snoozy app directly from /Applications."
+        ineligibleMessage: String = "Run the correctly signed Snoozy app directly from /Applications.",
+        holdRefused: Bool = false
     ) {
         self.expectedIdentity = expectedIdentity
         self.closedLidEnabled = closedLidEnabled
         self.mayManageService = mayManageService
         self.ineligibleMessage = ineligibleMessage
+        self.holdRefused = holdRefused
     }
 }
 
@@ -73,6 +76,11 @@ public actor DaemonRecoveryCoordinator {
         let initialHandshake = await handshakeChecker.checkHandshake()
 
         if isExactAndHealthy(initialHandshake, expected: context.expectedIdentity) {
+            if context.holdRefused,
+               context.closedLidEnabled,
+               trigger == .userRequestedRetry || trigger == .userRequestedSetup {
+                return await refresh(context: context)
+            }
             return finishHealthy(expected: context.expectedIdentity)
         }
 

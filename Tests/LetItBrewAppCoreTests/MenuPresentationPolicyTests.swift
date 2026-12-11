@@ -897,3 +897,42 @@ private func group(
         releaseConstraint: .thermal, isWaitingForYou: true
     ) == "Mac is too warm")
 }
+
+@Test func aClosedLidServiceThatNeedsRepairSaysSoAndOpensClosedLid() {
+    #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
+        hasUpdateResult: false,
+        closedLidNeedsAttention: true,
+        closedLidNeedsRepair: true,
+        connectedAgentCount: 1
+    )) == MenuSetupAttentionPresentation(
+        title: "Closed-lid service needs attention",
+        detail: "Repair it in Settings → Closed Lid",
+        systemImageName: "laptopcomputer",
+        opensClosedLid: true
+    ))
+}
+
+@Test func unfinishedClosedLidSetupAlsoOpensClosedLid() {
+    #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
+        hasUpdateResult: false,
+        closedLidNeedsAttention: true,
+        connectedAgentCount: 1
+    )) == MenuSetupAttentionPresentation(
+        title: "Finish closed-lid setup",
+        detail: "Complete the remaining step in Settings",
+        systemImageName: "laptopcomputer",
+        opensClosedLid: true
+    ))
+}
+
+@Test(arguments: [
+    (DaemonRecoveryState.approvalRequired(message: "Allow"), false),
+    (.retryableFailure(.explicitSetupRequired(message: "Choose Set Up.")), false),
+    (.retryableFailure(.handshakeFailed(message: "The closed-lid service is updating and cannot acquire a new hold.")), true),
+    (.retryableFailure(.serviceStartFailed(message: "Launch failed")), true),
+    (.retryableFailure(.upgradePreparationFailed(message: "restore debt remains")), true),
+    (.ineligible(message: "Run Snoozy from Applications."), true),
+])
+func onlyUnfinishedSetupKeepsTheSetupWording(state: DaemonRecoveryState, needsRepair: Bool) {
+    #expect(ClosedLidSetupAttentionPolicy.needsRepair(recoveryState: state) == needsRepair)
+}
