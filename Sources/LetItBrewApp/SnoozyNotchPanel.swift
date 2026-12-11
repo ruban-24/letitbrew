@@ -15,7 +15,7 @@ struct BuiltInDisplayReading: Equatable {
         guard let screen = NSScreen.builtIn else { return .none }
         return BuiltInDisplayReading(
             isActive: true,
-            hasNotch: screen.notchEarFrame != nil,
+            hasNotch: screen.notchEarGeometry != nil,
             isMain: screen.displayID == CGMainDisplayID()
         )
     }
@@ -30,13 +30,18 @@ private extension NSScreen {
         deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? CGDirectDisplayID ?? 0
     }
 
-    static let earPadding: CGFloat = 8
-
-    var notchEarFrame: NSRect? {
-        let height = safeAreaInsets.top
-        guard height > 0, let right = auxiliaryTopRightArea else { return nil }
-        return NSRect(x: right.minX, y: frame.maxY - height, width: height + Self.earPadding, height: height)
+    var notchEarGeometry: SnoozyNotchEarGeometry? {
+        SnoozyNotchEarGeometry.resolve(
+            screenFrame: frame,
+            topInset: safeAreaInsets.top,
+            auxiliaryTopRightMinX: auxiliaryTopRightArea?.minX
+        )
     }
+}
+
+@MainActor
+private final class NotchEarLayout: ObservableObject {
+    @Published var earRect: CGRect = .zero
 }
 
 @MainActor
@@ -45,6 +50,7 @@ final class SnoozyNotchPanel {
     private var panel: NSPanel?
     private var popover: NSPopover?
     private var changes: AnyCancellable?
+    private let layout = NotchEarLayout()
 
     init(model: LetItBrewAppModel) {
         self.model = model
@@ -57,14 +63,15 @@ final class SnoozyNotchPanel {
     private func update() {
         guard model.snoozyIsShown,
               model.snoozyPlacement == .notch,
-              let frame = NSScreen.builtIn?.notchEarFrame
+              let geometry = NSScreen.builtIn?.notchEarGeometry
         else {
             popover?.close()
             panel?.orderOut(nil)
             return
         }
         let panel = panel ?? makePanel()
-        if panel.frame != frame { panel.setFrame(frame, display: true) }
+        if layout.earRect != geometry.earRect { layout.earRect = geometry.earRect }
+        if panel.frame != geometry.panelFrame { panel.setFrame(geometry.panelFrame, display: true) }
         if !panel.isVisible { panel.orderFrontRegardless() }
     }
 
@@ -82,7 +89,7 @@ final class SnoozyNotchPanel {
         panel.hasShadow = false
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
-        panel.contentView = NSHostingView(rootView: SnoozyNotchEar { [weak self] in
+        panel.contentView = NSHostingView(rootView: SnoozyNotchEar(layout: layout) { [weak self] in
             self?.toggleMenu()
         }.environmentObject(model))
         self.panel = panel
@@ -97,7 +104,7 @@ final class SnoozyNotchPanel {
         guard let anchor = panel?.contentView else { return }
         let popover = popover ?? makePopover()
         NSApp.activate(ignoringOtherApps: true)
-        popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: anchor.isFlipped ? .maxY : .minY)
+        popover.show(relativeTo: layout.earRect, of: anchor, preferredEdge: anchor.isFlipped ? .maxY : .minY)
     }
 
     private func makePopover() -> NSPopover {
@@ -113,24 +120,32 @@ final class SnoozyNotchPanel {
 
 private struct SnoozyNotchEar: View {
     @EnvironmentObject private var model: LetItBrewAppModel
+    @ObservedObject var layout: NotchEarLayout
     let open: () -> Void
 
     var body: some View {
-        Button(action: open) {
+        ZStack(alignment: .leading) {
             UnevenRoundedRectangle(bottomTrailingRadius: 8, style: .continuous)
                 .fill(.black)
-                .overlay {
-                    MenuBarStatusIcon(
-                        look: model.look,
-                        mood: model.mood,
-                        toolTip: model.menuBarToolTip,
-                        style: .onBlack
-                    )
-                }
+            Button(action: open) {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .overlay {
+                        MenuBarStatusIcon(
+                            look: model.look,
+                            mood: model.mood,
+                            toolTip: model.menuBarToolTip,
+                            style: .onBlack
+                        )
+                    }
+            }
+            .buttonStyle(.plain)
+            .frame(width: layout.earRect.width, height: layout.earRect.height)
+            .padding(.leading, layout.earRect.minX)
+            .help(model.menuBarToolTip)
+            .accessibilityLabel(model.menuBarAccessibilityLabel)
         }
-        .buttonStyle(.plain)
-        .help(model.menuBarToolTip)
-        .accessibilityLabel(model.menuBarAccessibilityLabel)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .refreshesOnActivationAndPowerChanges(model)
     }
 }
