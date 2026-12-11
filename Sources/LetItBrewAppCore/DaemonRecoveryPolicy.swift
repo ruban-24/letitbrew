@@ -438,7 +438,7 @@ public enum DaemonRecoveryPolicy {
         }
     }
 
-    private static func isSilent(_ handshake: DaemonHandshakeResult) -> Bool {
+    static func isSilent(_ handshake: DaemonHandshakeResult) -> Bool {
         switch handshake {
         case .failed, .peerUnverifiable, .timedOut: true
         case .responded, .approvalRequired: false

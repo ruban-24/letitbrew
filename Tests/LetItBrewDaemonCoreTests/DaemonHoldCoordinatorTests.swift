@@ -533,3 +533,17 @@ private final class Clock: @unchecked Sendable {
 @Test func theUpgradePreparationLeaseOutlastsAScriptedUpgrade() {
     #expect(DaemonHoldCoordinator.upgradePreparationLease >= 5 * 60)
 }
+
+@Test func aServiceKilledWhileHoldingIsRestoredByTheNextServiceAtLaunch() {
+    let store = FakeDebtStore()
+    let sleep = FakeSleepControl(live: false)
+    let killed = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep)
+    #expect(killed.setHold(true, for: UUID()) == .applied)
+    #expect(sleep.live == true)
+
+    let next = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep)
+
+    #expect(next.reconcileAtLaunch() == .restored(priorValue: false))
+    #expect(sleep.live == false)
+    #expect(store.state == .none)
+}

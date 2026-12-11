@@ -1392,3 +1392,76 @@ func onlyTheUserRestartsAServiceWhoseSignatureCannotBeVerified(trigger: DaemonRe
     #expect(result == .retryableFailure(.serviceStopFailed(message: "Unregister failed")))
     #expect(!events.events.contains("start"))
 }
+
+@Test func aRestartRegistersAgainWhenTheFirstRegistrationLeavesTheServiceSilent() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        startResults: [.succeeded, .succeeded],
+        events: events
+    )
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake, .failed(message: "No such process"), expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedRetry)
+
+    #expect(result == .ready)
+    #expect(events.events.filter { $0 == "stop" || $0 == "start" } == ["stop", "start", "start"])
+}
+
+@Test func aRestartRegistersAtMostTwice() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        startResults: [.succeeded, .succeeded],
+        events: events
+    )
+    let silent = DaemonHandshakeResult.failed(message: "No such process")
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake, silent, silent, silent],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedRetry)
+
+    #expect(result == .retryableFailure(.handshakeFailed(message: "No such process")))
+    #expect(events.events.filter { $0 == "start" }.count == 2)
+}
+
+@Test func aRestartThatNeedsApprovalRegistersAgainSoAllowingItStartsTheService() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        startResults: [
+            .approvalRequired(message: "Allow Snoozy in Login Items."),
+            .approvalRequired(message: "Allow Snoozy in Login Items."),
+        ],
+        events: events
+    )
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedRetry)
+
+    #expect(result == .approvalRequired(message: "Allow Snoozy in Login Items."))
+    #expect(events.events.filter { $0 == "start" }.count == 2)
+}

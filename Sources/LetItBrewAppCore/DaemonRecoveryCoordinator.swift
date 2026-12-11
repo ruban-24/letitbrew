@@ -154,7 +154,7 @@ public actor DaemonRecoveryCoordinator {
     private func stopAndStart(context: DaemonRecoveryContext) async -> DaemonRecoveryState {
         switch await serviceController.stopServiceForRefresh() {
         case .succeeded:
-            return await startAndVerify(context: context)
+            return await startAndVerify(context: context, registrations: 2)
         case .approvalRequired(let message):
             return emit(.approvalRequired(message: message))
         case .failed(let message):
@@ -164,12 +164,18 @@ public actor DaemonRecoveryCoordinator {
         }
     }
 
-    private func startAndVerify(context: DaemonRecoveryContext) async -> DaemonRecoveryState {
+    private func startAndVerify(
+        context: DaemonRecoveryContext,
+        registrations: Int = 1
+    ) async -> DaemonRecoveryState {
         emit(.restartingSupport)
         switch await serviceController.startService() {
         case .succeeded:
             break
         case .approvalRequired(let message):
+            if registrations > 1 {
+                _ = await serviceController.startService()
+            }
             return emit(.approvalRequired(message: message))
         case .failed(let message):
             return emit(.retryableFailure(.serviceStartFailed(message: message)))
@@ -181,6 +187,9 @@ public actor DaemonRecoveryCoordinator {
         guard isExactAndHealthy(verification, expected: context.expectedIdentity) else {
             if case .approvalRequired(let message) = verification {
                 return emit(.approvalRequired(message: message))
+            }
+            if registrations > 1, DaemonRecoveryPolicy.isSilent(verification) {
+                return await startAndVerify(context: context, registrations: registrations - 1)
             }
             return emit(.retryableFailure(DaemonRecoveryPolicy.failure(
                 for: verification,

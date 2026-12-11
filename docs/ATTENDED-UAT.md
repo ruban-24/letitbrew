@@ -826,6 +826,14 @@ support approved and running:
    and a new one runs, the row returns to "Running normally", the card goes
    away, and an agent's hold works. Also note what Settings showed as the
    error before the click: it should mention the code signing requirement.
+   Before you start, with no agent working and no Let It Brew installed or
+   running, `pmset -g | grep SleepDisabled` reads 0 (if it reads 1, set it
+   back with `sudo pmset -a disablesleep 0` first). After the Repair, start
+   an agent (SleepDisabled reads 1), then pause Snoozy: within 5 seconds it
+   reads 0 again. Repeat with Background permission turned off before the
+   Repair: Repair asks for approval; once you allow Snoozy in Login Items &
+   Extensions the service starts on its own within about 10 seconds, with
+   no second Repair and no relaunch.
 8. While closed-lid setup is unfinished (Turn On not yet chosen, or waiting
    for approval), the card still reads "Finish closed-lid setup" and also
    opens Settings on Closed Lid.
