@@ -181,8 +181,11 @@ func runUninstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                         try AtomicFile.remove(observed, expectedData: existing, hooks: hooks)
                     } else if !(try validate(agent: agent, data: existing, cli: cli)).isAbsent {
                         try throwTestFault("vendor-remove", filesystem: filesystem)
-                        let output = try replacement(agent: agent, data: existing, cli: cli, removing: true)!
-                        _ = try AtomicFile.write(output, replacing: observed)
+                        if let output = try replacement(agent: agent, data: existing, cli: cli, removing: true) {
+                            _ = try AtomicFile.write(output, replacing: observed)
+                        } else {
+                            try AtomicFile.remove(observed, expectedData: existing)
+                        }
                     }
                 }
                 try throwTestFault("registry-clear", filesystem: filesystem)

@@ -90,7 +90,7 @@ private func copilotObject(_ data: Data) throws -> [String: Any] {
     #expect(agentStop.count == 1)
     #expect((agentStop[0] as? NSDictionary) == (foreign as NSDictionary))
 
-    let removed = try CopilotHooks.remove(from: installed)
+    let removed = try #require(try CopilotHooks.remove(from: installed))
     let removedRoot = try copilotObject(removed)
     #expect((removedRoot["futureKey"] as? NSDictionary) == (["opaque": 7] as NSDictionary))
     let removedHooks = try #require(removedRoot["hooks"] as? [String: Any])
@@ -134,8 +134,8 @@ private func copilotObject(_ data: Data) throws -> [String: Any] {
         "hooks": ["Stop": [["bash": foreignMarkerMention, "type": "command"]]],
     ] as [String: Any])
     let installed = try CopilotHooks.install(into: existing, cliPath: "/opt/snoozy")
-    let removedOnce = try CopilotHooks.remove(from: installed)
-    let removedTwice = try CopilotHooks.remove(from: removedOnce)
+    let removedOnce = try #require(try CopilotHooks.remove(from: installed))
+    let removedTwice = try #require(try CopilotHooks.remove(from: removedOnce))
     #expect(removedOnce == removedTwice)
     let root = try copilotObject(removedTwice)
     let hooks = try #require(root["hooks"] as? [String: Any])
@@ -181,4 +181,21 @@ private func copilotObject(_ data: Data) throws -> [String: Any] {
     #expect(throws: CopilotHooks.RelativeCLIPath.self) {
         _ = try CopilotHooks.install(into: nil, cliPath: "relative/snoozy")
     }
+}
+
+@Test func copilotRemovalDeletesAFileLeftWithOnlyItsVersion() throws {
+    let installed = try CopilotHooks.install(into: nil, cliPath: "/opt/snoozy")
+    #expect(try CopilotHooks.remove(from: installed) == nil)
+    #expect(try CopilotHooks.remove(from: Data(#"{"version":1}"#.utf8)) == nil)
+    #expect(try CopilotHooks.remove(from: Data(#"{"version":1,"hooks":{}}"#.utf8)) == nil)
+    #expect(try CopilotHooks.remove(from: Data("{}".utf8)) == nil)
+}
+
+@Test func copilotRemovalKeepsAFileWithOtherKeys() throws {
+    let existing = Data(#"{"version":1,"futureKey":true}"#.utf8)
+    let installed = try CopilotHooks.install(into: existing, cliPath: "/opt/snoozy")
+    let removed = try #require(try CopilotHooks.remove(from: installed))
+    let root = try copilotObject(removed)
+    #expect(root["futureKey"] as? Bool == true)
+    #expect(root["hooks"] == nil)
 }

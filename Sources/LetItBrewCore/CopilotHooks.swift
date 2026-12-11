@@ -133,7 +133,7 @@ public enum CopilotHooks {
         return try serialize(root)
     }
 
-    public static func remove(from data: Data?) throws -> Data {
+    public static func remove(from data: Data?) throws -> Data? {
         var root = try parseRoot(data)
         try requireSupportedVersion(root)
         let existingHooks = try hooksDictionary(root)
@@ -145,6 +145,7 @@ public enum CopilotHooks {
         } else {
             root["hooks"] = hooks
         }
+        guard root.keys.contains(where: { $0 != "version" }) else { return nil }
         return try serialize(root)
     }
 

@@ -152,6 +152,12 @@ check "retry clears stale Copilot record" [ "$retry_stale" -eq 0 ]
 check "retry does not rewrite an already-clean Copilot target" cmp -s "$BOUNDARY_HOME/copilot-after-failed-clear.json" "$boundary_target"
 rm -rf "$BOUNDARY_HOME"
 
+FRESH_COPILOT_HOME="$(mktemp -d /tmp/letitbrew-uninstall-fresh-copilot.XXXXXX)"
+env LETITBREW_TEST_HOME="$FRESH_COPILOT_HOME" "$CLI" install copilot >/dev/null
+env LETITBREW_TEST_HOME="$FRESH_COPILOT_HOME" "$CLI" uninstall copilot >/dev/null
+check "uninstall deletes a Copilot hook file it leaves with only its version" test ! -e "$FRESH_COPILOT_HOME/.copilot/hooks/snoozy.json"
+rm -rf "$FRESH_COPILOT_HOME"
+
 REPLACEMENT_HOME="$(mktemp -d /tmp/letitbrew-uninstall-replacement.XXXXXX)"
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" "$CLI" install opencode >/dev/null
 env LETITBREW_TEST_HOME="$REPLACEMENT_HOME" LETITBREW_TEST_FAULT=active-replacement "$CLI" uninstall opencode >/dev/null
