@@ -3,8 +3,11 @@ import SwiftUI
 
 struct KeepAwakeRowView: View {
     @EnvironmentObject private var model: LetItBrewAppModel
+    @Environment(\.menuSurface) private var surface
     @State private var showsUntil = false
     @State private var untilTime = ManualSessionUntil.defaultTime(now: Date())
+
+    private var isNotch: Bool { surface == .notch }
 
     var body: some View {
         Group {
@@ -29,20 +32,23 @@ struct KeepAwakeRowView: View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 runningTitle(row)
+                    .font(.system(size: 13))
+                    .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
                 Text(row.detail)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(mutedColor)
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 8)
             if row.canExtend {
                 Button("+1h") { model.extendManualSession() }
+                    .buttonStyle(DurationChipStyle(surface: surface))
                     .accessibilityLabel("Add one hour")
             }
             Button("End") { model.endManualSession() }
+                .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
                 .accessibilityLabel("End keep awake session")
         }
-        .controlSize(.small)
     }
 
     private func runningTitle(_ row: MenuKeepAwakeRunningPresentation) -> Text {
@@ -53,40 +59,57 @@ struct KeepAwakeRowView: View {
     }
 
     private var picker: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            sectionLabel
-            WrappingRow(spacing: 5) {
-                ForEach(ManualSessionLength.presets, id: \.label) { preset in
-                    Button(preset.label) { model.startManualSession(preset.length) }
-                        .buttonStyle(DurationChipStyle())
+        VStack(alignment: .leading, spacing: isNotch ? 8 : 6) {
+            if isNotch {
+                HStack(spacing: 8) {
+                    sectionLabel
+                    Spacer(minLength: 8)
+                    HStack(spacing: 6) { chips }
                 }
-                untilButton
-                Button("Indefinitely") { model.startManualSession(.indefinitely) }
-                    .buttonStyle(DurationChipStyle())
+            } else {
+                sectionLabel
+                WrappingRow(spacing: 6) { chips }
             }
             if showsUntil {
                 untilLine
             }
             if model.isPaused {
                 Text(MenuKeepAwakePresentationPolicy.pausedCaption)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(mutedColor)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
     @ViewBuilder
+    private var chips: some View {
+        ForEach(ManualSessionLength.presets, id: \.label) { preset in
+            Button(preset.label) { model.startManualSession(preset.length) }
+                .buttonStyle(DurationChipStyle(surface: surface))
+        }
+        untilButton
+        Button {
+            model.startManualSession(.indefinitely)
+        } label: {
+            Text(isNotch ? "∞" : "Indefinitely")
+        }
+        .buttonStyle(DurationChipStyle(surface: surface))
+        .help("Keep awake until you end it")
+        .accessibilityLabel("Indefinitely")
+    }
+
+    @ViewBuilder
     private var untilButton: some View {
         if showsUntil {
             Button("Until…") { showsUntil = false }
-                .buttonStyle(DurationChipStyle(isSelected: true))
+                .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
         } else {
             Button("Until…") {
                 untilTime = ManualSessionUntil.defaultTime(now: Date())
                 showsUntil = true
             }
-            .buttonStyle(DurationChipStyle())
+            .buttonStyle(DurationChipStyle(surface: surface))
         }
     }
 
@@ -95,51 +118,33 @@ struct KeepAwakeRowView: View {
         let deadline = ManualSessionUntil.deadline(for: untilTime, now: now)
         return HStack(spacing: 8) {
             Text("Until")
+                .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
             DatePicker("Keep awake until", selection: $untilTime, displayedComponents: .hourAndMinute)
                 .labelsHidden()
                 .datePickerStyle(.field)
                 .fixedSize()
             Text(ManualSessionUntil.dayWord(for: deadline, now: now))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(mutedColor)
             Spacer(minLength: 8)
             Button("Start") {
                 model.startManualSession(.until(
                     ManualSessionUntil.deadline(for: untilTime, now: Date())
                 ))
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
         }
+        .font(.system(size: 13))
     }
 
     private var sectionLabel: some View {
         Text("Keep awake")
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(.system(size: 12, weight: isNotch ? .regular : .semibold))
+            .foregroundStyle(mutedColor)
             .accessibilityAddTraits(.isHeader)
     }
-}
 
-private struct DurationChipStyle: ButtonStyle {
-    var isSelected = false
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 6)
-        return configuration.label
-            .font(.system(size: 12))
-            .lineLimit(1)
-            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .padding(.horizontal, 8)
-            .frame(height: 20)
-            .background(
-                isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(Color.primary.opacity(0.08)),
-                in: shape
-            )
-            .overlay(
-                shape.strokeBorder(Color.primary.opacity(isSelected ? 0 : 0.05))
-            )
-            .opacity(configuration.isPressed ? 0.7 : 1)
-            .contentShape(shape)
+    private var mutedColor: Color {
+        isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText
     }
 }
 

@@ -104,6 +104,7 @@ public struct SessionMenuInput: Sendable {
     public let activeWorkingTime: TimeInterval
     public let updatedAt: Date
     public let agentPID: Int32?
+    public let waitingSince: Date?
 
     public init(
         id: String,
@@ -113,7 +114,8 @@ public struct SessionMenuInput: Sendable {
         state: MenuSessionState,
         activeWorkingTime: TimeInterval,
         updatedAt: Date,
-        agentPID: Int32? = nil
+        agentPID: Int32? = nil,
+        waitingSince: Date? = nil
     ) {
         self.id = id
         self.tool = tool
@@ -123,6 +125,7 @@ public struct SessionMenuInput: Sendable {
         self.activeWorkingTime = activeWorkingTime
         self.updatedAt = updatedAt
         self.agentPID = agentPID
+        self.waitingSince = waitingSince
     }
 }
 
@@ -139,6 +142,8 @@ public struct MenuSessionPresentation: Identifiable, Equatable, Sendable {
     public let isWorking: Bool
     public let isMonitoring: Bool
     public let agentPID: Int32?
+    public let state: MenuSessionState
+    public let waitingSince: Date?
 
     public var accessibilityState: String {
         stateText
@@ -238,7 +243,9 @@ public enum MenuSessionPresentationPolicy {
                 isWaiting: input.state.isWaiting,
                 isWorking: input.state.isWorking,
                 isMonitoring: input.state == .monitoring,
-                agentPID: input.agentPID
+                agentPID: input.agentPID,
+                state: input.state,
+                waitingSince: input.waitingSince
             )
             }
             .sorted {
@@ -515,9 +522,9 @@ public enum MenuRepositoryExpansionPolicy {
 }
 
 public enum MenuActivityViewportMetrics {
-    public static let sectionHeaderHeight: CGFloat = 26
+    public static let sectionHeaderHeight: CGFloat = 4
     public static let repositoryHeaderHeight: CGFloat = 30
-    public static let sessionHeight: CGFloat = 42
+    public static let sessionHeight: CGFloat = 46
     public static let groupedSessionHeight: CGFloat = 42
     public static let maximumHeight: CGFloat = 320
 
@@ -543,7 +550,7 @@ public enum MenuHeaderCopy {
         case thermal
         case powerUnavailable
 
-        fileprivate var message: String {
+        var message: String {
             switch self {
             case .battery:
                 "Battery limit reached"
@@ -700,72 +707,94 @@ public struct MenuSetupAttentionInput: Equatable, Sendable {
     public let hasUpdateResult: Bool
     public let closedLidNeedsAttention: Bool
     public let closedLidNeedsRepair: Bool
+    public let closedLidAwaitsApproval: Bool
     public let connectedAgentCount: Int
 
     public init(
         hasUpdateResult: Bool,
         closedLidNeedsAttention: Bool,
         closedLidNeedsRepair: Bool = false,
+        closedLidAwaitsApproval: Bool = false,
         connectedAgentCount: Int
     ) {
         self.hasUpdateResult = hasUpdateResult
         self.closedLidNeedsAttention = closedLidNeedsAttention
         self.closedLidNeedsRepair = closedLidNeedsRepair
+        self.closedLidAwaitsApproval = closedLidAwaitsApproval
         self.connectedAgentCount = connectedAgentCount
     }
 }
 
 public struct MenuSetupAttentionPresentation: Equatable, Sendable {
+    public enum Tone: Equatable, Sendable {
+        case setup
+        case attention
+    }
+
     public let title: String
     public let detail: String
-    public let systemImageName: String
+    public let actionTitle: String
+    public let tone: Tone
     public let opensClosedLid: Bool
 
     public init(
         title: String,
         detail: String,
-        systemImageName: String,
+        actionTitle: String,
+        tone: Tone,
         opensClosedLid: Bool = false
     ) {
         self.title = title
         self.detail = detail
-        self.systemImageName = systemImageName
+        self.actionTitle = actionTitle
+        self.tone = tone
         self.opensClosedLid = opensClosedLid
     }
 }
 
 public enum MenuSetupAttentionPolicy {
+    public static func awaitsApproval(_ recoveryState: DaemonRecoveryState) -> Bool {
+        if case .approvalRequired = recoveryState { return true }
+        return false
+    }
+
     public static func presentation(
         for input: MenuSetupAttentionInput
     ) -> MenuSetupAttentionPresentation? {
         if input.hasUpdateResult {
             return MenuSetupAttentionPresentation(
                 title: "Review update result",
-                detail: "Open Settings to see what changed",
-                systemImageName: "exclamationmark.circle.fill"
+                detail: "see what changed",
+                actionTitle: "Review",
+                tone: .attention
             )
         }
         if input.closedLidNeedsAttention, input.closedLidNeedsRepair {
             return MenuSetupAttentionPresentation(
-                title: "Closed-lid service needs attention",
-                detail: "Repair it in Settings → Closed Lid",
-                systemImageName: "laptopcomputer",
+                title: "Closed lid needs attention",
+                detail: "repair it in Settings",
+                actionTitle: "Repair",
+                tone: .attention,
                 opensClosedLid: true
             )
         }
         if input.closedLidNeedsAttention {
             return MenuSetupAttentionPresentation(
-                title: "Finish closed-lid setup",
-                detail: "Complete the remaining step in Settings",
-                systemImageName: "laptopcomputer",
+                title: "Closed lid isn't on yet",
+                detail: input.closedLidAwaitsApproval
+                    ? "one switch in System Settings"
+                    : "one more step in Settings",
+                actionTitle: "Set up",
+                tone: .setup,
                 opensClosedLid: true
             )
         }
         if input.connectedAgentCount == 0 {
             return MenuSetupAttentionPresentation(
                 title: "Connect an agent",
-                detail: "Open Settings to connect your coding agent.",
-                systemImageName: "exclamationmark.circle.fill"
+                detail: "connect your coding agent in Settings",
+                actionTitle: "Connect",
+                tone: .attention
             )
         }
         return nil

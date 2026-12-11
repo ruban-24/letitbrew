@@ -129,8 +129,9 @@ import LetItBrewCore
         connectedAgentCount: 0
     )) == MenuSetupAttentionPresentation(
         title: "Connect an agent",
-        detail: "Open Settings to connect your coding agent.",
-        systemImageName: "exclamationmark.circle.fill"
+        detail: "connect your coding agent in Settings",
+        actionTitle: "Connect",
+        tone: .attention
     ))
 
     #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
@@ -150,21 +151,24 @@ import LetItBrewCore
         hasUpdateResult: false,
         closedLidNeedsAttention: true,
         connectedAgentCount: 0
-    ))?.title == "Finish closed-lid setup")
+    ))?.title == "Closed lid isn't on yet")
 }
 
-@Test func closedLidSetupCardShowsALaptopAndOtherCardsShowAnAlert() {
-    func icon(update: Bool, closedLid: Bool, agents: Int) -> String? {
+@Test func unfinishedClosedLidSetupIsAQuietSetUpRowAndProblemsAreAttentionRows() {
+    func row(update: Bool, closedLid: Bool, agents: Int) -> MenuSetupAttentionPresentation? {
         MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
             hasUpdateResult: update,
             closedLidNeedsAttention: closedLid,
             connectedAgentCount: agents
-        ))?.systemImageName
+        ))
     }
 
-    #expect(icon(update: false, closedLid: true, agents: 1) == "laptopcomputer")
-    #expect(icon(update: true, closedLid: true, agents: 1) == "exclamationmark.circle.fill")
-    #expect(icon(update: false, closedLid: false, agents: 0) == "exclamationmark.circle.fill")
+    #expect(row(update: false, closedLid: true, agents: 1)?.tone == .setup)
+    #expect(row(update: false, closedLid: true, agents: 1)?.actionTitle == "Set up")
+    #expect(row(update: true, closedLid: true, agents: 1)?.tone == .attention)
+    #expect(row(update: true, closedLid: true, agents: 1)?.actionTitle == "Review")
+    #expect(row(update: true, closedLid: true, agents: 1)?.detail == "see what changed")
+    #expect(row(update: false, closedLid: false, agents: 0)?.tone == .attention)
 }
 
 @Test func headerCopyMatchesEnabledIdleAndPausedStates() {
@@ -692,7 +696,7 @@ import LetItBrewCore
     #expect(MenuActivityViewportMetrics.height(for: MenuRepositoryLayoutPolicy.items(
         for: singleSession,
         isExpanded: false
-    )) == 42)
+    )) == 46)
 }
 
 @Test func waitingSessionsComeFirstUnderTheirOwnSection() throws {
@@ -724,7 +728,7 @@ import LetItBrewCore
     #expect(items[1].shortSessionID == "c")
     #expect(items[6].shortSessionID == nil)
     #expect(groups.first?.sessionCountText == "2 working")
-    #expect(MenuActivityViewportMetrics.height(for: items) == 250)
+    #expect(MenuActivityViewportMetrics.height(for: items) == 214)
 }
 
 @Test func aSessionOnItsOwnRowKeepsItsShortIDWhenItsFolderHasAWait() {
@@ -905,9 +909,10 @@ private func group(
         closedLidNeedsRepair: true,
         connectedAgentCount: 1
     )) == MenuSetupAttentionPresentation(
-        title: "Closed-lid service needs attention",
-        detail: "Repair it in Settings → Closed Lid",
-        systemImageName: "laptopcomputer",
+        title: "Closed lid needs attention",
+        detail: "repair it in Settings",
+        actionTitle: "Repair",
+        tone: .attention,
         opensClosedLid: true
     ))
 }
@@ -918,9 +923,25 @@ private func group(
         closedLidNeedsAttention: true,
         connectedAgentCount: 1
     )) == MenuSetupAttentionPresentation(
-        title: "Finish closed-lid setup",
-        detail: "Complete the remaining step in Settings",
-        systemImageName: "laptopcomputer",
+        title: "Closed lid isn't on yet",
+        detail: "one more step in Settings",
+        actionTitle: "Set up",
+        tone: .setup,
+        opensClosedLid: true
+    ))
+}
+
+@Test func closedLidWaitingForLoginItemsApprovalNeedsOneSwitch() {
+    #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
+        hasUpdateResult: false,
+        closedLidNeedsAttention: true,
+        closedLidAwaitsApproval: true,
+        connectedAgentCount: 1
+    )) == MenuSetupAttentionPresentation(
+        title: "Closed lid isn't on yet",
+        detail: "one switch in System Settings",
+        actionTitle: "Set up",
+        tone: .setup,
         opensClosedLid: true
     ))
 }
@@ -935,4 +956,49 @@ private func group(
 ])
 func onlyUnfinishedSetupKeepsTheSetupWording(state: DaemonRecoveryState, needsRepair: Bool) {
     #expect(ClosedLidSetupAttentionPolicy.needsRepair(recoveryState: state) == needsRepair)
+}
+
+@Test func setupAttentionKnowsWhenClosedLidOnlyAwaitsApproval() {
+    #expect(MenuSetupAttentionPolicy.awaitsApproval(.approvalRequired(message: "Turn on Snoozy in Login Items.")))
+    #expect(!MenuSetupAttentionPolicy.awaitsApproval(.ready))
+    #expect(!MenuSetupAttentionPolicy.awaitsApproval(.checking))
+}
+
+@Test func notchBoardDropsSectionGapsAndSpacesItsCardsWithinTheCap() {
+    let now = Date(timeIntervalSince1970: 10_000)
+    let rows = MenuSessionPresentationPolicy.rows(from: [
+        input(id: "a", repositoryPath: "/work/app", updatedAt: now),
+        input(id: "b", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-1)),
+        input(id: "c", repositoryPath: "/work/app", state: .waitingForApproval, updatedAt: now.addingTimeInterval(-2)),
+        input(id: "d", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-3)),
+    ], now: now)
+    let board = MenuBoardLayoutPolicy.items(
+        waiting: rows.filter(\.isWaiting),
+        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
+        expandedRepositoryID: "/work/app"
+    )
+
+    let menu = MenuBoardSurfacePolicy.items(board, on: .menu)
+    #expect(menu == board)
+    #expect(menu.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: menu, on: .menu) }.allSatisfy { $0 == 0 })
+    #expect(MenuBoardSurfacePolicy.height(for: menu, on: .menu) == 214)
+
+    let notch = MenuBoardSurfacePolicy.items(board, on: .notch)
+    #expect(notch.map(\.id) == [.session("c"), .header("/work/app"), .session("a"), .session("b"), .session("d")])
+    #expect(notch.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: notch, on: .notch) } == [0, 6, 0, 0, 6])
+    #expect(MenuBoardSurfacePolicy.height(for: notch, on: .notch) == 218)
+}
+
+@Test func notchBoardGapsStillRespectTheViewportCap() {
+    let now = Date(timeIntervalSince1970: 10_000)
+    let rows = MenuSessionPresentationPolicy.rows(from: (0..<8).map {
+        input(id: "s\($0)", project: "p\($0)", repositoryPath: "/work/p\($0)", updatedAt: now.addingTimeInterval(-Double($0)))
+    }, now: now)
+    let board = MenuBoardLayoutPolicy.items(
+        waiting: [],
+        groups: MenuRepositoryPresentationPolicy.groups(from: rows),
+        expandedRepositoryID: nil
+    )
+
+    #expect(MenuBoardSurfacePolicy.height(for: board, on: .notch) == MenuActivityViewportMetrics.maximumHeight)
 }

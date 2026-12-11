@@ -272,14 +272,6 @@ private struct WelcomeHero: View {
     }
 }
 
-private struct StatusDot: View {
-    let color: Color
-
-    var body: some View {
-        Circle().fill(color).frame(width: 7, height: 7)
-    }
-}
-
 struct WelcomeFlowView: View {
     @EnvironmentObject private var model: LetItBrewAppModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

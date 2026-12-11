@@ -101,10 +101,13 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                 fullSizeContent: true
             )
         case .designPreviewNotch:
-            designPreviewModel = LetItBrewAppModel.designPreview(menu: DesignPreviewMenuState.requested ?? .working)
+            designPreviewModel = LetItBrewAppModel.designPreview(
+                menu: DesignPreviewMenuState.requested ?? .working,
+                closedLidSetup: DesignPreviewNotchState.requested == .openSetup || DesignPreviewClosedLid.requestsSetup
+            )
             showDesignPreviewWindow(
                 rootView: NotchDesignPreview(state: .requested, model: designPreviewModel!),
-                size: NSSize(width: 720, height: 460),
+                size: NSSize(width: 720, height: 540),
                 title: "Snoozy Notch Preview"
             )
         case .designPreviewIcons:
