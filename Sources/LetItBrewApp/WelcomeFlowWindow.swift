@@ -287,17 +287,16 @@ struct WelcomeFlowView: View {
             primaryAction: { go(to: step.next) }
         ) {
             VStack(spacing: 18) {
-                SnoozyLookPicker(selection: $model.look, previewSize: 60)
+                SnoozyLookPicker(selection: $model.look)
                 SnoozyHomePicker(
                     home: $model.snoozyHome,
+                    look: model.look,
                     notchAvailable: model.notchAvailable
                 )
-                .frame(width: 380)
             }
             .tint(SnoozyColors.ink)
             .foregroundStyle(SnoozyColors.ink)
-            .padding(.horizontal, 90)
-            .padding(.top, 50)
+            .padding(.top, 28)
         } extra: { EmptyView() }
     }
 
