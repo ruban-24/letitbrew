@@ -793,15 +793,18 @@ support approved and running:
    attach the log to #103.
 3. In Settings, closed-lid support still reads "Running normally". Then
    unregister the service (Login Items & Extensions → turn Snoozy off)
-   and relaunch: the "Finish closed-lid setup" card does appear and stays.
+   and relaunch: the "Finish closed-lid setup" card (or "Closed-lid service
+   needs attention", if macOS reports a failure rather than approval) does
+   appear and stays.
 4. The quiet reconnect covers startup only. With the app running for a few
    minutes and a hold active, turn Snoozy off in Login Items & Extensions:
    the card appears within about 15 seconds and stays, rather than staying
-   hidden.
+   hidden. Here it may read "Closed-lid service needs attention" instead of
+   "Finish closed-lid setup"; either opens Settings on Closed Lid.
 5. With an agent working and closed-lid support running, open Settings →
    About → Uninstall, then Cancel at the confirmation. The agent keeps the
    Mac awake, Settings → Closed Lid still reads "Running normally", and
-   `log show --last 5m --predicate 'subsystem == "com.ruban24.snoozy.daemon"'`
+   `/usr/bin/log show --last 5m --predicate 'subsystem == "com.ruban24.snoozy.daemon"'`
    has no "is updating" line.
 6. With no agent working, put the service into its updating state by hand:
    run

@@ -2165,7 +2165,9 @@ final class LetItBrewAppModel: ObservableObject {
 
         let persistence = daemonRecoveryPersistence
         let coordinator = DaemonRecoveryCoordinator(
-            handshakeChecker: LiveDaemonHandshakeChecker(),
+            handshakeChecker: LiveDaemonHandshakeChecker(
+                retainsHealthyConnection: context.holdRefused
+            ),
             serviceController: LiveDaemonServiceController(),
             persistence: persistence,
             stateObserver: { [weak self] state in

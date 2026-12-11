@@ -89,6 +89,11 @@ struct UserDefaultsDaemonRecoveryPersistence:
 final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Sendable {
     private let lock = NSLock()
     private var preparableConnection: DaemonConnection?
+    private let retainsHealthyConnection: Bool
+
+    init(retainsHealthyConnection: Bool = false) {
+        self.retainsHealthyConnection = retainsHealthyConnection
+    }
 
     deinit {
         takePreparableConnection()?.invalidate()
@@ -109,7 +114,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
                 let retainForPreparation: Bool
                 switch result {
                 case .success(let identity):
-                    retainForPreparation = true
+                    retainForPreparation = self.retainsHealthyConnection
                     evidence = .responded(DaemonHandshakeEvidence(
                         protocolVersion: LetItBrewDaemonProtocolVersion.current,
                         daemonBuild: identity.codeDirectoryHash,
