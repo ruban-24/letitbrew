@@ -227,6 +227,133 @@ public enum OperationRecoveryCatalog {
         }
     }
 
+    public static func closedLid(state: DaemonRecoveryState) -> RecoveryGuidance? {
+        switch state {
+        case .checking, .finishingUpdate, .restartingSupport, .ready, .deferredUntilEnabled:
+            nil
+        case .approvalRequired(let message):
+            guidance(
+                id: "closed-lid-approval",
+                title: "macOS is waiting for your OK",
+                summary: "macOS needs your OK before the service can run",
+                steps: [
+                    "Click Open Background Items…",
+                    "Under App Background Activity, turn on Snoozy. macOS may ask for your password or Touch ID.",
+                    "Come back to Snoozy. It checks again by itself.",
+                ],
+                actions: [.openLoginItems],
+                diagnostic: message
+            )
+        case .ineligible(let message):
+            guidance(
+                id: "closed-lid-ineligible",
+                title: "This copy of Snoozy can't run the service",
+                summary: "This copy of Snoozy can't run the closed-lid service",
+                steps: [
+                    "Quit Snoozy.",
+                    "Make sure Snoozy.app is in your Applications folder.",
+                    "Open Snoozy from Applications and turn closed lid on again.",
+                ],
+                actions: [.revealApplication],
+                diagnostic: message
+            )
+        case .retryableFailure(let failure):
+            closedLid(failure: failure)
+        }
+    }
+
+    private static func closedLid(failure: DaemonRecoveryFailure) -> RecoveryGuidance {
+        let repair = "Click Repair. Snoozy restarts the closed-lid service."
+        let restart = "If it still needs attention, restart your Mac and open Snoozy again."
+        let lidOpen = "Until then, Snoozy keeps the Mac awake only while the lid is open."
+        let (id, title, summary, steps): (String, String, String, [String]) = switch failure {
+        case .explicitSetupRequired:
+            (
+                "closed-lid-setup",
+                "Closed lid isn't set up yet",
+                "The service isn't set up on this Mac yet",
+                [
+                    "Click Repair to set up the closed-lid service.",
+                    "If macOS asks, turn on Snoozy in Login Items.",
+                    lidOpen,
+                ]
+            )
+        case .incompatibleProtocol, .unexpectedDaemonBuild:
+            (
+                "closed-lid-update",
+                "The closed-lid service is out of date",
+                "The service is updating and can't hold the Mac awake",
+                [
+                    "Snoozy was updated, but the closed-lid service is still the previous version.",
+                    "Click Repair. Snoozy restarts the service with this version.",
+                    restart,
+                ]
+            )
+        case .automaticRefreshAlreadyAttempted, .upgradePreparationFailed:
+            (
+                "closed-lid-update-stalled",
+                "The service update didn't finish",
+                "The service update didn't finish, so it can't hold the Mac awake",
+                [
+                    "Snoozy tried to update the closed-lid service by itself and stopped partway.",
+                    repair,
+                    restart,
+                ]
+            )
+        case .handshakeFailed, .handshakeTimedOut:
+            (
+                "closed-lid-unreachable",
+                "Snoozy can't reach the service",
+                "Snoozy can't reach the service, so it can't hold the Mac awake",
+                [repair, restart, lidOpen]
+            )
+        case .reconciliationBlocked:
+            (
+                "closed-lid-reconcile",
+                "The service is stuck",
+                "The service couldn't restore your Mac's usual sleep setting",
+                [repair, restart, lidOpen]
+            )
+        case .serviceStopFailed:
+            (
+                "closed-lid-stop",
+                "The old service didn't stop",
+                "The old service didn't stop, so the new one can't start",
+                [repair, restart]
+            )
+        case .serviceStartFailed:
+            (
+                "closed-lid-start",
+                "The service didn't start",
+                "The service didn't start, so it can't hold the Mac awake",
+                [
+                    repair,
+                    "If macOS asks, turn on Snoozy in Login Items.",
+                    restart,
+                ]
+            )
+        case .persistenceFailed:
+            (
+                "closed-lid-persistence",
+                "Snoozy couldn't save the service's state",
+                "Snoozy couldn't save the service's state, so it can't hold the Mac awake",
+                [
+                    "Check that your startup disk has free space.",
+                    repair,
+                    restart,
+                ]
+            )
+        }
+        return guidance(
+            id: id,
+            title: title,
+            summary: summary,
+            steps: steps,
+            actions: [],
+            diagnostic: failure.diagnosticMessage
+        )
+    }
+
     private static func hookGuidance(
         agent: String,
         id: String,
