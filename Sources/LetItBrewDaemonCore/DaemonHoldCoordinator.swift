@@ -75,8 +75,9 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     private let pauseBeforeRetry: (TimeInterval) -> Void
     private var holders: Set<UUID> = []
     private var lowPowerHolders: Set<UUID> = []
-    private var preparedUpgradeBaseline: Bool?
+    private var preparedUpgrade: (baseline: Bool, at: Date)?
 
+    public static let upgradePreparationLease: TimeInterval = 10 * 60
     static let upgradeRestoreAttempts = 3
     static let upgradeRestoreRetryDelay: TimeInterval = 0.5
 
@@ -163,6 +164,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
     public func prepareForUpgrade() -> DaemonUpgradePreparationResult {
         withLock {
             if let preparedUpgradeBaseline {
+                preparedUpgrade = (preparedUpgradeBaseline, now())
                 return .ready(baseline: preparedUpgradeBaseline)
             }
             guard holders.isEmpty else {
@@ -192,7 +194,7 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
                     "Could not read disablesleep after reconciling the closed-lid service restore record."
                 )
             }
-            preparedUpgradeBaseline = baseline
+            preparedUpgrade = (baseline, now())
             return .ready(baseline: baseline)
         }
     }
@@ -446,6 +448,15 @@ public final class DaemonHoldCoordinator: @unchecked Sendable {
             }
             return .clearedAlreadyRestored(priorValue: debt.priorValue)
         }
+    }
+
+    private var preparedUpgradeBaseline: Bool? {
+        guard let preparedUpgrade else { return nil }
+        guard now().timeIntervalSince(preparedUpgrade.at) < Self.upgradePreparationLease else {
+            self.preparedUpgrade = nil
+            return nil
+        }
+        return preparedUpgrade.baseline
     }
 
     private func withLock<T>(_ operation: () -> T) -> T {

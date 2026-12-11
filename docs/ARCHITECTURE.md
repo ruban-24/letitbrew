@@ -390,6 +390,9 @@ marketing version, build, and exact Code Directory hash
 (`LetItBrewDaemonBuildIdentity`) before requesting anything. `protocolVersion`
 increments only for an incompatible wire change. A stale daemon is replaced only
 after that same authenticated daemon proves it is reconciled and has quiesced.
+The quiesce is a 10-minute lease: a daemon whose replacement never comes (a
+failed or cancelled update) takes holds again when it lapses, and preparing
+again inside the lease renews it.
 
 There is deliberately **no `SMAppService.status` read anywhere in the app.**
 Status reads are not passive — they have side effects on the Background Task

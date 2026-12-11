@@ -23,7 +23,8 @@ The upgrade and acceptance scripts expect the app to provide:
 - `--prepare-daemon-upgrade --json`: refuse active hold owners, reconcile durable
   debt, and emit the same strict identity fields plus
   `sleepDisabledBaseline` (`0` or `1`). Success means the baseline is readable,
-  exact, and no restore is owed.
+  exact, and no restore is owed. The daemon then refuses new holds for 10
+  minutes, or until it is replaced.
 - `--prepare-update --json`: classify actual service presence without reading a
   preference or `SMAppService.status`. A registered service is reconciled and
   emits `daemonState=registered`, strict identity fields, and the exact

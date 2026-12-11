@@ -178,7 +178,7 @@ private final class FakeSleepControl: DaemonSleepSettingControlling {
     }
 }
 
-@Test func successfulUpgradePreparationQuiescesAllFutureAcquisitionsUntilExit() {
+@Test func successfulUpgradePreparationQuiescesAllFutureAcquisitionsUntilTheLeaseLapses() {
     let store = FakeDebtStore()
     let sleep = FakeSleepControl(live: false)
     let coordinator = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep)
@@ -475,4 +475,61 @@ private final class FakeSleepControl: DaemonSleepSettingControlling {
             == "anchor apple generic and certificate leaf[subject.OU] = \"MV2UL94MDC\""
                 + " and identifier \"com.ruban24.letitbrew.dev\""
     )
+}
+
+private final class Clock: @unchecked Sendable {
+    var now = Date(timeIntervalSince1970: 1_000)
+}
+
+@Test func anUpgradePreparationThatIsNeverFollowedThroughLapsesAndHoldsWorkAgain() {
+    let store = FakeDebtStore()
+    let sleep = FakeSleepControl(live: false)
+    let clock = Clock()
+    let coordinator = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep, now: { clock.now })
+
+    #expect(coordinator.prepareForUpgrade() == .ready(baseline: false))
+    clock.now += DaemonHoldCoordinator.upgradePreparationLease - 1
+    guard case .failed = coordinator.setHold(true, for: UUID()) else {
+        Issue.record("Expected the daemon to stay quiesced inside the lease")
+        return
+    }
+
+    clock.now += 1
+    #expect(coordinator.setHold(true, for: UUID()) == .applied)
+    #expect(coordinator.holdCount == 1)
+    #expect(sleep.live == true)
+}
+
+@Test func preparingAgainInsideTheLeaseRenewsIt() {
+    let store = FakeDebtStore()
+    let sleep = FakeSleepControl(live: false)
+    let clock = Clock()
+    let coordinator = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep, now: { clock.now })
+
+    #expect(coordinator.prepareForUpgrade() == .ready(baseline: false))
+    clock.now += DaemonHoldCoordinator.upgradePreparationLease - 1
+    #expect(coordinator.prepareForUpgrade() == .ready(baseline: false))
+    clock.now += DaemonHoldCoordinator.upgradePreparationLease - 1
+
+    guard case .failed = coordinator.setHold(true, for: UUID()) else {
+        Issue.record("Expected a renewed preparation to keep refusing holds")
+        return
+    }
+}
+
+@Test func preparingAfterTheLeaseLapsedReadsTheBaselineAgain() {
+    let store = FakeDebtStore()
+    let sleep = FakeSleepControl(live: false)
+    let clock = Clock()
+    let coordinator = DaemonHoldCoordinator(debtStore: store, sleepControl: sleep, now: { clock.now })
+
+    #expect(coordinator.prepareForUpgrade() == .ready(baseline: false))
+    clock.now += DaemonHoldCoordinator.upgradePreparationLease
+    sleep.live = true
+
+    #expect(coordinator.prepareForUpgrade() == .ready(baseline: true))
+}
+
+@Test func theUpgradePreparationLeaseOutlastsAScriptedUpgrade() {
+    #expect(DaemonHoldCoordinator.upgradePreparationLease >= 5 * 60)
 }
