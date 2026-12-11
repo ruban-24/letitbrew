@@ -17,14 +17,31 @@ import Testing
 
 private let ink = CGColor(red: 0, green: 0, blue: 0, alpha: 1)
 private let orange = CGColor(red: 1, green: 0.5, blue: 0, alpha: 1)
-private let side = 36
+private let side = 96
+private let unit = CGFloat(side) / 24
+
+private struct Face: Hashable {
+    let pixels: [UInt8]
+    let dx: CGFloat
+}
+
+private func nightcapShift(_ look: SnoozyLook) -> CGFloat {
+    look == .nightcap ? -0.4 : 0
+}
 
 private func render(
     _ look: SnoozyLook,
     _ mood: SnoozyMood,
-    frame: Int = 0,
-    style: SnoozyStyle = .template(ink: ink, dot: orange),
-    margin: Int = 0
+    blinking: Bool = false
+) -> Face {
+    Face(pixels: render(look, mood, blinking: blinking, margin: 0), dx: nightcapShift(look))
+}
+
+private func render(
+    _ look: SnoozyLook,
+    _ mood: SnoozyMood,
+    blinking: Bool = false,
+    margin: Int
 ) -> [UInt8] {
     let bitmap = side + margin * 2
     var pixels = [UInt8](repeating: 0, count: bitmap * bitmap * 4)
@@ -40,147 +57,221 @@ private func render(
         )!
         context.translateBy(x: CGFloat(margin), y: CGFloat(side + margin))
         context.scaleBy(x: 1, y: -1)
-        look.draw(in: context, mood: mood, frame: frame, scale: CGFloat(side) / SnoozyLook.canvas, style: style)
+        look.draw(
+            in: context,
+            mood: mood,
+            blinking: blinking,
+            scale: unit,
+            style: SnoozyStyle(ink: ink, dot: orange)
+        )
     }
     return pixels
 }
 
-private func inkedPixels(_ pixels: [UInt8]) -> Int {
-    stride(from: 3, to: pixels.count, by: 4).count { pixels[$0] > 0 }
+private func index(_ face: Face, _ x: CGFloat, _ y: CGFloat) -> Int {
+    (Int(y * unit) * side + Int((x + face.dx) * unit)) * 4
 }
 
-private func hasOrange(_ pixels: [UInt8]) -> Bool {
-    stride(from: 0, to: pixels.count, by: 4).contains { (index: Int) -> Bool in
-        let opaque: Bool = pixels[index + 3] == 255
-        let red: UInt8 = pixels[index]
-        let green: UInt8 = pixels[index + 1]
-        let blue: UInt8 = pixels[index + 2]
-        let redHigh: Bool = red > 200
-        let greenMid: Bool = green > 80 && green < 180
-        let blueLow: Bool = blue < 60
-        return opaque && redHigh && greenMid && blueLow
-    }
+private func alpha(_ face: Face, _ x: CGFloat, _ y: CGFloat) -> UInt8 {
+    face.pixels[index(face, x, y) + 3]
 }
 
-private func eyeInk(_ pixels: [UInt8]) -> Int {
-    let unit = CGFloat(side) / 24
-    var total = 0
-    for y in Int(10 * unit)..<Int(15.5 * unit) {
-        for x in Int(7.5 * unit)..<Int(16.5 * unit) { total += Int(pixels[(y * side + x) * 4 + 3]) }
-    }
-    return total
+private func isInked(_ face: Face, _ x: CGFloat, _ y: CGFloat) -> Bool {
+    alpha(face, x, y) == 255
 }
 
-private func awakeFrames(_ look: SnoozyLook) -> [[UInt8]] {
-    let count = look.frameCount(for: .awake, reduceMotion: false, lowPowerMode: false)
-    return (0..<count).map { render(look, .awake, frame: $0) }
+private func isClear(_ face: Face, _ x: CGFloat, _ y: CGFloat) -> Bool {
+    alpha(face, x, y) == 0
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func eachMoodLooksDifferentAndNoAwakeFrameLooksLikeAStillMood(look: SnoozyLook) {
-    let still = [render(look, .asleep), render(look, .needsYou), render(look, .paused)]
-    #expect(Set(still).count == 3)
-    for (index, frame) in awakeFrames(look).enumerated() {
-        #expect(!still.contains(frame), "awake frame \(index) matches a still mood")
-    }
-}
-
-@Test(arguments: SnoozyLook.allCases)
-func theAwakeLoopBobsAndBlinks(look: SnoozyLook) {
-    let frames = awakeFrames(look)
-    #expect(Set(frames).count > 2)
-    let open = eyeInk(frames[0])
-    #expect(frames.contains { eyeInk($0) < open / 2 }, "no frame closes the eyes")
-}
-
-@Test(arguments: SnoozyLook.allCases)
-func theAwakeLoopRepeats(look: SnoozyLook) {
-    let count = look.frameCount(for: .awake, reduceMotion: false, lowPowerMode: false)
-    #expect(count > 1)
-    #expect(SnoozyLook.frame(after: count - 1, count: count) == 0)
-    #expect(SnoozyLook.frame(after: 0, count: count) == 1)
-    #expect(render(look, .awake, frame: count) == render(look, .awake, frame: 0))
-}
-
-@Test(arguments: SnoozyLook.allCases)
-func reduceMotionOrLowPowerModeHoldsAwakeStillWithItsEyesOpen(look: SnoozyLook) {
-    #expect(look.frameCount(for: .awake, reduceMotion: true, lowPowerMode: false) == 1)
-    #expect(look.frameCount(for: .awake, reduceMotion: false, lowPowerMode: true) == 1)
-    #expect(look.frameCount(for: .awake, reduceMotion: true, lowPowerMode: true) == 1)
-    #expect(SnoozyLook.frame(after: 0, count: 1) == 0)
-    let still = eyeInk(render(look, .awake, frame: 0))
-    let widestOpen = awakeFrames(look).map(eyeInk).max() ?? 0
-    #expect(still * 10 >= widestOpen * 9, "the still frame is mid-blink")
-}
-
-@Test(arguments: SnoozyLook.allCases)
-func onlyAwakeAnimates(look: SnoozyLook) {
-    for mood in [SnoozyMood.asleep, .needsYou, .paused] {
-        #expect(look.frameCount(for: mood, reduceMotion: false, lowPowerMode: false) == 1)
-    }
-}
-
-@Test(arguments: SnoozyLook.allCases)
-func everyMoodDrawsAVisibleMostlyTransparentGlyph(look: SnoozyLook) {
-    let total = side * side
+func snoozyIsAFaceOnlyAnOutlinedHeadAroundAClearScreenWithNoBody(look: SnoozyLook) {
     for mood in SnoozyMood.allCases {
-        let inked = inkedPixels(render(look, mood))
-        #expect(inked * 100 / total > 10, "\(mood) is nearly blank")
-        #expect(inked * 100 / total < 60, "\(mood) would render as a solid square")
+        let face = render(look, mood)
+        #expect(isInked(face, 2.9, 15), "\(mood) left wall")
+        #expect(isInked(face, 21.1, 15), "\(mood) right wall")
+        #expect(isInked(face, 12, 21.5), "\(mood) chin")
+        #expect(isClear(face, 12, 19.8), "\(mood) screen below the eyes")
+        #expect(isClear(face, 12, 23.4), "\(mood) below the head")
+        #expect(isClear(face, 1, 15), "\(mood) left of the head")
     }
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func onlyNeedsYouShowsTheOrangeDot(look: SnoozyLook) {
+func awakeSnoozyHasTwoBigRoundEyesWithAClearHighlight(look: SnoozyLook) {
+    let face = render(look, .awake)
+    for centre in [CGFloat(8.85), 15.15] {
+        #expect(isInked(face, centre + 0.8, 16.2))
+        #expect(isInked(face, centre - 2.5, 15.3))
+        #expect(isInked(face, centre + 2.5, 15.3))
+        #expect(isClear(face, centre - 1, 14.2), "highlight")
+    }
+    #expect(isClear(face, 5.2, 15.3))
+    #expect(isClear(face, 18.8, 15.3))
+}
+
+private struct TopCase: CustomTestStringConvertible, Sendable {
+    let look: SnoozyLook
+    let inked: [CGPoint]
+    let clear: [CGPoint]
+
+    var testDescription: String { look.displayName }
+}
+
+private let tops: [TopCase] = [
+    .init(
+        look: .nightcap,
+        inked: [CGPoint(x: 12.2, y: 5), CGPoint(x: 6, y: 6), CGPoint(x: 23.2, y: 6)],
+        clear: [CGPoint(x: 8, y: 1.2), CGPoint(x: 1.5, y: 5)]
+    ),
+    .init(
+        look: .tvHead,
+        inked: [CGPoint(x: 8, y: 2.8), CGPoint(x: 16, y: 2.8), CGPoint(x: 10.1, y: 5.8), CGPoint(x: 13.9, y: 5.8)],
+        clear: [CGPoint(x: 12, y: 4), CGPoint(x: 12.2, y: 5), CGPoint(x: 5.8, y: 5.5)]
+    ),
+    .init(
+        look: .catBot,
+        inked: [CGPoint(x: 6.2, y: 5), CGPoint(x: 17.8, y: 5)],
+        clear: [CGPoint(x: 12, y: 4), CGPoint(x: 12.2, y: 5), CGPoint(x: 8, y: 2.8)]
+    ),
+    .init(
+        look: .bearBot,
+        inked: [CGPoint(x: 5.8, y: 5.5), CGPoint(x: 17, y: 5)],
+        clear: [CGPoint(x: 12, y: 4), CGPoint(x: 12.2, y: 5), CGPoint(x: 8, y: 2.8)]
+    ),
+]
+
+@Test(arguments: tops)
+private func eachLookWearsItsOwnTopAboveTheHead(_ top: TopCase) {
+    for mood in SnoozyMood.allCases {
+        let face = render(top.look, mood)
+        for point in top.inked { #expect(isInked(face, point.x, point.y), "\(mood) \(point)") }
+        for point in top.clear { #expect(isClear(face, point.x, point.y), "\(mood) \(point)") }
+    }
+}
+
+private func isOrange(_ pixels: [UInt8], at index: Int) -> Bool {
+    pixels[index + 3] == 255 && pixels[index] > 200
+        && (80..<180).contains(pixels[index + 1]) && pixels[index + 2] < 60
+}
+
+private func isOrange(_ face: Face, _ x: CGFloat, _ y: CGFloat) -> Bool {
+    isOrange(face.pixels, at: index(face, x, y))
+}
+
+private func hasOrange(_ face: Face) -> Bool {
+    stride(from: 0, to: face.pixels.count, by: 4).contains { isOrange(face.pixels, at: $0) }
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func needsYouWidensTheEyesAndShowsAnOrangeDotInACutOutRing(look: SnoozyLook) {
+    let face = render(look, .needsYou)
+    #expect(isOrange(face, 21.2, 9.2))
+    #expect(isClear(face, 18.5, 9.2), "ring")
+    #expect(isInked(render(look, .awake), 18.5, 9.2))
+    #expect(isInked(face, 5.7, 15.3))
+    #expect(!isInked(render(look, .awake), 5.7, 15.3))
+    #expect(isClear(face, 8.85 - 1.1, 15.3 - 1.2), "highlight")
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func onlyNeedsYouShowsOrange(look: SnoozyLook) {
     #expect(hasOrange(render(look, .needsYou)))
-    #expect(!hasOrange(render(look, .asleep)))
-    #expect(!hasOrange(render(look, .paused)))
-    for frame in awakeFrames(look) { #expect(!hasOrange(frame)) }
+    for mood in [SnoozyMood.awake, .asleep, .paused] { #expect(!hasOrange(render(look, mood)), "\(mood)") }
+    #expect(!hasOrange(render(look, .awake, blinking: true)))
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func pausedTurnsTheScreenOffSoNoEyesShowInIt(look: SnoozyLook) {
-    func screenInk(_ pixels: [UInt8]) -> Int {
-        let y = Int(12.4 * CGFloat(side) / 24)
-        return (Int(8 * CGFloat(side) / 24)..<Int(11 * CGFloat(side) / 24)).count { x in
-            pixels[(y * side + x) * 4 + 3] > 0
-        }
+func pausedSnoozyHasFlatEyesAndASlashCutThroughItsHead(look: SnoozyLook) {
+    let face = render(look, .paused)
+    let awake = render(look, .awake)
+    #expect(isInked(face, 15.15, 15.3), "right eye bar")
+    #expect(isInked(face, 7.2, 15.3), "left eye bar")
+    #expect(isClear(face, 15.15, 14.2), "above the right bar")
+    #expect(isClear(face, 17.8, 15.3), "past the right bar")
+    #expect(isInked(awake, 17.8, 15.3))
+    #expect(isInked(face, 6, 19.66), "slash")
+    #expect(isInked(face, 12.3, 13.5), "slash")
+    #expect(isClear(face, 17.3, 10.1), "gap beside the slash")
+    #expect(isInked(awake, 17.3, 10.1))
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func asleepSnoozyHasClosedEyesDrawnAsArcs(look: SnoozyLook) {
+    let face = render(look, .asleep)
+    for centre in [CGFloat(8.85), 15.15] {
+        #expect(isInked(face, centre, 16.0), "bottom of the arc")
+        #expect(isInked(face, centre - 2.3, 14.8), "end of the arc")
+        #expect(isClear(face, centre, 14.3), "above the arc")
+        #expect(isClear(face, centre, 17.3), "below the arc")
     }
-    #expect(screenInk(render(look, .paused)) == 0)
-    #expect(screenInk(render(look, .needsYou)) > 0)
-    #expect(screenInk(render(look, .awake)) > 0)
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func everyFrameOfEveryMoodFitsInsideItsCanvas(look: SnoozyLook) {
-    let margin = side
-    let bitmap = side * 3
-    for style in [SnoozyStyle.template(ink: ink, dot: orange), .colour(dot: orange)] {
-        for mood in SnoozyMood.allCases {
-            for frame in 0..<look.frameCount(for: mood, reduceMotion: false, lowPowerMode: false) {
-                let pixels = render(look, mood, frame: frame, style: style, margin: margin)
-                var outside = 0
-                for y in 0..<bitmap {
-                    for x in 0..<bitmap where pixels[(y * bitmap + x) * 4 + 3] > 0 {
-                        if !(margin..<margin + side).contains(x) || !(margin..<margin + side).contains(y) { outside += 1 }
-                    }
-                }
-                #expect(outside == 0, "\(mood) frame \(frame)")
+func aBlinkShutsTheAwakeEyesIntoBars(look: SnoozyLook) {
+    let blink = render(look, .awake, blinking: true)
+    for centre in [CGFloat(8.85), 15.15] {
+        #expect(isInked(blink, centre - 2.7, 15.3), "bar end")
+        #expect(isInked(blink, centre + 2.6, 15.3), "bar end")
+        #expect(isClear(blink, centre + 0.8, 16.2), "below the bar")
+        #expect(isClear(blink, centre, 14.3), "above the bar")
+    }
+    #expect(blink != render(look, .paused))
+    #expect(blink != render(look, .asleep))
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func onlyAwakeEyesBlink(look: SnoozyLook) {
+    for mood in [SnoozyMood.asleep, .needsYou, .paused] {
+        #expect(render(look, mood, blinking: true) == render(look, mood), "\(mood)")
+    }
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func everyExpressionFitsInsideItsCanvas(look: SnoozyLook) {
+    let margin = side / 2
+    let bitmap = side + margin * 2
+    for (mood, blinking) in expressions {
+        let pixels = render(look, mood, blinking: blinking, margin: margin)
+        var outside = 0
+        for y in 0..<bitmap {
+            for x in 0..<bitmap where pixels[(y * bitmap + x) * 4 + 3] > 0 {
+                if !(margin..<margin + side).contains(x) || !(margin..<margin + side).contains(y) { outside += 1 }
             }
         }
+        #expect(outside == 0, "\(mood) blinking \(blinking)")
     }
 }
 
+private let expressions: [(SnoozyMood, Bool)] = [
+    (.awake, false), (.awake, true), (.needsYou, false), (.paused, false), (.asleep, false),
+]
+
 @Test(arguments: SnoozyLook.allCases)
-func theColourPreviewIsInColourAndDiffersFromTheTemplate(look: SnoozyLook) {
-    let colour = render(look, .awake, style: .colour(dot: orange))
-    #expect(colour != render(look, .awake))
-    let tinted = stride(from: 0, to: colour.count, by: 4).contains { (index: Int) -> Bool in
-        let opaque: Bool = colour[index + 3] == 255
-        let channels: Set<UInt8> = [colour[index], colour[index + 1], colour[index + 2]]
-        return opaque && channels.count > 1
+func theFiveExpressionsAreDistinctVisibleAndMostlyTransparent(look: SnoozyLook) {
+    let renders = expressions.map { render(look, $0.0, blinking: $0.1) }
+    #expect(Set(renders).count == expressions.count)
+    for (index, face) in renders.enumerated() {
+        let inked = stride(from: 3, to: face.pixels.count, by: 4).count { face.pixels[$0] > 0 }
+        #expect(inked * 100 / (side * side) > 15, "\(expressions[index]) is nearly blank")
+        #expect(inked * 100 / (side * side) < 60, "\(expressions[index]) is nearly solid")
     }
-    #expect(tinted)
+}
+
+@Test func snoozyBlinksForAnInstantEveryFourToSixSeconds() {
+    #expect(SnoozyBlink.duration == .milliseconds(150))
+    #expect(SnoozyBlink.wait(fraction: 0) == .seconds(4))
+    #expect(SnoozyBlink.wait(fraction: 0.5) == .seconds(5))
+    #expect(SnoozyBlink.wait(fraction: 1) == .seconds(6))
+}
+
+@Test func onlyAnAwakeSnoozyBlinksAndNeverWithReduceMotionOrLowPowerMode() {
+    #expect(SnoozyBlink.isAllowed(mood: .awake, reduceMotion: false, lowPowerMode: false))
+    #expect(!SnoozyBlink.isAllowed(mood: .awake, reduceMotion: true, lowPowerMode: false))
+    #expect(!SnoozyBlink.isAllowed(mood: .awake, reduceMotion: false, lowPowerMode: true))
+    for mood in [SnoozyMood.asleep, .needsYou, .paused] {
+        #expect(!SnoozyBlink.isAllowed(mood: mood, reduceMotion: false, lowPowerMode: false))
+    }
 }
 
 @Test func withNoSavedChoiceOrAnUnknownOneSnoozyIsANightcap() {

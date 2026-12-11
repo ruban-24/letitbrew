@@ -1,4 +1,3 @@
-import AppKit
 import LetItBrewAppCore
 import SwiftUI
 
@@ -48,7 +47,7 @@ struct SnoozyLookPicker: View {
             selection = look
         } label: {
             VStack(spacing: 6) {
-                AwakeLookPreview(look: look, size: previewSize)
+                SnoozyFace(look: look, mood: .awake, size: previewSize, blinks: true)
                 Text(look.displayName)
                     .font(.caption)
                     .lineLimit(1)
@@ -88,49 +87,6 @@ struct SnoozyHomePicker: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-        }
-    }
-}
-
-struct AwakeLookPreview: View {
-    let look: SnoozyLook
-    var size: CGFloat = 40
-
-    @State private var frame = 0
-    @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
-
-    private var frameCount: Int {
-        look.frameCount(for: .awake, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
-    }
-
-    var body: some View {
-        Image(nsImage: SnoozyImages.image(
-            look: look,
-            mood: .awake,
-            frame: frameCount > 1 ? frame % frameCount : 0,
-            side: size,
-            style: .colour
-        ))
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-        .task(id: frameCount) {
-            frame = 0
-            guard frameCount > 1 else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: SnoozyLook.frameInterval)
-                frame = SnoozyLook.frame(after: frame, count: frameCount)
-            }
-        }
-        .onReceive(NSWorkspace.shared.notificationCenter.publisher(
-            for: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification
-        )) { _ in
-            reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        }
-        .onReceive(NotificationCenter.default.publisher(
-            for: Notification.Name.NSProcessInfoPowerStateDidChange
-        ).receive(on: RunLoop.main)) { _ in
-            lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
         }
     }
 }

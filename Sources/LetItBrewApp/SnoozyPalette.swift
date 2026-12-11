@@ -4,7 +4,8 @@ import SwiftUI
 
 enum SnoozyColors {
     static let navy = dynamic(light: 0x1F2A66, dark: 0x7383E0)
-    static let ink = dynamic(light: 0x1B2350, dark: 0xF3F1FF)
+    static let ink = Color(nsColor: inkNSColor)
+    static let inkNSColor = dynamicNSColor(light: 0x1B2350, dark: 0xF3F1FF)
     static let secondaryText = dynamic(light: 0x535B86, dark: 0xB7BCE0)
     static let moon = dynamic(light: 0xF6D36B, dark: 0xF6D36B)
     static let orange = Color(nsColor: orangeNSColor)

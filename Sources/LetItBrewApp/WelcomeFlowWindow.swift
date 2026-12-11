@@ -215,15 +215,8 @@ private struct RobotPicture: View {
     let size: CGFloat
 
     var body: some View {
-        Group {
-            if mood == .awake {
-                AwakeLookPreview(look: look, size: size)
-            } else {
-                Image(nsImage: SnoozyImages.image(look: look, mood: mood, frame: 0, side: size, style: .colour))
-                    .frame(width: size, height: size)
-            }
-        }
-        .accessibilityHidden(true)
+        SnoozyFace(look: look, mood: mood, size: size, blinks: true)
+            .accessibilityHidden(true)
     }
 }
 
