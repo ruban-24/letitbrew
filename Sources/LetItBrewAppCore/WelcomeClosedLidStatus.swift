@@ -64,6 +64,10 @@ public struct WelcomeClosedLidStatus: Equatable, Sendable {
         }
     }
 
+    public func showsLoginItemsGuide(afterWaiting: Bool) -> Bool {
+        state == .waitingForApproval || (afterWaiting && state == .allowed)
+    }
+
     private static let notSetUp = WelcomeClosedLidStatus(
         state: .notSetUp,
         label: "Not set up",

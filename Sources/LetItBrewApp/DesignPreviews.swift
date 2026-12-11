@@ -17,9 +17,11 @@ enum DesignPreviewMenuState: String {
 
 enum DesignPreviewWelcomeStep: String {
     case move
+    case moveManual
     case hello
     case look
     case agents
+    case agentsNone
     case closedLid
     case closedLidWaiting
     case done
@@ -30,10 +32,10 @@ enum DesignPreviewWelcomeStep: String {
 
     var welcomeStep: WelcomeStep? {
         switch self {
-        case .move: nil
+        case .move, .moveManual: nil
         case .hello: .hello
         case .look: .lookAndPlacement
-        case .agents: .agents
+        case .agents, .agentsNone: .agents
         case .closedLid, .closedLidWaiting: .closedLid
         case .done: .done
         }
@@ -141,7 +143,8 @@ extension LetItBrewAppModel {
             closedLidEnabled: step == .closedLidWaiting || step == .done,
             closedLidState: step == .closedLidWaiting
                 ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
-                : .ready
+                : .ready,
+            connectedAgents: step == .agents ? [.claude] : []
         )
         return model
     }
@@ -168,12 +171,46 @@ struct WelcomeDesignPreview: View {
 
     var body: some View {
         if let welcomeStep = step.welcomeStep {
-            WelcomeFlowView(start: welcomeStep, saveStep: { _ in }, finish: {})
+            WelcomeFlowView(
+                start: welcomeStep,
+                agentGrid: agentGrid,
+                openedLoginItems: step == .closedLidWaiting,
+                saveStep: { _ in },
+                finish: {}
+            )
                 .environmentObject(model)
         } else {
-            MoveToApplicationsView()
+            MoveToApplicationsView(
+                plan: MoveToApplicationsPlan.make(
+                    app: URL(fileURLWithPath: step == .move ? "/Volumes/Snoozy/Snoozy.app" : "/Users/Shared/Snoozy.app"),
+                    diskImageMountPoints: [URL(fileURLWithPath: "/Volumes/Snoozy")]
+                ),
+                operations: DesignPreviewMoveOperations()
+            )
         }
     }
+
+    private var agentGrid: WelcomeAgentGrid {
+        guard step != .agentsNone else { return WelcomeAgentGrid(detected: [], connected: []) }
+        var grid = WelcomeAgentGrid(detected: [.codex, .opencode, .copilot, .pi, .cursor], connected: [.claude])
+        for agent in [AgentID.opencode, .copilot, .pi, .cursor] {
+            grid.toggle(agent)
+        }
+        return grid
+    }
+}
+
+private struct DesignPreviewMoveOperations: MoveToApplicationsOperations {
+    private struct PreviewOnly: Error {}
+
+    func itemExists(at url: URL) -> Bool { false }
+    func appIsRunning(at url: URL) -> Bool { false }
+    func copyApp(from source: URL, to destination: URL) throws { throw PreviewOnly() }
+    func trashItem(at url: URL) throws { throw PreviewOnly() }
+    func moveItem(from source: URL, to destination: URL) throws { throw PreviewOnly() }
+    func removeItem(at url: URL) {}
+    func openApp(at url: URL) async throws { throw PreviewOnly() }
+    func detachVolumeWhenThisCopyQuits(_ volume: URL) throws { throw PreviewOnly() }
 }
 
 struct NotchDesignPreview: View {
