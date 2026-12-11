@@ -39,6 +39,7 @@ public enum DaemonHandshakeResult: Equatable, Sendable {
     case responded(DaemonHandshakeEvidence)
     case approvalRequired(message: String)
     case failed(message: String)
+    case peerUnverifiable(message: String)
     case timedOut
 }
 
@@ -347,6 +348,7 @@ public enum DaemonRecoveryPolicyDecision: Equatable, Sendable {
     case acceptHealthy
     case requestAutomaticRefresh
     case requestExplicitRefresh
+    case requestUnverifiedRestart
     case requestExplicitSetup
     case deferUntilEnabled
     case approvalRequired(message: String)
@@ -379,6 +381,11 @@ public enum DaemonRecoveryPolicy {
         if case .responded(let evidence) = handshake,
            case .blocked(let message) = evidence.reconciliation {
             return .fail(.reconciliationBlocked(message: message))
+        }
+
+        if case .peerUnverifiable = handshake,
+           trigger == .userRequestedRetry || trigger == .userRequestedSetup {
+            return .requestUnverifiedRestart
         }
 
         let mayRefresh = isAuthenticatedRefreshCandidate(
@@ -433,7 +440,7 @@ public enum DaemonRecoveryPolicy {
 
     private static func isSilent(_ handshake: DaemonHandshakeResult) -> Bool {
         switch handshake {
-        case .failed, .timedOut: true
+        case .failed, .peerUnverifiable, .timedOut: true
         case .responded, .approvalRequired: false
         }
     }
@@ -479,7 +486,7 @@ public enum DaemonRecoveryPolicy {
             return .handshakeFailed(message: "The closed-lid service handshake was incomplete.")
         case .approvalRequired(let message):
             return .handshakeFailed(message: message)
-        case .failed(let message):
+        case .failed(let message), .peerUnverifiable(let message):
             return .handshakeFailed(message: message)
         case .timedOut:
             return .handshakeTimedOut

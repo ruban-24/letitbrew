@@ -13,3 +13,9 @@ public enum DaemonConnectionAbsenceClassifier {
         return .affirmativelyAbsent
     }
 }
+
+public enum DaemonPeerVerificationClassifier {
+    public static func cannotVerify(domain: String, code: Int) -> Bool {
+        domain == NSCocoaErrorDomain && code == NSXPCConnectionCodeSigningRequirementFailure
+    }
+}

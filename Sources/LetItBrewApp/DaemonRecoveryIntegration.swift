@@ -214,6 +214,9 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
             ))
         case .handshakeTimedOut:
             return .timedOut
+        case .transportUnreachable(let domain, let code, let message)
+            where DaemonPeerVerificationClassifier.cannotVerify(domain: domain, code: code):
+            return .peerUnverifiable(message: message)
         default:
             return .failed(message: failure.localizedDescription)
         }

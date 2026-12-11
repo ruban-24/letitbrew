@@ -1321,3 +1321,74 @@ func onlyTheUserRestartsAServiceThatRefusedAHold(trigger: DaemonRecoveryTrigger)
     #expect(result == .ready)
     #expect(!events.events.contains("stop"))
 }
+
+private let unverifiableHandshake = DaemonHandshakeResult.peerUnverifiable(
+    message: "The running closed-lid service's code signature no longer matches its file."
+)
+
+@Test(arguments: [DaemonRecoveryTrigger.userRequestedRetry, .userRequestedSetup])
+func repairRestartsAServiceWhoseSignatureCannotBeVerified(trigger: DaemonRecoveryTrigger) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake, expectedHandshake],
+        preparations: [],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: trigger)
+
+    #expect(result == .ready)
+    #expect(events.events.filter { $0 == "stop" || $0 == "start" } == ["stop", "start"])
+    #expect(persistence.attemptWrites.isEmpty)
+}
+
+@Test(arguments: [DaemonRecoveryTrigger.automaticLaunch, .appActivated, .recheck])
+func onlyTheUserRestartsAServiceWhoseSignatureCannotBeVerified(trigger: DaemonRecoveryTrigger) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: oldIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake, unverifiableHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: trigger)
+
+    #expect(result != .ready)
+    #expect(!events.events.contains("stop"))
+}
+
+@Test func aRestartThatCannotStopTheServiceNeverStartsIt() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        stopResults: [.failed(message: "Unregister failed")],
+        events: events
+    )
+    let recovery = coordinator(
+        handshakes: [unverifiableHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedRetry)
+
+    #expect(result == .retryableFailure(.serviceStopFailed(message: "Unregister failed")))
+    #expect(!events.events.contains("start"))
+}

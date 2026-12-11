@@ -51,3 +51,13 @@ import Testing
         ) == .mustBlock
     )
 }
+
+@Test func onlyAFailedCodeSigningRequirementMeansTheServiceCannotBeVerified() {
+    #expect(DaemonPeerVerificationClassifier.cannotVerify(
+        domain: NSCocoaErrorDomain,
+        code: NSXPCConnectionCodeSigningRequirementFailure
+    ))
+    #expect(!DaemonPeerVerificationClassifier.cannotVerify(domain: NSCocoaErrorDomain, code: NSXPCConnectionInvalid))
+    #expect(!DaemonPeerVerificationClassifier.cannotVerify(domain: NSCocoaErrorDomain, code: NSXPCConnectionInterrupted))
+    #expect(!DaemonPeerVerificationClassifier.cannotVerify(domain: "OtherDomain", code: NSXPCConnectionCodeSigningRequirementFailure))
+}

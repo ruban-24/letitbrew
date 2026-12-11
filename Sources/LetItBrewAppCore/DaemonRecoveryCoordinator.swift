@@ -126,9 +126,16 @@ public actor DaemonRecoveryCoordinator {
             }
         case .requestExplicitRefresh:
             return await refresh(context: context)
+        case .requestUnverifiedRestart:
+            return await restartUnverified(context: context)
         case .requestExplicitSetup:
             return await startAndVerify(context: context)
         }
+    }
+
+    private func restartUnverified(context: DaemonRecoveryContext) async -> DaemonRecoveryState {
+        emit(.finishingUpdate)
+        return await stopAndStart(context: context)
     }
 
     private func refresh(context: DaemonRecoveryContext) async -> DaemonRecoveryState {
@@ -141,6 +148,10 @@ public actor DaemonRecoveryCoordinator {
                 message: message
             )))
         }
+        return await stopAndStart(context: context)
+    }
+
+    private func stopAndStart(context: DaemonRecoveryContext) async -> DaemonRecoveryState {
         switch await serviceController.stopServiceForRefresh() {
         case .succeeded:
             return await startAndVerify(context: context)

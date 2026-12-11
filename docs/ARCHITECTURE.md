@@ -393,6 +393,12 @@ after that same authenticated daemon proves it is reconciled and has quiesced.
 The quiesce is a 10-minute lease: a daemon whose replacement never comes (a
 failed or cancelled update) takes holds again when it lapses, and preparing
 again inside the lease renews it.
+One exception skips that proof: when the app cannot verify the running
+daemon's code signature at all (its file was replaced or deleted while it
+ran), a Repair or Set Up the user chooses unregisters and re-registers it
+without preparing. Nothing else can talk to such a daemon, and its restore
+record is written before it changes the setting, so the next daemon
+restores it at launch.
 
 There is deliberately **no `SMAppService.status` read anywhere in the app.**
 Status reads are not passive — they have side effects on the Background Task

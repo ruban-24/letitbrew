@@ -816,7 +816,17 @@ support approved and running:
    pid), the row returns to "Running normally" and the card goes away.
    Repeat the command and leave it alone instead: within about 10 minutes
    the agent's hold succeeds again on its own.
-7. While closed-lid setup is unfinished (Turn On not yet chosen, or waiting
+7. Replace the app while its service runs, as a user dragging a new DMG
+   copy over it would: with closed-lid support running, quit Snoozy, then
+   `rm -rf /Applications/Snoozy.app` and copy in a build with a different
+   service (a different `SnoozyDaemon` cdhash), and open it. Note the old
+   service pid (`pgrep -f SnoozyDaemon`). Within about 15 seconds the card
+   reads "Closed-lid service needs attention" and opens Settings on Closed
+   Lid. Click Repair Service once: no password prompt, the old pid is gone
+   and a new one runs, the row returns to "Running normally", the card goes
+   away, and an agent's hold works. Also note what Settings showed as the
+   error before the click: it should mention the code signing requirement.
+8. While closed-lid setup is unfinished (Turn On not yet chosen, or waiting
    for approval), the card still reads "Finish closed-lid setup" and also
    opens Settings on Closed Lid.
 
