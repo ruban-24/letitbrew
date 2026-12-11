@@ -12,6 +12,9 @@ import Testing
         ("--probe-lid-display", .probeLidDisplay),
         ("--design-preview", .designPreview),
         ("--design-preview-settings", .designPreviewSettings),
+        ("--design-preview-welcome", .designPreviewWelcome),
+        ("--design-preview-notch", .designPreviewNotch),
+        ("--design-preview-icons", .designPreviewIcons),
     ]
 
     for (argument, expected) in cases {
@@ -53,6 +56,16 @@ import Testing
 
     #expect(mode == .ordinary)
     #expect(mode.constructsOrdinaryScenes)
+}
+
+@Test(arguments: ["--design-preview-welcome", "--design-preview-notch", "--design-preview-icons"])
+func releaseBuildsDoNotRecognizeTheNewPreviewFlags(flag: String) {
+    let mode = LetItBrewLaunchMode(
+        arguments: ["Snoozy", flag],
+        allowsDesignPreview: false
+    )
+
+    #expect(mode == .ordinary)
 }
 
 @Test func aDiagnosticCommandWinsOverUnrelatedArguments() {

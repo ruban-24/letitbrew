@@ -12,6 +12,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
     private var daemonConnection: DaemonConnection?
 #if DEBUG
     private var designPreviewWindow: NSWindow?
+    private var designPreviewModel: LetItBrewAppModel?
 #endif
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -22,8 +23,10 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
 
     func applicationDidFinishLaunching(_ notification: Notification) {
 #if DEBUG
-        if ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_APPEARANCE"] == "dark" {
-            NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        switch ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_APPEARANCE"] {
+        case "dark": NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        case "light": NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        default: break
         }
 #endif
         switch LetItBrewRuntimeLaunchMode.current {
@@ -41,10 +44,11 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
             beginDaemonProbe(hold: true)
         case .probeLidDisplay:
             finishLidDisplayProbe()
-        case .designPreview:
+        case .designPreview, .designPreviewWelcome, .designPreviewNotch, .designPreviewIcons:
 #if DEBUG
+            let mode = LetItBrewRuntimeLaunchMode.current
             Task { @MainActor [weak self] in
-                self?.showDesignPreview()
+                self?.showDesignPreview(mode)
             }
 #else
             Self.fail(DaemonConnectionFailure.unavailable(
@@ -85,32 +89,65 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
 
 #if DEBUG
     @MainActor
-    private func showDesignPreview() {
-        let model = LetItBrewAppModel.designPreview()
-        let content = MenuBarContentView()
-            .environmentObject(model)
-            .frame(width: 380, height: 570, alignment: .top)
-        showDesignPreviewWindow(
-            rootView: content,
-            size: NSSize(width: 380, height: 570),
-            title: "Snoozy Design Preview"
-        )
+    private func showDesignPreview(_ mode: LetItBrewLaunchMode) {
+        switch mode {
+        case .designPreviewWelcome:
+            let step = DesignPreviewWelcomeStep.requested
+            designPreviewModel = LetItBrewAppModel.designPreview(welcome: step)
+            showDesignPreviewWindow(
+                rootView: WelcomeDesignPreview(step: step, model: designPreviewModel!),
+                size: WelcomeStyle.windowSize,
+                title: "Welcome to Snoozy",
+                fullSizeContent: true
+            )
+        case .designPreviewNotch:
+            designPreviewModel = LetItBrewAppModel.designPreview(menu: DesignPreviewMenuState.requested ?? .working)
+            showDesignPreviewWindow(
+                rootView: NotchDesignPreview(state: .requested, model: designPreviewModel!),
+                size: NSSize(width: 720, height: 460),
+                title: "Snoozy Notch Preview"
+            )
+        case .designPreviewIcons:
+            showDesignPreviewWindow(
+                rootView: IconGridDesignPreview(),
+                size: NSSize(width: 1000, height: 560),
+                title: "Snoozy Icon Preview"
+            )
+        default:
+            designPreviewModel = LetItBrewAppModel.designPreview(menu: DesignPreviewMenuState.requested)
+            let content = MenuBarContentView()
+                .environmentObject(designPreviewModel!)
+                .frame(width: 380, height: 570, alignment: .top)
+            showDesignPreviewWindow(
+                rootView: content,
+                size: NSSize(width: 380, height: 570),
+                title: "Snoozy Design Preview"
+            )
+        }
     }
 
     @MainActor
     private func showDesignPreviewWindow<Content: View>(
         rootView: Content,
         size: NSSize,
-        title: String
+        title: String,
+        fullSizeContent: Bool = false
     ) {
         let hostingView = NSHostingView(rootView: rootView)
+        hostingView.sizingOptions = []
         let window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
-            styleMask: [.titled, .closable, .miniaturizable],
+            styleMask: fullSizeContent
+                ? [.titled, .closable, .fullSizeContentView]
+                : [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
         )
         window.title = title
+        if fullSizeContent {
+            window.titleVisibility = .hidden
+            window.titlebarAppearsTransparent = true
+        }
         window.contentView = hostingView
         window.center()
         designPreviewWindow = window

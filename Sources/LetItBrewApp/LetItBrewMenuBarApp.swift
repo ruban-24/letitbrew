@@ -87,7 +87,7 @@ private struct LetItBrewCommandApp: App {
 #if DEBUG
 private struct LetItBrewSettingsPreviewApp: App {
     @NSApplicationDelegateAdaptor(LetItBrewBootstrap.self) private var bootstrap
-    @StateObject private var model = LetItBrewAppModel.designPreview()
+    @StateObject private var model = LetItBrewAppModel.designPreview(menu: DesignPreviewMenuState.requested ?? .working)
 
     var body: some Scene {
         Window("Snoozy Settings Preview", id: SettingsPreviewLauncher.id) {

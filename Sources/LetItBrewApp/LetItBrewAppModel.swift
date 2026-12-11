@@ -420,6 +420,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var personalLowPowerSources: Set<PowerModeSource> = []
     private var requestedSystemHold = false
     private var awakeStretch = AwakeStretch()
+    private var isDesignPreview = false
     private var phoneAlertHoldGrace = PhoneAlertHoldGrace()
     private var phoneAlertGraceSends: (generation: Int, tasks: [Task<Void, Never>]) = (0, [])
     private var lastDaemonAttempt = Date.distantPast
@@ -1355,6 +1356,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     func openLoginItemSettings() {
+        guard !isDesignPreview else { return }
         loginItemRegistration.openSystemSettings()
     }
 
@@ -2156,6 +2158,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func runDaemonRecovery(trigger: DaemonRecoveryTrigger) {
+        guard !isDesignPreview else { return }
         guard let trigger = daemonRecoveryRequests.request(
             trigger,
             whileRunning: daemonRecoveryTask != nil
@@ -2946,6 +2949,25 @@ extension LetItBrewAppModel {
         return model
     }
 }
+
+#if DEBUG
+extension LetItBrewAppModel {
+    func configureDesignPreview(
+        awakeSince: Date?,
+        lastStretch: DateInterval?,
+        closedLidEnabled: Bool,
+        closedLidState: DaemonRecoveryState = .ready
+    ) {
+        isDesignPreview = true
+        lastKnownBuiltInNotch = true
+        applyHomeDefault(macHasNotch: true)
+        keepWorkingWithLidClosed = closedLidEnabled
+        applyDaemonRecoveryState(closedLidState)
+        self.awakeSince = awakeSince
+        self.lastStretch = lastStretch
+    }
+}
+#endif
 
 private final class PreviewPowerAssertion: PowerAsserting, @unchecked Sendable {
     func setSystemHold(_ on: Bool, reason: String) -> Bool { true }

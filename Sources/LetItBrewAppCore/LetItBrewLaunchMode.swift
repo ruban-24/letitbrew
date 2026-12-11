@@ -9,6 +9,9 @@ public enum LetItBrewLaunchMode: String, CaseIterable, Equatable, Sendable {
     case probeLidDisplay
     case designPreview
     case designPreviewSettings
+    case designPreviewWelcome
+    case designPreviewNotch
+    case designPreviewIcons
     case moveToApplications
 
     public init(
@@ -34,6 +37,15 @@ public enum LetItBrewLaunchMode: String, CaseIterable, Equatable, Sendable {
         } else if allowsDesignPreview,
                   arguments.contains("--design-preview-settings") {
             self = .designPreviewSettings
+        } else if allowsDesignPreview,
+                  arguments.contains("--design-preview-welcome") {
+            self = .designPreviewWelcome
+        } else if allowsDesignPreview,
+                  arguments.contains("--design-preview-notch") {
+            self = .designPreviewNotch
+        } else if allowsDesignPreview,
+                  arguments.contains("--design-preview-icons") {
+            self = .designPreviewIcons
         } else if allowsDesignPreview,
                   arguments.contains("--design-preview") {
             self = .designPreview

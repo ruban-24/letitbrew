@@ -1,0 +1,314 @@
+#if DEBUG
+import AppKit
+import LetItBrewAppCore
+import LetItBrewCore
+import SwiftUI
+
+enum DesignPreviewMenuState: String {
+    case working
+    case needsYou
+    case idle
+    case paused
+
+    static var requested: DesignPreviewMenuState? {
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_MENU"].flatMap(Self.init(rawValue:))
+    }
+}
+
+enum DesignPreviewWelcomeStep: String {
+    case move
+    case hello
+    case look
+    case agents
+    case closedLid
+    case closedLidWaiting
+    case done
+
+    static var requested: DesignPreviewWelcomeStep {
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_STEP"].flatMap(Self.init(rawValue:)) ?? .hello
+    }
+
+    var welcomeStep: WelcomeStep? {
+        switch self {
+        case .move: nil
+        case .hello: .hello
+        case .look: .lookAndPlacement
+        case .agents: .agents
+        case .closedLid, .closedLidWaiting: .closedLid
+        case .done: .done
+        }
+    }
+}
+
+enum DesignPreviewNotchState: String {
+    case closed
+    case open
+    case openSetup
+    case peek
+
+    static var requested: DesignPreviewNotchState {
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_NOTCH"].flatMap(Self.init(rawValue:)) ?? .closed
+    }
+}
+
+extension LetItBrewAppModel {
+    @MainActor
+    static func designPreview(menu: DesignPreviewMenuState?) -> LetItBrewAppModel {
+        guard let menu else { return designPreview() }
+        let now = Date()
+        let sessions: [SessionRecord] = switch menu {
+        case .working, .paused:
+            [
+                designPreviewSession("claude", state: .working, cwd: "/Projects/snoozy", now: now),
+                designPreviewSession("codex", state: .working, cwd: "/Projects/website", now: now),
+            ]
+        case .needsYou:
+            [
+                designPreviewSession("claude", state: .waiting, cwd: "/Projects/uatproj", now: now),
+                designPreviewSession("codex", state: .working, cwd: "/Projects/snoozy", now: now),
+            ]
+        case .idle:
+            []
+        }
+        let model = preview(
+            sessions: sessions,
+            power: PowerState(onBattery: true, batteryPercent: 89, thermal: .nominal),
+            now: now
+        )
+        if menu == .paused { model.allowMacToSleep() }
+        let lastEnd = Calendar.current.date(bySettingHour: 18, minute: 58, second: 0, of: now) ?? now
+        let lastStretch = DateInterval(start: lastEnd.addingTimeInterval(-5_160), end: lastEnd)
+        model.configureDesignPreview(
+            awakeSince: menu == .working || menu == .needsYou ? now.addingTimeInterval(-5_160) : nil,
+            lastStretch: lastStretch,
+            closedLidEnabled: true
+        )
+        return model
+    }
+
+    @MainActor
+    static func designPreview(welcome step: DesignPreviewWelcomeStep) -> LetItBrewAppModel {
+        let model = preview(sessions: [])
+        model.configureDesignPreview(
+            awakeSince: nil,
+            lastStretch: nil,
+            closedLidEnabled: step == .closedLidWaiting || step == .done,
+            closedLidState: step == .closedLidWaiting
+                ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
+                : .ready
+        )
+        return model
+    }
+
+    private static func designPreviewSession(
+        _ tool: String,
+        state: SessionState,
+        cwd: String,
+        now: Date
+    ) -> SessionRecord {
+        SessionRecord(
+            id: "preview-\(tool)", tool: tool, state: state,
+            detail: state == .waiting ? SessionWaitDetail.approval : "running-command",
+            cwd: cwd, pid: nil,
+            updatedAt: now, lastEvent: state == .waiting ? "PermissionRequest" : "PreToolUse",
+            startedAt: now.addingTimeInterval(-2_400), accumulatedWorkingTime: 2_400
+        )
+    }
+}
+
+struct WelcomeDesignPreview: View {
+    let step: DesignPreviewWelcomeStep
+    let model: LetItBrewAppModel
+
+    var body: some View {
+        if let welcomeStep = step.welcomeStep {
+            WelcomeFlowView(start: welcomeStep, saveStep: { _ in }, finish: {})
+                .environmentObject(model)
+        } else {
+            MoveToApplicationsView()
+        }
+    }
+}
+
+struct NotchDesignPreview: View {
+    let state: DesignPreviewNotchState
+    @ObservedObject var model: LetItBrewAppModel
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            LinearGradient(
+                colors: colorScheme == .dark
+                    ? [Color(white: 0.1), Color(white: 0.16)]
+                    : [SnoozyColors.placementStripStart.opacity(0.6), SnoozyColors.placementStripEnd.opacity(0.6)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            menuBarStrip
+            island
+        }
+        .frame(width: 720, height: 460)
+    }
+
+    private var menuBarStrip: some View {
+        HStack(spacing: 16) {
+            Image(systemName: "apple.logo")
+            Text("Finder").fontWeight(.bold)
+            Text("File")
+            Text("Edit")
+            Spacer()
+            Image(systemName: "battery.75percent")
+            Text("Fri 11 Dec  7:02 pm").monospacedDigit()
+        }
+        .font(.system(size: 13))
+        .padding(.horizontal, 14)
+        .frame(height: 32)
+        .background(LinearGradient(
+            colors: [SnoozyColors.placementStripStart, SnoozyColors.placementStripEnd],
+            startPoint: .leading,
+            endPoint: .trailing
+        ))
+    }
+
+    @ViewBuilder private var island: some View {
+        switch state {
+        case .closed:
+            NotchClosedIslandStub(look: model.look, mood: model.mood)
+        case .open:
+            NotchPanelStub(title: "Notch panel", look: model.look, mood: model.mood)
+        case .openSetup:
+            NotchPanelStub(title: "Notch panel with the closed-lid setup card", look: model.look, mood: model.mood)
+        case .peek:
+            NotchPeekStub(look: model.look)
+        }
+    }
+}
+
+private struct NotchClosedIslandStub: View {
+    let look: SnoozyLook
+    let mood: SnoozyMood
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            NotchIslandShape(shoulder: 7, cornerRadius: 10).fill(SnoozyColors.notchBlack)
+            SnoozyFace(look: look, mood: mood, size: 20, style: .onBlack, blinks: true)
+                .padding(.trailing, 7 + 12)
+        }
+        .frame(width: 254, height: 32)
+    }
+}
+
+private struct NotchPanelStub: View {
+    let title: String
+    let look: SnoozyLook
+    let mood: SnoozyMood
+
+    var body: some View {
+        VStack(spacing: 12) {
+            SnoozyFace(look: look, mood: mood, size: 34, style: .onBlack)
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(.white)
+            Text("Stub: the notch lane builds the real content.")
+                .font(.system(size: 12))
+                .foregroundStyle(Color.white.opacity(0.6))
+        }
+        .frame(width: 420, height: 380)
+        .background(NotchIslandShape(shoulder: 10, cornerRadius: 28).fill(SnoozyColors.notchBlack))
+    }
+}
+
+private struct NotchPeekStub: View {
+    let look: SnoozyLook
+
+    var body: some View {
+        HStack(spacing: 12) {
+            SnoozyFace(look: look, mood: .needsYou, size: 34, style: .onBlack)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Claude Code needs you")
+                    .font(.system(size: 14, weight: .semibold))
+                Text("Stub: the notch lane builds the real peek.")
+                    .font(.system(size: 12.5))
+                    .foregroundStyle(Color.white.opacity(0.6))
+            }
+            .foregroundStyle(.white)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 28)
+        .padding(.top, 32)
+        .frame(width: 460, height: 104)
+        .background(NotchIslandShape(shoulder: 10, cornerRadius: 26).fill(SnoozyColors.notchBlack))
+    }
+}
+
+struct IconGridDesignPreview: View {
+    private let expressions: [(name: String, mood: SnoozyMood, blinking: Bool)] = [
+        ("Awake", .awake, false),
+        ("Blink", .awake, true),
+        ("Needs you", .needsYou, false),
+        ("Paused", .paused, false),
+        ("Asleep", .asleep, false),
+    ]
+
+    var body: some View {
+        Grid(horizontalSpacing: 14, verticalSpacing: 12) {
+            GridRow {
+                Color.clear.frame(width: 1, height: 1)
+                ForEach(expressions, id: \.name) { expression in
+                    Text(expression.name)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(SnoozyColors.secondaryText)
+                }
+                Text("Menu bar, 18 pt")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(SnoozyColors.secondaryText)
+            }
+            ForEach(SnoozyLook.allCases, id: \.self) { look in
+                GridRow {
+                    Text(look.displayName)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(SnoozyColors.ink)
+                        .gridColumnAlignment(.leading)
+                    ForEach(expressions, id: \.name) { expression in
+                        GridFace(look: look, mood: expression.mood, blinking: expression.blinking)
+                        .frame(width: 130, height: 96)
+                        .background(RoundedRectangle(cornerRadius: 14).fill(SnoozyColors.logoChip))
+                    }
+                    menuBarStrip(look)
+                }
+            }
+        }
+        .padding(28)
+        .background(SnoozyColors.settingsBackground)
+    }
+
+    private func menuBarStrip(_ look: SnoozyLook) -> some View {
+        HStack(spacing: 14) {
+            ForEach([SnoozyMood.awake, .needsYou, .paused, .asleep], id: \.self) { mood in
+                Image(nsImage: SnoozyImages.image(look: look, mood: mood, side: 18, style: .menuBar))
+            }
+        }
+        .foregroundStyle(.primary)
+        .padding(.horizontal, 12)
+        .frame(height: 30)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.bar))
+    }
+}
+
+private struct GridFace: View {
+    let look: SnoozyLook
+    let mood: SnoozyMood
+    let blinking: Bool
+    @Environment(\.colorScheme) private var colorScheme
+
+    var body: some View {
+        Image(nsImage: SnoozyImages.image(
+            look: look,
+            mood: mood,
+            blinking: blinking,
+            side: 64,
+            style: colorScheme == .dark ? .onDark : .onLight
+        ))
+    }
+}
+#endif
