@@ -106,6 +106,13 @@ runs. With the signed app:
     with its status. Pictures are skipped.
 11. With Reduce Motion on, the robot on Hello and Closed lid stays still and
     steps change without a fade.
+12. With closed-lid support allowed, turn Snoozy off under Login Items &
+    Extensions → Allow in the Background; macOS quits Snoozy. Relaunch it
+    once in the background (`open -g -a Snoozy`) and once from
+    Applications. Turn Snoozy back on in Login Items: within about 10
+    seconds, with no click, the Closed lid card reads "Allowed", Settings →
+    Closed Lid reads "Running normally", and the menu's "Finish closed-lid
+    setup" card is gone.
 
 ### Snoozy beside the notch (#100)
 

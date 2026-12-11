@@ -41,3 +41,11 @@ import Testing
     #expect(!requests.runningIsSuperseded)
     #expect(requests.next() == nil)
 }
+
+@Test func aRecheckDuringARecoveryIsDroppedWithoutSupersedingIt() {
+    var requests = DaemonRecoveryRequests()
+
+    #expect(requests.request(.recheck, whileRunning: true) == nil)
+    #expect(!requests.runningIsSuperseded)
+    #expect(requests.next() == nil)
+}

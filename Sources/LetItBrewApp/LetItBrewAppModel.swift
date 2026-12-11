@@ -417,6 +417,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var phoneAlertGraceSends: (generation: Int, tasks: [Task<Void, Never>]) = (0, [])
     private var lastDaemonAttempt = Date.distantPast
     private var nextDaemonHealthCheck = Date.distantPast
+    private var lastDaemonRecheck = Date.distantPast
     private var sessionTrackingSuppressions: [SessionTrackingSuppression]
     private var wasPausedBeforeUninstall: Bool?
     private var connectedAgentIDs: Set<String> = []
@@ -1113,7 +1114,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     func refreshBackgroundHelper(
-        trigger: DaemonRecoveryTrigger = .automaticLaunch
+        trigger: DaemonRecoveryTrigger = .recheck
     ) {
         guard keepWorkingWithLidClosed,
               !uninstallInProgress,
@@ -2380,6 +2381,15 @@ final class LetItBrewAppModel: ObservableObject {
            !daemonHandshakeInFlight,
            daemonRecoveryTask == nil {
             connectToDaemon()
+        }
+
+        if keepWorkingWithLidClosed,
+           !daemonWasHealthyThisRun,
+           !daemonAvailable,
+           DaemonApprovalContinuity.awaitsRecheck(daemonRecoveryState),
+           Date().timeIntervalSince(lastDaemonRecheck) >= 5 {
+            lastDaemonRecheck = Date()
+            refreshBackgroundHelper(trigger: .recheck)
         }
 
         releaseConstraint = if !decision.wantedBy.isEmpty {

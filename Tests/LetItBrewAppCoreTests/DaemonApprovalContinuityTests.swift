@@ -33,7 +33,7 @@ private let decisiveOutcomes: [DaemonRecoveryState] = [
 ]
 
 private let allTriggers: [DaemonRecoveryTrigger] = [
-    .automaticLaunch, .appActivated, .userRequestedRetry, .userRequestedSetup,
+    .automaticLaunch, .appActivated, .recheck, .userRequestedRetry, .userRequestedSetup,
 ]
 
 private let everyTriggerRows: [ContinuityCase] = allTriggers.flatMap { trigger -> [ContinuityCase] in
@@ -50,7 +50,7 @@ private let everyTriggerRows: [ContinuityCase] = allTriggers.flatMap { trigger -
 }
 
 private let silentFailureRows: [ContinuityCase] = silentFailures.flatMap { next -> [ContinuityCase] in
-    let heldOnRecheck: [ContinuityCase] = [DaemonRecoveryTrigger.automaticLaunch, .appActivated].map {
+    let heldOnRecheck: [ContinuityCase] = [DaemonRecoveryTrigger.automaticLaunch, .appActivated, .recheck].map {
         .init(previous: awaiting, next: next, trigger: $0, shown: awaiting)
     }
     let shownOnClick: [ContinuityCase] = [DaemonRecoveryTrigger.userRequestedRetry, .userRequestedSetup].map {
@@ -59,7 +59,19 @@ private let silentFailureRows: [ContinuityCase] = silentFailures.flatMap { next 
     return heldOnRecheck + shownOnClick
 }
 
-private let continuityTable: [ContinuityCase] = everyTriggerRows + silentFailureRows
+private let couldNotStart = DaemonRecoveryState.retryableFailure(.handshakeFailed(message: "XPC connection invalid"))
+
+private let settledCouldNotStartRows: [ContinuityCase] = (progress + silentFailures).flatMap { next -> [ContinuityCase] in
+    let heldOnRecheck = ContinuityCase(previous: couldNotStart, next: next, trigger: .recheck, shown: couldNotStart)
+    let shownOtherwise: [ContinuityCase] = [DaemonRecoveryTrigger.automaticLaunch, .appActivated, .userRequestedRetry, .userRequestedSetup].map {
+        .init(previous: couldNotStart, next: next, trigger: $0, shown: next)
+    }
+    return [heldOnRecheck] + shownOtherwise
+} + decisiveOutcomes.map {
+    .init(previous: couldNotStart, next: $0, trigger: .recheck, shown: $0)
+}
+
+private let continuityTable: [ContinuityCase] = everyTriggerRows + silentFailureRows + settledCouldNotStartRows
 
 @Test(arguments: continuityTable)
 private func awaitingApprovalSurvivesProgressAndSilentAutomaticRechecks(_ row: ContinuityCase) {
@@ -103,4 +115,56 @@ private func awaitingApprovalSurvivesProgressAndSilentAutomaticRechecks(_ row: C
         .waitingForApproval,
         .allowed,
     ])
+}
+
+@Test func aRelaunchedCardWaitsForApprovalThenShowsAllowedWithoutAClick() {
+    var shown = DaemonRecoveryState.checking
+    let launchThenRechecks: [(DaemonRecoveryState, DaemonRecoveryTrigger)] = [
+        (.checking, .automaticLaunch),
+        (.restartingSupport, .automaticLaunch),
+        (awaiting, .automaticLaunch),
+        (.checking, .recheck),
+        (.retryableFailure(.handshakeFailed(message: "XPC connection invalid")), .recheck),
+        (.checking, .recheck),
+        (.retryableFailure(.handshakeTimedOut), .recheck),
+        (.checking, .recheck),
+        (.ready, .recheck),
+    ]
+    var cards: [WelcomeClosedLidStatus.State] = []
+    for (next, trigger) in launchThenRechecks {
+        shown = DaemonApprovalContinuity.shown(previous: shown, next: next, trigger: trigger)
+        cards.append(WelcomeClosedLidStatus.resolve(closedLidEnabled: true, recoveryState: shown).state)
+    }
+
+    #expect(cards == [
+        .checking, .checking, .waitingForApproval,
+        .waitingForApproval, .waitingForApproval, .waitingForApproval,
+        .waitingForApproval, .waitingForApproval, .allowed,
+    ])
+}
+
+@Test func aCouldNotStartCardShowsAllowedOnceARecheckFindsTheService() {
+    var shown = couldNotStart
+    var cards: [WelcomeClosedLidStatus.State] = []
+    for next in [DaemonRecoveryState.checking, couldNotStart, .checking, .ready] {
+        shown = DaemonApprovalContinuity.shown(previous: shown, next: next, trigger: .recheck)
+        cards.append(WelcomeClosedLidStatus.resolve(closedLidEnabled: true, recoveryState: shown).state)
+    }
+
+    #expect(cards == [.problem, .problem, .problem, .allowed])
+}
+
+@Test(arguments: [
+    (DaemonRecoveryState.approvalRequired(message: "Allow"), true),
+    (.retryableFailure(.handshakeFailed(message: "XPC connection invalid")), true),
+    (.retryableFailure(.handshakeTimedOut), true),
+    (.retryableFailure(.explicitSetupRequired(message: "Choose Set Up.")), false),
+    (.retryableFailure(.serviceStartFailed(message: "Launch failed")), false),
+    (.ready, false),
+    (.checking, false),
+    (.deferredUntilEnabled, false),
+    (.ineligible(message: "Run Snoozy from Applications."), false),
+])
+func onlyAWaitingOrSilentServiceIsRechecked(state: DaemonRecoveryState, rechecks: Bool) {
+    #expect(DaemonApprovalContinuity.awaitsRecheck(state) == rechecks)
 }

@@ -82,6 +82,8 @@ public enum DaemonRecoveryTrigger: Equatable, Sendable {
 
     case appActivated
 
+    case recheck
+
     case userRequestedRetry
 
     case userRequestedSetup
@@ -384,6 +386,11 @@ public enum DaemonRecoveryPolicy {
                 return .fail(failure(for: handshake, expected: expected))
             }
             return .requestExplicitSetup
+        case .recheck:
+            guard persistence.lastHealthyIdentity != nil else {
+                return .fail(.explicitSetupRequired(message: explicitSetupMessage))
+            }
+            return .fail(failure(for: handshake, expected: expected))
         case .appActivated where persistence.lastHealthyIdentity == nil:
             return .fail(.explicitSetupRequired(message: explicitSetupMessage))
         case .userRequestedRetry, .appActivated:

@@ -1127,3 +1127,60 @@ func activationNeverRegistersAServiceTheUserHasNotSetUp(
     #expect(result == .ready)
     #expect(!events.events.contains("start"))
 }
+
+@Test(arguments: [
+    snapshot(healthy: nil),
+    snapshot(healthy: expectedIdentity),
+    snapshot(healthy: oldIdentity),
+    snapshot(healthy: oldIdentity, attempt: expectedIdentity),
+])
+func aRecheckNeverRegistersOrStopsTheService(
+    persisted: DaemonRecoveryPersistenceSnapshot
+) async {
+    for handshake in [
+        DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+        .timedOut,
+        staleHandshake,
+    ] {
+        let events = RecoveryEventLog()
+        let persistence = FakeRecoveryPersistence(snapshot: persisted, events: events)
+        let service = FakeServiceController(events: events)
+        let recovery = coordinator(
+            handshakes: [handshake],
+            persistence: persistence,
+            service: service,
+            events: events
+        )
+
+        let result = await recovery.run(context: context(), trigger: .recheck)
+
+        #expect(result != .ready)
+        #expect(!events.events.contains("start"))
+        #expect(!events.events.contains("stop"))
+        #expect(!events.events.contains { $0.hasPrefix("prepare:") })
+        #expect(persistence.attemptWrites.isEmpty)
+    }
+}
+
+@Test(arguments: [
+    snapshot(healthy: nil),
+    snapshot(healthy: expectedIdentity),
+])
+func aRecheckFindsTheServiceRunningOnceTheUserAllowsIt(
+    persisted: DaemonRecoveryPersistenceSnapshot
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(snapshot: persisted, events: events)
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .recheck)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("start"))
+}
