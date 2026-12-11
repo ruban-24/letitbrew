@@ -114,3 +114,51 @@ private struct NeverHealthy: DaemonRecoveryPersisting {
         reconnectPending: false
     ))
 }
+
+// UAT bug addendum: once the user allows the service, the next automatic
+// re-check (the Welcome step polls while waiting for approval) must reach
+// Allowed without another Turn On click.
+@Test func automaticRecheckAfterUserAllowsReachesAllowed() async {
+    let context = DaemonRecoveryContext(
+        expectedIdentity: DaemonRecoveryIdentity(
+            protocolVersion: 1,
+            appBuild: "app",
+            daemonBuild: "daemon"
+        ),
+        closedLidEnabled: true,
+        mayManageService: true
+    )
+    let waiting = await DaemonRecoveryCoordinator(
+        handshakeChecker: SilentHandshake(result: DaemonServiceApproval.handshake(
+            .timedOut,
+            serviceStatus: .requiresApproval,
+            approvalMessage: approval
+        )),
+        serviceController: RefusingService(),
+        persistence: NeverHealthy()
+    ).run(context: context, trigger: .automaticLaunch)
+    #expect(WelcomeClosedLidStatus.resolve(
+        closedLidEnabled: true,
+        recoveryState: waiting
+    ).state == .waitingForApproval)
+
+    let allowed = await DaemonRecoveryCoordinator(
+        handshakeChecker: SilentHandshake(result: DaemonServiceApproval.handshake(
+            .responded(DaemonHandshakeEvidence(
+                protocolVersion: 1,
+                daemonBuild: "daemon",
+                reconciliation: .healthy
+            )),
+            serviceStatus: .enabled,
+            approvalMessage: approval
+        )),
+        serviceController: RefusingService(),
+        persistence: NeverHealthy()
+    ).run(context: context, trigger: .automaticLaunch)
+
+    #expect(allowed == .ready)
+    #expect(WelcomeClosedLidStatus.resolve(
+        closedLidEnabled: true,
+        recoveryState: allowed
+    ).state == .allowed)
+}
