@@ -109,7 +109,11 @@ runs. With the signed app:
 12. With closed-lid support allowed, turn Snoozy off under Login Items &
     Extensions → Allow in the Background; macOS quits Snoozy. Relaunch it
     once in the background (`open -g -a Snoozy`) and once from
-    Applications. Turn Snoozy back on in Login Items: within about 10
+    Applications. Each time, the Closed lid card reads "Waiting for your
+    approval", Settings → Closed Lid says it needs approval, and the menu
+    shows "Finish closed-lid setup"; note whether macOS shows an approval
+    prompt or notification on that launch. Turn Snoozy back on in Login
+    Items: within about 10
     seconds, with no click, the Closed lid card reads "Allowed", Settings →
     Closed Lid reads "Running normally", and the menu's "Finish closed-lid
     setup" card is gone.

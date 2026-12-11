@@ -711,10 +711,6 @@ func buildChangeWithoutAuthenticatedSameProtocolReadinessNeverUnregisters(
         )),
         DaemonRecoveryFailure.reconciliationBlocked(message: "restore debt remains")
     ),
-    (
-        DaemonHandshakeResult.timedOut,
-        DaemonRecoveryFailure.handshakeTimedOut
-    ),
 ])
 func sameBuildFailuresDoNotAutomaticallyRefresh(
     handshake: DaemonHandshakeResult,
@@ -1125,6 +1121,56 @@ func activationNeverRegistersAServiceTheUserHasNotSetUp(
     let result = await recovery.run(context: context(), trigger: .appActivated)
 
     #expect(result == .ready)
+    #expect(!events.events.contains("start"))
+}
+
+@Test(arguments: [
+    DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+    .timedOut,
+])
+func aSilentSetUpServiceAtLaunchIsRegisteredOnceToLearnItNeedsApproval(
+    handshake: DaemonHandshakeResult
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        startResults: [.approvalRequired(message: "Allow Snoozy in Login Items.")],
+        events: events
+    )
+    let recovery = coordinator(
+        handshakes: [handshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .automaticLaunch)
+
+    #expect(result == .approvalRequired(message: "Allow Snoozy in Login Items."))
+    #expect(events.events.filter { $0 == "start" }.count == 1)
+    #expect(!events.events.contains("stop"))
+    #expect(persistence.attemptWrites.isEmpty)
+}
+
+@Test func aSilentNeverSetUpServiceAtLaunchIsStillNotRegistered() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid")],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    _ = await recovery.run(context: context(), trigger: .automaticLaunch)
+
     #expect(!events.events.contains("start"))
 }
 

@@ -406,7 +406,9 @@ public enum DaemonRecoveryPolicy {
                 return .fail(.explicitSetupRequired(message: explicitSetupMessage))
             }
             guard lastHealthy != expected else {
-                return .fail(failure(for: handshake, expected: expected))
+                return isSilent(handshake)
+                    ? .requestExplicitSetup
+                    : .fail(failure(for: handshake, expected: expected))
             }
             guard mayRefresh else {
                 return .fail(failure(for: handshake, expected: expected))
@@ -417,6 +419,13 @@ public enum DaemonRecoveryPolicy {
                 ))
             }
             return .requestAutomaticRefresh
+        }
+    }
+
+    private static func isSilent(_ handshake: DaemonHandshakeResult) -> Bool {
+        switch handshake {
+        case .failed, .timedOut: true
+        case .responded, .approvalRequired: false
         }
     }
 
