@@ -64,10 +64,10 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
     }
 
     private func showMoveToApplications() {
-        show(MoveToApplicationsView(
-            plan: MoveToApplicationsOperationsLive.currentPlan(),
-            operations: MoveToApplicationsOperationsLive()
-        ))
+        Task {
+            let plan = await Task.detached { MoveToApplicationsOperationsLive.currentPlan() }.value
+            show(MoveToApplicationsView(plan: plan, operations: MoveToApplicationsOperationsLive()))
+        }
     }
 
     private func show<Content: View>(_ content: Content) {
@@ -104,14 +104,14 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
 enum WelcomeStyle {
     static let windowSize = NSSize(width: 640, height: 580)
 
-    static let body = SnoozyColors.dynamic(light: 0x3A4270, dark: 0xC9CDEB)
+    static let bodyText = SnoozyColors.dynamic(light: 0x3A4270, dark: 0xC9CDEB)
     static let glow = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0x2A3168)
     static let backFill = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.7, darkAlpha: 0.1)
     static let rowFill = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.8, darkAlpha: 0.07)
     static let rowBorder = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.12)
     static let dotInactive = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.18, darkAlpha: 0.22)
-    static let waiting = SnoozyColors.dynamic(light: 0xE8B931, dark: 0xF6D36B)
-    static let allowed = SnoozyColors.dynamic(light: 0x2FB35A, dark: 0x4CC873)
+    static let waitingDot = SnoozyColors.dynamic(light: 0xE8B931, dark: 0xF6D36B)
+    static let allowedTint = SnoozyColors.dynamic(light: 0x2FB35A, dark: 0x4CC873)
     static let heroShadow = SnoozyColors.dynamic(light: 0x1B2350, dark: 0x000000, lightAlpha: 0.18, darkAlpha: 0.4)
     static let pillInk = SnoozyColors.dynamic(light: 0x1F2A66, dark: 0x1B2350)
 
@@ -180,7 +180,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                 Text(sentence)
                     .font(.system(size: sentenceIsNote ? 12 : 14))
                     .lineSpacing(sentenceIsNote ? 2 : 4)
-                    .foregroundStyle(sentenceIsNote ? SnoozyColors.secondaryText : WelcomeStyle.body)
+                    .foregroundStyle(sentenceIsNote ? SnoozyColors.secondaryText : WelcomeStyle.bodyText)
                     .padding(.top, sentenceIsNote ? 6 : 10)
                 extra
             }
@@ -369,7 +369,14 @@ struct WelcomeFlowView: View {
         } extra: { EmptyView() }
     }
 
-    @ViewBuilder private var agents: some View {
+    private var agents: some View {
+        Group { agentsPage }
+            .onAppear {
+                agentGrid?.update(connected: Set(AgentID.allCases.filter { model.isAgentWatched($0.rawValue) }))
+            }
+    }
+
+    @ViewBuilder private var agentsPage: some View {
         let grid = agentGrid ?? WelcomeAgentGrid(detected: [], connected: [])
         if grid.hasNoAgents {
             WelcomePage(
@@ -426,7 +433,6 @@ struct WelcomeFlowView: View {
                 Text("Trust once in Codex")
             }
         }
-        .disabled(!tile.isFound || tile.isConnected)
     }
 
     private func loadAgents() {
@@ -554,7 +560,7 @@ struct WelcomeFlowView: View {
         }
         .padding(.vertical, 10)
         .padding(.horizontal, 14)
-        .frame(width: 440)
+        .frame(maxWidth: 440)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(WelcomeStyle.rowFill))
         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(WelcomeStyle.rowBorder))
         .multilineTextAlignment(.leading)
@@ -600,20 +606,19 @@ struct WelcomeFlowView: View {
                 guideStep(1, "We opened Login Items for you.")
                 guideStep(2, "Under Allow in the Background, turn on Snoozy. macOS may ask for Touch ID.")
                 guideStep(3, "Come back. This page ticks itself when it sees the switch.")
-                HStack(spacing: 8) {
-                    if allowed {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(WelcomeStyle.allowed)
-                        Text("Snoozy is allowed. You're all set.")
-                    } else {
-                        StatusDot(color: WelcomeStyle.waiting)
+                if allowed {
+                    closedLidRow(status)
+                        .padding(.top, 4)
+                } else {
+                    HStack(spacing: 8) {
+                        StatusDot(color: WelcomeStyle.waitingDot)
                         Text("Waiting for the switch…")
                     }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(SnoozyColors.ink)
+                    .padding(.top, 4)
+                    .accessibilityElement(children: .combine)
                 }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(SnoozyColors.ink)
-                .padding(.top, 4)
-                .accessibilityElement(children: .combine)
             }
             .multilineTextAlignment(.leading)
             .frame(width: 420, alignment: .leading)
@@ -623,15 +628,15 @@ struct WelcomeFlowView: View {
 
     private func guideStep(_ number: Int, _ text: String) -> some View {
         (Text("\(number). ").fontWeight(.bold).foregroundStyle(SnoozyColors.ink)
-            + Text(text).foregroundStyle(WelcomeStyle.body))
+            + Text(text).foregroundStyle(WelcomeStyle.bodyText))
             .font(.system(size: 13))
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func statusColour(_ state: WelcomeClosedLidStatus.State) -> Color {
         switch state {
-        case .allowed: WelcomeStyle.allowed
-        case .waitingForApproval, .notSetUp: WelcomeStyle.waiting
+        case .allowed: WelcomeStyle.allowedTint
+        case .waitingForApproval, .notSetUp: WelcomeStyle.waitingDot
         case .problem: SnoozyColors.orange
         case .checking: SnoozyColors.secondaryText
         }
@@ -642,7 +647,7 @@ struct WelcomeFlowView: View {
         case .turnOn: "Turn On"
         case .openSystemSettings: "Open Login Items"
         case .tryAgain: "Try Again"
-        case nil: status.state == .checking ? "Turning On…" : "Continue"
+        case nil: status.state == .checking ? "Checking…" : "Continue"
         }
     }
 
@@ -773,10 +778,11 @@ struct MoveToApplicationsView: View {
         case ready
         case askToReplace
         case working(MoveToApplicationsStage)
-        case failed(String)
+        case failed(String, reopens: Bool)
     }
 
     @State private var phase = Phase.ready
+    @State private var busy = false
     @State private var replaceConfirmed = false
 
     var body: some View {
@@ -793,8 +799,8 @@ struct MoveToApplicationsView: View {
             title: "Move Snoozy to Applications",
             sentence: "You opened Snoozy from the disk image. It needs to live in Applications to start at login and run the closed-lid service.",
             primary: primaryTitle,
-            primaryEnabled: !isWorking,
-            link: isWorking ? nil : (phase == .askToReplace ? "Cancel" : "Quit"),
+            primaryEnabled: !busy,
+            link: busy ? nil : (phase == .askToReplace ? "Cancel" : "Quit"),
             primaryAction: {
                 if phase == .askToReplace { replaceConfirmed = true }
                 move()
@@ -835,7 +841,7 @@ struct MoveToApplicationsView: View {
                     .foregroundStyle(SnoozyColors.ink)
             }
             .accessibilityElement(children: .combine)
-        case .failed(let message):
+        case .failed(let message, _):
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(SnoozyColors.orange)
@@ -847,8 +853,8 @@ struct MoveToApplicationsView: View {
         }
     }
 
-    private var isWorking: Bool {
-        if case .working = phase { return true }
+    private var retryOnlyReopens: Bool {
+        if case .failed(_, reopens: true) = phase { return true }
         return false
     }
 
@@ -861,31 +867,38 @@ struct MoveToApplicationsView: View {
     }
 
     private func move() {
-        phase = .working(.copying)
+        busy = true
         let plan = plan
         let operations = operations
         let replacingExisting = replaceConfirmed
+        let reopens = retryOnlyReopens
         Task { @MainActor in
+            defer { busy = false }
             do {
-                let outcome = try await MoveToApplications.run(
-                    plan,
-                    replacingExisting: replacingExisting,
-                    operations: operations
-                ) { stage in
-                    await MainActor.run { phase = .working(stage) }
-                }
+                let outcome = reopens
+                    ? try await MoveToApplications.reopen(plan, operations: operations)
+                    : try await MoveToApplications.run(
+                        plan,
+                        replacingExisting: replacingExisting,
+                        operations: operations
+                    ) { stage in
+                        await MainActor.run { phase = .working(stage) }
+                    }
                 switch outcome {
                 case .askToReplace:
                     phase = .askToReplace
                 case .quitOtherCopyFirst:
-                    phase = .failed("Snoozy is already running from Applications. Quit it from its menu, then try again.")
+                    phase = .failed(
+                        "Snoozy is already running from Applications. Quit it from its menu, then try again.",
+                        reopens: false
+                    )
                 case .opened:
                     NSApp.terminate(nil)
                 }
             } catch let failure as MoveToApplicationsFailure {
-                phase = .failed(failure.message)
+                phase = .failed(failure.message, reopens: failure.stage == .opening)
             } catch {
-                phase = .failed(MoveToApplicationsFailure(stage: .copying).message)
+                phase = .failed(MoveToApplicationsFailure(stage: .copying).message, reopens: false)
             }
         }
     }

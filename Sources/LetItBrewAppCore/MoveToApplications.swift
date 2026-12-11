@@ -46,7 +46,7 @@ public enum MoveToApplications {
         operations: some MoveToApplicationsOperations,
         progress: @Sendable (MoveToApplicationsStage) async -> Void
     ) async throws -> MoveToApplicationsOutcome {
-        guard case let .moveFromDiskImage(volume) = plan.screen else {
+        guard case .moveFromDiskImage = plan.screen else {
             throw MoveToApplicationsFailure(stage: .copying)
         }
         let destination = plan.destination
@@ -55,20 +55,39 @@ public enum MoveToApplications {
             guard replacingExisting else { return .askToReplace }
             if operations.appIsRunning(at: destination) { return .quitOtherCopyFirst }
         }
-        let staging = destination.deletingLastPathComponent()
-            .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString)")
+        let folder = destination.deletingLastPathComponent()
+        let staging = folder.appendingPathComponent(".\(destination.lastPathComponent).moving")
+        let setAside = folder.appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString).replaced")
         await progress(.copying)
+        operations.removeItem(at: staging)
         do {
             try operations.copyApp(from: plan.source, to: staging)
-            if replaces { try operations.trashItem(at: destination) }
-            try operations.moveItem(from: staging, to: destination)
+            if replaces { try operations.moveItem(from: destination, to: setAside) }
         } catch {
             operations.removeItem(at: staging)
             throw MoveToApplicationsFailure(stage: .copying)
         }
-        await progress(.opening)
         do {
-            try await operations.openApp(at: destination)
+            try operations.moveItem(from: staging, to: destination)
+        } catch {
+            if replaces { try? operations.moveItem(from: setAside, to: destination) }
+            operations.removeItem(at: staging)
+            throw MoveToApplicationsFailure(stage: .copying)
+        }
+        if replaces { try? operations.trashItem(at: setAside) }
+        await progress(.opening)
+        return try await reopen(plan, operations: operations)
+    }
+
+    public static func reopen(
+        _ plan: MoveToApplicationsPlan,
+        operations: some MoveToApplicationsOperations
+    ) async throws -> MoveToApplicationsOutcome {
+        guard case let .moveFromDiskImage(volume) = plan.screen else {
+            throw MoveToApplicationsFailure(stage: .opening)
+        }
+        do {
+            try await operations.openApp(at: plan.destination)
         } catch {
             throw MoveToApplicationsFailure(stage: .opening)
         }

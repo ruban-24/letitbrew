@@ -31,15 +31,17 @@ public struct WelcomeAgentGrid: Equatable, Sendable {
         public let isSelected: Bool
     }
 
-    private let found: Set<AgentID>
-    private let connected: Set<AgentID>
+    private let detected: Set<AgentID>
+    private var connected: Set<AgentID>
     private var selected: Set<AgentID>
 
     public init(detected: [AgentID], connected: Set<AgentID>) {
-        found = Set(detected).union(connected)
+        self.detected = Set(detected)
         self.connected = connected
-        selected = found
+        selected = self.detected.union(connected)
     }
+
+    private var found: Set<AgentID> { detected.union(connected) }
 
     public var tiles: [Tile] {
         AgentID.allCases.map {
@@ -64,6 +66,11 @@ public struct WelcomeAgentGrid: Equatable, Sendable {
         case 1: "Connect 1 agent"
         case let count: "Connect \(count) agents"
         }
+    }
+
+    public mutating func update(connected: Set<AgentID>) {
+        self.connected = connected
+        selected = selected.intersection(found).union(connected)
     }
 
     public mutating func toggle(_ agent: AgentID) {

@@ -10,11 +10,7 @@ public struct MoveToApplicationsPlan: Equatable, Sendable {
     public let source: URL
     public let destination: URL
 
-    public static func make(
-        app: URL,
-        diskImageMountPoints: [URL],
-        applicationsFolder: URL = URL(fileURLWithPath: "/Applications", isDirectory: true)
-    ) -> MoveToApplicationsPlan {
+    public static func make(app: URL, diskImageMountPoints: [URL]) -> MoveToApplicationsPlan {
         let appComponents = app.standardizedFileURL.pathComponents
         let volume = diskImageMountPoints
             .filter { mountPoint in
@@ -26,7 +22,8 @@ public struct MoveToApplicationsPlan: Equatable, Sendable {
         return MoveToApplicationsPlan(
             screen: volume.map { .moveFromDiskImage(volume: $0) } ?? .dragToApplications,
             source: app,
-            destination: applicationsFolder.appendingPathComponent(app.lastPathComponent)
+            destination: URL(fileURLWithPath: "/Applications", isDirectory: true)
+                .appendingPathComponent(app.lastPathComponent)
         )
     }
 

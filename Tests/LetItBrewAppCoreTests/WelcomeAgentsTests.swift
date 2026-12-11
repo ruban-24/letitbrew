@@ -86,4 +86,19 @@ import LetItBrewCore
         #expect(WelcomeAgentGrid(detected: [], connected: []).hasNoAgents)
         #expect(!WelcomeAgentGrid(detected: [], connected: [.pi]).hasNoAgents)
     }
+
+    @Test func agentsConnectedSinceTheGridWasBuiltShowAsConnectedAndAreNotCountedAgain() {
+        var grid = WelcomeAgentGrid(detected: [.claude, .codex], connected: [])
+        grid.update(connected: [.claude])
+        let claude = grid.tiles.first { $0.agent == .claude }
+        #expect(claude?.isConnected == true)
+        #expect(grid.toConnect == [.codex])
+        #expect(grid.primaryTitle == "Connect 1 agent")
+    }
+
+    @Test func anAgentDisconnectedElsewhereIsListedByDetectionAgain() {
+        var grid = WelcomeAgentGrid(detected: [], connected: [.pi])
+        grid.update(connected: [])
+        #expect(grid.hasNoAgents)
+    }
 }

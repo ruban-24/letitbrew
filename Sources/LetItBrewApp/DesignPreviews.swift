@@ -107,7 +107,8 @@ extension LetItBrewAppModel {
             closedLidEnabled: step == .closedLidWaiting || step == .done,
             closedLidState: step == .closedLidWaiting
                 ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
-                : .ready
+                : .ready,
+            connectedAgents: step == .agents ? [.claude] : []
         )
         return model
     }
@@ -149,7 +150,7 @@ struct WelcomeDesignPreview: View {
 
     private var agentGrid: WelcomeAgentGrid {
         guard step != .agentsNone else { return WelcomeAgentGrid(detected: [], connected: []) }
-        var grid = WelcomeAgentGrid(detected: [.claude, .codex, .opencode, .copilot, .pi, .cursor], connected: [])
+        var grid = WelcomeAgentGrid(detected: [.codex, .opencode, .copilot, .pi, .cursor], connected: [.claude])
         for agent in [AgentID.opencode, .copilot, .pi, .cursor] {
             grid.toggle(agent)
         }

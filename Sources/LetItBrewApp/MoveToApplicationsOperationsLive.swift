@@ -62,13 +62,18 @@ struct MoveToApplicationsOperationsLive: MoveToApplicationsOperations {
     }
 
     func copyApp(from source: URL, to destination: URL) throws {
+        try run("/usr/bin/ditto", ["--noqtn", source.path, destination.path], timeout: 300)
+        try run("/usr/bin/codesign", ["--verify", "--deep", "--strict", destination.path], timeout: 60)
+    }
+
+    private func run(_ executable: String, _ arguments: [String], timeout: TimeInterval) throws {
         let result = BoundedProcessRunner.run(
-            executableURL: URL(fileURLWithPath: "/usr/bin/ditto"),
-            arguments: ["--noqtn", source.path, destination.path],
-            timeout: 300
+            executableURL: URL(fileURLWithPath: executable),
+            arguments: arguments,
+            timeout: timeout
         )
         guard result.succeeded else {
-            Self.logger.error("Copy to Applications failed: status \(result.status), timed out \(result.timedOut), \(String(decoding: result.output.suffix(2_048), as: UTF8.self), privacy: .public)")
+            Self.logger.error("\(executable, privacy: .public) failed: status \(result.status), timed out \(result.timedOut), \(String(decoding: result.output.suffix(2_048), as: UTF8.self), privacy: .public)")
             throw CocoaError(.fileWriteUnknown)
         }
     }

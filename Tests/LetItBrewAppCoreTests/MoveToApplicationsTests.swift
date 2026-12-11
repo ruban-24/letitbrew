@@ -19,6 +19,7 @@ private final class FakeMoveOperations: MoveToApplicationsOperations, @unchecked
     var failingCopy = false
     var failingOpen = false
     var failingDetach = false
+    var failingMoveTo: String?
 
     var calls: [Call] {
         lock.lock()
@@ -45,6 +46,7 @@ private final class FakeMoveOperations: MoveToApplicationsOperations, @unchecked
 
     func moveItem(from source: URL, to destination: URL) throws {
         record(.move(from: source.path, to: destination.path))
+        if destination.path == failingMoveTo { throw FakeFailure() }
     }
 
     func removeItem(at url: URL) { record(.remove(url.path)) }
@@ -97,16 +99,10 @@ private final class StageLog: @unchecked Sendable {
 
         #expect(outcome == .opened)
         #expect(stages.all == [.copying, .opening])
-        let calls = operations.calls
-        guard case let .copy(from, staging) = calls.first else {
-            Issue.record("expected a copy first, got \(calls)")
-            return
-        }
-        #expect(from == "/Volumes/Snoozy 1/Snoozy.app")
-        #expect(URL(fileURLWithPath: staging).deletingLastPathComponent().path == "/Applications")
-        #expect(staging != "/Applications/Snoozy.app")
-        #expect(Array(calls.dropFirst()) == [
-            .move(from: staging, to: "/Applications/Snoozy.app"),
+        #expect(operations.calls == [
+            .remove("/Applications/.Snoozy.app.moving"),
+            .copy(from: "/Volumes/Snoozy 1/Snoozy.app", to: "/Applications/.Snoozy.app.moving"),
+            .move(from: "/Applications/.Snoozy.app.moving", to: "/Applications/Snoozy.app"),
             .open("/Applications/Snoozy.app"),
             .detachAfterQuit("/Volumes/Snoozy 1"),
         ])
@@ -137,7 +133,7 @@ private final class StageLog: @unchecked Sendable {
         #expect(operations.calls.isEmpty)
     }
 
-    @Test func replacingTrashesTheOldCopyOnlyAfterTheNewOneIsCopied() async throws {
+    @Test func replacingSetsTheOldCopyAsideOnlyAfterTheNewOneIsCopiedThenTrashesIt() async throws {
         let operations = FakeMoveOperations()
         operations.existing = ["/Applications/Snoozy.app"]
 
@@ -147,15 +143,42 @@ private final class StageLog: @unchecked Sendable {
 
         #expect(outcome == .opened)
         let calls = operations.calls
-        guard case let .copy(_, staging) = calls.first else {
-            Issue.record("expected a copy first, got \(calls)")
+        guard calls.count == 7, case let .move("/Applications/Snoozy.app", backup) = calls[2] else {
+            Issue.record("unexpected calls \(calls)")
             return
         }
-        #expect(Array(calls.dropFirst()) == [
-            .trash("/Applications/Snoozy.app"),
-            .move(from: staging, to: "/Applications/Snoozy.app"),
+        #expect(URL(fileURLWithPath: backup).deletingLastPathComponent().path == "/Applications")
+        #expect(!backup.hasSuffix(".app"))
+        #expect(calls == [
+            .remove("/Applications/.Snoozy.app.moving"),
+            .copy(from: "/Volumes/Snoozy 1/Snoozy.app", to: "/Applications/.Snoozy.app.moving"),
+            .move(from: "/Applications/Snoozy.app", to: backup),
+            .move(from: "/Applications/.Snoozy.app.moving", to: "/Applications/Snoozy.app"),
+            .trash(backup),
             .open("/Applications/Snoozy.app"),
             .detachAfterQuit("/Volumes/Snoozy 1"),
+        ])
+    }
+
+    @Test func aFailedSwapPutsTheOldCopyBackSoApplicationsIsNeverLeftEmpty() async throws {
+        let operations = FakeMoveOperations()
+        operations.existing = ["/Applications/Snoozy.app"]
+        operations.failingMoveTo = "/Applications/Snoozy.app"
+
+        await #expect(throws: MoveToApplicationsFailure(stage: .copying)) {
+            try await MoveToApplications.run(
+                plan, replacingExisting: true, operations: operations
+            ) { _ in }
+        }
+        let calls = operations.calls
+        guard calls.count >= 3, case let .move("/Applications/Snoozy.app", backup) = calls[2] else {
+            Issue.record("unexpected calls \(calls)")
+            return
+        }
+        #expect(Array(calls.dropFirst(3)) == [
+            .move(from: "/Applications/.Snoozy.app.moving", to: "/Applications/Snoozy.app"),
+            .move(from: backup, to: "/Applications/Snoozy.app"),
+            .remove("/Applications/.Snoozy.app.moving"),
         ])
     }
 
@@ -169,12 +192,11 @@ private final class StageLog: @unchecked Sendable {
                 plan, replacingExisting: true, operations: operations
             ) { _ in }
         }
-        let calls = operations.calls
-        guard case let .copy(_, staging) = calls.first else {
-            Issue.record("expected a copy first, got \(calls)")
-            return
-        }
-        #expect(Array(calls.dropFirst()) == [.remove(staging)])
+        #expect(operations.calls == [
+            .remove("/Applications/.Snoozy.app.moving"),
+            .copy(from: "/Volumes/Snoozy 1/Snoozy.app", to: "/Applications/.Snoozy.app.moving"),
+            .remove("/Applications/.Snoozy.app.moving"),
+        ])
     }
 
     @Test func aCopyThatDoesNotOpenNeverEjectsTheDiskImage() async throws {
@@ -213,5 +235,18 @@ private final class StageLog: @unchecked Sendable {
             ) { _ in }
         }
         #expect(operations.calls.isEmpty)
+    }
+
+    @Test func retryingAfterAFailedOpenOpensTheCopyAgainWithoutCopyingIt() async throws {
+        let operations = FakeMoveOperations()
+        operations.existing = ["/Applications/Snoozy.app"]
+
+        let outcome = try await MoveToApplications.reopen(plan, operations: operations)
+
+        #expect(outcome == .opened)
+        #expect(operations.calls == [
+            .open("/Applications/Snoozy.app"),
+            .detachAfterQuit("/Volumes/Snoozy 1"),
+        ])
     }
 }
