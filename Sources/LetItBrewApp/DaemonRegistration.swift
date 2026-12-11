@@ -77,23 +77,6 @@ enum DaemonRegistration {
         try register(bundleURL: bundleURL, bundleIdentifier: bundleIdentifier)
     }
 
-    static func status(
-        bundleURL: URL = Bundle.main.bundleURL,
-        bundleIdentifier: String? = Bundle.main.bundleIdentifier
-    ) -> DaemonServiceRegistrationStatus {
-        guard let service = try? eligibleService(
-            bundleURL: bundleURL,
-            bundleIdentifier: bundleIdentifier
-        ) else { return .notRegistered }
-        switch service.status {
-        case .enabled: return .enabled
-        case .requiresApproval: return .requiresApproval
-        case .notFound: return .notFound
-        case .notRegistered: return .notRegistered
-        @unknown default: return .notRegistered
-        }
-    }
-
     static func disposition(of error: Error) -> DaemonRegistrationErrorDisposition {
         let error = error as NSError
         return DaemonRegistrationErrorClassifier.disposition(

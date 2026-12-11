@@ -570,10 +570,6 @@ final class LetItBrewAppModel: ObservableObject {
                 self.availableUpdate = automaticUpdateCoordinator.availableRelease
                 self.automaticUpdateInProgress = false
             }
-            // This init runs inside SwiftUI's @StateObject graph update during
-            // launch. Building, framing or showing a hosting view there aborts
-            // AttributeGraph, so the notch panel and Welcome window start on
-            // the next main run-loop turn.
             DispatchQueue.main.async { [weak self] in
                 guard let self else { return }
                 self.notchPanel = SnoozyNotchPanel(model: self)
@@ -2177,7 +2173,7 @@ final class LetItBrewAppModel: ObservableObject {
                           self.daemonRecoveryGeneration == generation,
                           !self.daemonRecoveryRequests.runningIsSuperseded
                     else { return }
-                    self.applyDaemonRecoveryState(state)
+                    self.applyDaemonRecoveryState(state, trigger: trigger)
                 }
             }
         )
@@ -2198,7 +2194,7 @@ final class LetItBrewAppModel: ObservableObject {
                 self.runDaemonRecovery(trigger: next)
                 return
             }
-            self.applyDaemonRecoveryState(finalState)
+            self.applyDaemonRecoveryState(finalState, trigger: trigger)
             if finalState == .ready {
                 self.connectToDaemon()
             }
@@ -2207,6 +2203,17 @@ final class LetItBrewAppModel: ObservableObject {
 
     private func applyDaemonRecoveryState(_ state: DaemonRecoveryState) {
         daemonRecoveryState = state
+    }
+
+    private func applyDaemonRecoveryState(
+        _ state: DaemonRecoveryState,
+        trigger: DaemonRecoveryTrigger
+    ) {
+        applyDaemonRecoveryState(DaemonApprovalContinuity.shown(
+            previous: daemonRecoveryState,
+            next: state,
+            trigger: trigger
+        ))
     }
 
     private func apply(_ snapshot: LetItBrewSnapshot) {

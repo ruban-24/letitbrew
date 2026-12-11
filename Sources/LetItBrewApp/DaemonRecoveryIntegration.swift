@@ -95,14 +95,6 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
     }
 
     func checkHandshake() async -> DaemonHandshakeResult {
-        DaemonServiceApproval.handshake(
-            await connectAndHandshake(),
-            serviceStatus: DaemonRegistration.status(),
-            approvalMessage: LiveDaemonServiceController.approvalInstructions
-        )
-    }
-
-    private func connectAndHandshake() async -> DaemonHandshakeResult {
         takePreparableConnection()?.invalidate()
         let connection: DaemonConnection
         do {
@@ -224,7 +216,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
 }
 
 struct LiveDaemonServiceController: DaemonServiceControlling {
-    static let approvalInstructions =
+    private static let approvalInstructions =
         "Open System Settings → General → Login Items & Extensions. "
         + "Under App Background Activity, turn on Snoozy. "
         + "macOS may ask for an administrator password or Touch ID. "
