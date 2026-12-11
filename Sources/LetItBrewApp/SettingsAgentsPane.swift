@@ -98,9 +98,9 @@ struct AgentsSettingsPane: View {
 
     private var agentDetails: [(name: String, detail: String)] {
         model.agentHooks.compactMap { health in
-            let needsRecovery = health.disposition == .disconnectFailed
-                || (model.isAgentWatched(health.id) && health.requiresSetupAttention)
-            guard needsRecovery, let detail = health.details.first else { return nil }
+            guard health.needsRecovery(isWatched: model.isAgentWatched(health.id)),
+                  let detail = health.details.first
+            else { return nil }
             return (health.name, detail)
         }
     }
@@ -140,6 +140,8 @@ private struct WatchedAgentTile: View {
         }
         .disabled(isWorking)
         .help(displayedStatus.text)
+        .accessibilityLabel("Watch \(health.name)")
+        .accessibilityAddTraits(.isToggle)
         .accessibilityValue(displayedStatus.text)
         .accessibilityHint(isWatched
             ? "Stop watching \(health.name) sessions"
@@ -238,16 +240,16 @@ private struct WatchedAgentTile: View {
         if showsRecovery, let detail = health.details.first {
             return detail
         }
-        guard isWatched else { return "Not watched" }
-        return switch health.state {
-        case .connecting: "Checking…"
-        case .connected: "Connected"
-        case .actionNeeded, .couldNotConnect: health.state.rawValue
-        }
+        return isWatched ? label : "Not watched"
     }
 
     private var showsRecovery: Bool {
-        health.disposition == .disconnectFailed
-            || (isWatched && health.requiresSetupAttention)
+        health.needsRecovery(isWatched: isWatched)
+    }
+}
+
+private extension AgentHookHealth {
+    func needsRecovery(isWatched: Bool) -> Bool {
+        disposition == .disconnectFailed || (isWatched && requiresSetupAttention)
     }
 }

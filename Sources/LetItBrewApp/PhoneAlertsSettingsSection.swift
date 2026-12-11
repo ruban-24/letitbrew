@@ -19,7 +19,7 @@ struct PhoneAlertsSummaryRow: View {
             Spacer(minLength: 8)
 
             if phone.isWorking {
-                Button(phone.testState == .sending ? "Sending…" : "Send test") { phone.sendTest() }
+                Button(phone.sendTestTitle) { phone.sendTest() }
                     .buttonStyle(SnoozyButtonStyle())
                     .disabled(phone.testState == .sending)
             } else if phone.isOn {
@@ -84,11 +84,10 @@ struct PhoneAlertsSummaryRow: View {
 
     private var status: Text {
         if phone.testState == .failed, let configuration = phone.configuration {
-            return Text("The test didn't reach \(NtfyServer.displayHost(configuration.server)). Check your connection and try again.")
+            return Text(phone.testFailureMessage(configuration))
         }
         if phone.isWorking {
-            let time = (phone.testSentAt ?? Date()).formatted(date: .omitted, time: .shortened)
-            return Text("On · through ntfy · last test sent \(time)")
+            return Text("On · through ntfy · last test sent \(phone.testSentTime)")
         }
         if phone.isOn {
             return Text("Setting up · waiting for a test to arrive")
@@ -120,7 +119,6 @@ struct PhoneAlertsSettingsSection: View {
                     .foregroundStyle(SettingsStyle.ghostInk)
             }
             .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
             .accessibilityLabel("Back to Alerts")
 
             if let configuration = phone.configuration {
@@ -275,11 +273,11 @@ struct PhoneAlertsSettingsSection: View {
                 Text("Sending the test…")
             case .failed:
                 SettingsStatusDot(color: SnoozyColors.orange)
-                Text("The test didn't reach \(NtfyServer.displayHost(configuration.server)). Check your connection and try again.")
+                Text(phone.testFailureMessage(configuration))
             case .idle:
                 if phone.isWorking {
                     SettingsStatusDot(color: SettingsStyle.connected)
-                    Text("Working · test sent at \((phone.testSentAt ?? Date()).formatted(date: .omitted, time: .shortened))")
+                    Text("Working · test sent at \(phone.testSentTime)")
                 } else {
                     SettingsStatusDot(color: SettingsStyle.waiting)
                     Text("Waiting for the test to arrive…")
@@ -292,7 +290,7 @@ struct PhoneAlertsSettingsSection: View {
     }
 
     private var sendTestButton: some View {
-        Button(phone.testState == .sending ? "Sending…" : "Send test") {
+        Button(phone.sendTestTitle) {
             commitServer()
             commitToken()
             phone.sendTest()
@@ -334,5 +332,19 @@ struct PhoneAlertsSettingsSection: View {
 
     private func commitToken() {
         phone.setToken(tokenText)
+    }
+}
+
+private extension PhoneAlerts {
+    var sendTestTitle: String {
+        testState == .sending ? "Sending…" : "Send test"
+    }
+
+    var testSentTime: String {
+        (testSentAt ?? Date()).formatted(date: .omitted, time: .shortened)
+    }
+
+    func testFailureMessage(_ configuration: NtfyConfiguration) -> String {
+        "The test didn't reach \(NtfyServer.displayHost(configuration.server)). Check your connection and try again."
     }
 }

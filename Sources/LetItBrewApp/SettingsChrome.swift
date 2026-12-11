@@ -24,7 +24,6 @@ enum SettingsStyle {
 
 struct SettingsTabBar: View {
     @Binding var selection: SettingsPane
-    let title: String
 
     var body: some View {
         HStack(spacing: 6) {
@@ -45,7 +44,7 @@ struct SettingsTabBar: View {
                 SettingsStyle.headerLine.frame(height: 0.5)
             }
             .overlay(alignment: .top) {
-                Text(title)
+                Text(selection.title)
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(SnoozyColors.ink)
                     .padding(.top, 8)
@@ -143,8 +142,8 @@ struct SettingsGroup<Content: View>: View {
 }
 
 extension View {
-    func settingsCard(cornerRadius: CGFloat = 12) -> some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    func settingsCard() -> some View {
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         return background(shape.fill(SettingsStyle.card))
             .overlay(shape.strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5))
     }
@@ -322,5 +321,21 @@ struct HiddenWindowToolbarBackground: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+struct SettingsPaneScroll<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                content
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
     }
 }

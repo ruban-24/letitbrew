@@ -1,22 +1,6 @@
 import LetItBrewAppCore
 import SwiftUI
 
-struct SettingsPaneScroll<Content: View>: View {
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                content
-            }
-            .padding(.horizontal, 24)
-            .padding(.vertical, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-}
-
 struct GeneralSettingsPane: View {
     @EnvironmentObject private var model: LetItBrewAppModel
     @Binding var presentedRecovery: RecoveryGuidance?

@@ -40,7 +40,7 @@ struct ClosedLidSettingsPane: View {
                                 .controlSize(.small)
                                 .accessibilityLabel(helper.status)
                         } else {
-                            Button("Repair") { model.retryDaemonConnection() }
+                            Button("Repair") { model.refreshBackgroundHelper() }
                                 .buttonStyle(SnoozyButtonStyle())
                                 .disabled(!model.keepWorkingWithLidClosed)
                                 .accessibilityHint("Checks the closed-lid service again and restarts it if needed")
@@ -126,6 +126,7 @@ struct ClosedLidSettingsPane: View {
                         .foregroundStyle(SettingsStyle.attentionText)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
+                        .help(helper.detail)
                 }
                 HStack(spacing: 8) {
                     ForEach(Array(helper.actions.enumerated()), id: \.offset) { _, action in

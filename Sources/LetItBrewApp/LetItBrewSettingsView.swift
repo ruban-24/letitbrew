@@ -21,7 +21,7 @@ struct LetItBrewSettingsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            SettingsTabBar(selection: $selectedPane, title: selectedPane.title)
+            SettingsTabBar(selection: $selectedPane)
             pane(selectedPane)
                 .frame(width: SettingsStyle.width, height: paneHeight)
                 .accessibilityIdentifier("settings-pane-\(selectedPane.id)")
