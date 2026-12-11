@@ -152,6 +152,10 @@ without one:
     attention row (shown when an agent needs setup) and Show Cleanup
     Instructions (after an unfinished uninstall) when they show. Then choose
     Menu bar and confirm Settings… still opens Settings from the menu bar.
+12. Choose Notch, quit, relaunch: Snoozy starts beside the notch (no crash).
+    Repeat on a fresh install with Notch saved so the Welcome window opens on
+    the same launch: both appear and the app keeps running. `swift test`
+    cannot cover this; the app target is outside the test graph.
 
 ### Needs-you desktop alerts (#63)
 

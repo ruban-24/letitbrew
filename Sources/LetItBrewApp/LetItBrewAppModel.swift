@@ -570,8 +570,15 @@ final class LetItBrewAppModel: ObservableObject {
                 self.availableUpdate = automaticUpdateCoordinator.availableRelease
                 self.automaticUpdateInProgress = false
             }
-            notchPanel = SnoozyNotchPanel(model: self)
-            WelcomeFlowPresenter.shared.attach(self)
+            // This init runs inside SwiftUI's @StateObject graph update during
+            // launch. Building, framing or showing a hosting view there aborts
+            // AttributeGraph, so the notch panel and Welcome window start on
+            // the next main run-loop turn.
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.notchPanel = SnoozyNotchPanel(model: self)
+                WelcomeFlowPresenter.shared.attach(self)
+            }
         }
     }
 
