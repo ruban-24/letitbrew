@@ -228,16 +228,9 @@ private func controller(
                                            hour: hour, minute: minute))!
     }
     let picked = at(14, 30)
-    func word(at now: Date) -> String {
-        ManualSessionUntil.dayWord(
-            for: ManualSessionUntil.deadline(for: picked, now: now, calendar: calendar),
-            now: now,
-            calendar: calendar
-        )
-    }
 
-    #expect(word(at: at(14, 29)) == "today")
-    #expect(word(at: at(14, 31)) == "tomorrow")
+    #expect(ManualSessionUntil.dayWord(forPicked: picked, now: at(14, 29), calendar: calendar) == "today")
+    #expect(ManualSessionUntil.dayWord(forPicked: picked, now: at(14, 31), calendar: calendar) == "tomorrow")
 }
 
 @Test func presetsAreTheApprovedDurations() {

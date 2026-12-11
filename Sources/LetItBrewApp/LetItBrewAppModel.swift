@@ -429,7 +429,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var daemonRefusedHold = false
     private var sessionTrackingSuppressions: [SessionTrackingSuppression]
     private var wasPausedBeforeUninstall: Bool?
-    private var connectedAgentIDs: Set<String> = []
+    @Published private var connectedAgentIDs: Set<String> = []
     private var launchPreparations: [AgentLaunchPreparation] = []
     private var launchInspections: [AgentConnectionInspection] = []
 

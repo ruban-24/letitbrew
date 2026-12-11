@@ -45,6 +45,10 @@ public enum ManualSessionUntil {
         return calendar.component(.hour, from: deadline) < 18 ? "today" : "tonight"
     }
 
+    public static func dayWord(forPicked time: Date, now: Date, calendar: Calendar = .current) -> String {
+        dayWord(for: deadline(for: time, now: now, calendar: calendar), now: now, calendar: calendar)
+    }
+
     public static func defaultTime(now: Date) -> Date {
         let halfHour: TimeInterval = 30 * 60
         let later = now.addingTimeInterval(2 * 3_600)

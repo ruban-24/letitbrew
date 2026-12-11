@@ -122,10 +122,7 @@ struct KeepAwakeRowView: View {
                 .datePickerStyle(.field)
                 .fixedSize()
             TimelineView(.everyMinute) { context in
-                Text(ManualSessionUntil.dayWord(
-                    for: ManualSessionUntil.deadline(for: untilTime, now: context.date),
-                    now: context.date
-                ))
+                Text(ManualSessionUntil.dayWord(forPicked: untilTime, now: context.date))
             }
             .foregroundStyle(mutedColor)
             Spacer(minLength: 8)
