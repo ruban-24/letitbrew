@@ -2915,7 +2915,8 @@ final class LetItBrewAppModel: ObservableObject {
             state: state,
             activeWorkingTime: record.activeWorkingTime(at: now),
             updatedAt: record.updatedAt,
-            agentPID: record.pid
+            agentPID: record.pid,
+            waitingSince: record.state == .waiting ? record.stateChangedAt ?? record.updatedAt : nil
         )
     }
 }

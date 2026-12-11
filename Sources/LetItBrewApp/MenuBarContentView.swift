@@ -279,9 +279,9 @@ struct MenuBarContentView: View {
             showSettings()
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: attention.systemImageName)
-                    .font(.system(size: 16))
-                    .foregroundStyle(.orange)
+                Circle()
+                    .fill(attention.tone == .setup ? SnoozyColors.moon : SnoozyColors.orange)
+                    .frame(width: 7, height: 7)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 1) {
