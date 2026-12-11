@@ -44,7 +44,8 @@ Added:
 - On a MacBook with a notch, Snoozy can sit beside the notch instead of in the
   menu bar ("Show Snoozy in: Menu bar / Notch"). Clicking it opens the same
   menu below the notch. It moves to the menu bar while the built-in screen is
-  off, closed or not the main display, and hides in full-screen apps.
+  off, closed or not the main display, and stays beside the notch in
+  full-screen apps.
 - The Welcome flow. Opening Snoozy from Applications for the first time walks
   you through picking a look and placement, connecting your agents, and
   setting up the closed-lid service and launch at login. You can skip the

@@ -19,15 +19,12 @@ public enum SnoozyHome: String, Equatable, Sendable, CaseIterable {
 public enum SnoozyPlacement: Equatable, Sendable {
     case menuBar
     case notch
-    case hidden
 
     public static func resolve(
         home: SnoozyHome,
         builtInHasNotch: Bool,
-        builtInIsOnAndMain: Bool,
-        activeSpaceIsFullScreen: Bool
+        builtInIsOnAndMain: Bool
     ) -> SnoozyPlacement {
-        guard home == .notch, builtInHasNotch, builtInIsOnAndMain else { return .menuBar }
-        return activeSpaceIsFullScreen ? .hidden : .notch
+        home == .notch && builtInHasNotch && builtInIsOnAndMain ? .notch : .menuBar
     }
 }

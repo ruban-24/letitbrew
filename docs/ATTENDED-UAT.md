@@ -110,8 +110,8 @@ runs. With the signed app:
 ### Snoozy beside the notch (#100)
 
 `swift test` proves the placement rule for every combination of the setting,
-a notch, the built-in screen being on and main, and a full-screen space, and
-that the setting starts on Menu bar. It cannot see the notch, the panel or
+a notch, and the built-in screen being on and main, and that the setting
+starts on Menu bar. It cannot see the notch, the panel or
 real displays. With the signed app on a MacBook with a notch, then on a Mac
 without one:
 
@@ -128,13 +128,12 @@ without one:
 4. Click Snoozy at the notch. The usual menu opens below the notch, its buttons
    respond to the first click, Settings… opens Settings, and clicking outside
    closes the menu.
-5. Switch an app to full screen on the built-in screen. Snoozy is hidden there,
-   and comes back on its own when you leave that space, without switching
-   apps. Repeat with a menu-bar utility running that draws at menu-bar level
-   (such as a notch or menu-bar manager): Snoozy still hides in full screen.
-   Then set the menu bar and Dock to hide automatically and zoom an ordinary
-   window to fill the screen: Snoozy must stay at the notch, since that is
-   not full screen.
+5. Switch an app to full screen on the built-in screen. Snoozy stays in the
+   black band beside the notch and covers no app content, and it is still
+   there when you leave that space. Repeat with a menu-bar utility running
+   that draws at menu-bar level (such as a notch or menu-bar manager). Then
+   set the menu bar and Dock to hide automatically and zoom an ordinary
+   window to fill the screen: Snoozy also stays at the notch.
 6. Connect an external display and make it the main display (or close the lid
    with it connected). Snoozy moves to the menu bar; Settings still says Notch.
    Make the built-in screen main again (or open the lid): Snoozy returns to the

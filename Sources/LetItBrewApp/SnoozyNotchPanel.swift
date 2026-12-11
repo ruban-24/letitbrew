@@ -7,49 +7,17 @@ struct BuiltInDisplayReading: Equatable {
     var isActive: Bool
     var hasNotch: Bool
     var isMain: Bool
-    var isFullScreen: Bool
 
-    static let none = BuiltInDisplayReading(isActive: false, hasNotch: false, isMain: false, isFullScreen: false)
+    static let none = BuiltInDisplayReading(isActive: false, hasNotch: false, isMain: false)
 
     @MainActor
     static func current() -> BuiltInDisplayReading {
         guard let screen = NSScreen.builtIn else { return .none }
-        let isMain = screen.displayID == CGMainDisplayID()
         return BuiltInDisplayReading(
             isActive: true,
             hasNotch: screen.notchEarFrame != nil,
-            isMain: isMain,
-            isFullScreen: isMain && menuBarIsHiddenBehindAnotherApp(on: screen)
+            isMain: screen.displayID == CGMainDisplayID()
         )
-    }
-
-    @MainActor
-    private static func menuBarIsHiddenBehindAnotherApp(on screen: NSScreen) -> Bool {
-        let bounds = CGDisplayBounds(screen.displayID)
-        let notchHeight = screen.safeAreaInsets.top
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        let menuBarLayer = Int(CGWindowLevelForKey(.mainMenuWindow))
-        guard let windows = CGWindowListCopyWindowInfo(
-            [.optionOnScreenOnly, .excludeDesktopElements],
-            kCGNullWindowID
-        ) as? [[String: Any]] else { return false }
-        let onScreen = windows.compactMap { window -> (layer: Int, pid: pid_t, rect: CGRect)? in
-            guard let layer = window[kCGWindowLayer as String] as? Int,
-                  let pid = window[kCGWindowOwnerPID as String] as? pid_t,
-                  let frame = window[kCGWindowBounds as String] as? NSDictionary,
-                  let rect = CGRect(dictionaryRepresentation: frame)
-            else { return nil }
-            return (layer, pid, rect)
-        }
-        let menuBarShown = onScreen.contains {
-            $0.layer == menuBarLayer && $0.rect.minY == bounds.minY && $0.rect.width == bounds.width
-        }
-        let anotherAppFillsScreen = onScreen.contains {
-            $0.layer == 0 && $0.pid != ownPID
-                && $0.rect.minX == bounds.minX && $0.rect.width == bounds.width
-                && $0.rect.maxY == bounds.maxY && $0.rect.minY <= bounds.minY + notchHeight
-        }
-        return !menuBarShown && anotherAppFillsScreen
     }
 }
 

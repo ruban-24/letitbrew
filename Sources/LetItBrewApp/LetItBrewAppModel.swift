@@ -592,8 +592,7 @@ final class LetItBrewAppModel: ObservableObject {
         SnoozyPlacement.resolve(
             home: snoozyHome,
             builtInHasNotch: builtInDisplay.hasNotch,
-            builtInIsOnAndMain: builtInDisplay.isMain,
-            activeSpaceIsFullScreen: builtInDisplay.isFullScreen
+            builtInIsOnAndMain: builtInDisplay.isMain
         )
     }
 
@@ -609,8 +608,6 @@ final class LetItBrewAppModel: ObservableObject {
         let workspace = NSWorkspace.shared.notificationCenter
         builtInDisplayChanges = [
             NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification),
-            workspace.publisher(for: NSWorkspace.activeSpaceDidChangeNotification),
-            workspace.publisher(for: NSWorkspace.didActivateApplicationNotification),
             workspace.publisher(for: NSWorkspace.screensDidWakeNotification),
         ].map {
             $0.debounce(for: .milliseconds(250), scheduler: RunLoop.main)
