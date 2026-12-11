@@ -80,7 +80,10 @@ runs. With the signed app:
 5. Closed lid: on a Mac that has never set up Snoozy's closed-lid service,
    the card reads "Not set up" with Turn On. Click it once: the card reads
    "Checking", never "Not set up" again, then macOS asks for approval and the card reads "Waiting for your approval" with Open System
-   Settings. Allow Snoozy under Login Items & Extensions and return: the card
+   Settings. Leave it unapproved for at least 15 seconds and switch to
+   another app and back: the card keeps reading "Waiting for your approval",
+   the menu still shows the closed-lid setup card, and Settings → Closed Lid
+   says it needs approval. Allow Snoozy under Login Items & Extensions and return: the card
    changes to "Allowed" on its own. Turn on "Open Snoozy when you log in" and
    confirm Snoozy appears in Login Items. Skip for now also moves on.
 6. Close the window on the Closed lid step and quit. Open Snoozy again from
