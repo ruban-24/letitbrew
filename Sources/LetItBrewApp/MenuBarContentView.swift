@@ -253,7 +253,7 @@ struct MenuBarContentView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.down.circle.fill")
-                        .foregroundStyle(Color(.brewPurple))
+                        .foregroundStyle(SnoozyColors.navy)
                         .accessibilityHidden(true)
                     Text("Update \(version.description) available")
                     Spacer(minLength: 8)
@@ -310,7 +310,7 @@ struct MenuBarContentView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "bell.badge")
                 .font(.system(size: 15))
-                .foregroundStyle(Color(.brewPurple))
+                .foregroundStyle(SnoozyColors.navy)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 6) {

@@ -96,44 +96,16 @@ final class WelcomeFlowPresenter: NSObject, NSWindowDelegate {
 enum WelcomeStyle {
     static let windowSize = NSSize(width: 640, height: 580)
 
-    static let ink = dynamic(light: 0x1B2350, dark: 0xF3F1FF)
-    static let mute = dynamic(light: 0x535B86, dark: 0xB7BCE0)
-    static let button = dynamic(light: 0x1F2A66, dark: 0xF6D36B)
-    static let buttonInk = dynamic(light: 0xFFFFFF, dark: 0x1B2350)
-    static let card = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.75, darkAlpha: 0.07)
-    static let line = dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.12, darkAlpha: 0.12)
-    static let skyTop = dynamic(light: 0xE9ECFF, dark: 0x0F1535)
-    static let skyMiddle = dynamic(light: 0xF7F4FF, dark: 0x18204A)
-    static let skyBottom = dynamic(light: 0xFFFAF0, dark: 0x241F45)
-
     static var background: LinearGradient {
         LinearGradient(
             stops: [
-                .init(color: skyTop, location: 0),
-                .init(color: skyMiddle, location: 0.58),
-                .init(color: skyBottom, location: 1),
+                .init(color: SnoozyColors.skyTop, location: 0),
+                .init(color: SnoozyColors.skyMiddle, location: 0.58),
+                .init(color: SnoozyColors.skyBottom, location: 1),
             ],
             startPoint: .top,
             endPoint: .bottom
         )
-    }
-
-    private static func dynamic(
-        light: UInt32,
-        dark: UInt32,
-        lightAlpha: CGFloat = 1,
-        darkAlpha: CGFloat = 1
-    ) -> Color {
-        Color(nsColor: NSColor(name: nil) { appearance in
-            let isDark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-            let channels = SnoozyHex.channels(Int(isDark ? dark : light))
-            return NSColor(
-                srgbRed: channels.red,
-                green: channels.green,
-                blue: channels.blue,
-                alpha: isDark ? darkAlpha : lightAlpha
-            )
-        })
     }
 }
 
@@ -158,11 +130,11 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
             VStack(spacing: 10) {
                 Text(title)
                     .font(.system(size: 26, weight: .bold))
-                    .foregroundStyle(WelcomeStyle.ink)
+                    .foregroundStyle(SnoozyColors.ink)
                     .accessibilityAddTraits(.isHeader)
                 Text(sentence)
                     .font(.system(size: 14))
-                    .foregroundStyle(WelcomeStyle.mute)
+                    .foregroundStyle(SnoozyColors.secondaryText)
                     .frame(maxWidth: 420)
                 extra
             }
@@ -176,9 +148,9 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                 Button(action: primaryAction) {
                     Text(primary)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(WelcomeStyle.buttonInk)
+                        .foregroundStyle(SnoozyColors.buttonInk)
                         .frame(width: 264, height: 40)
-                        .background(Capsule().fill(WelcomeStyle.button))
+                        .background(Capsule().fill(SnoozyColors.button))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -188,7 +160,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                     Button(link, action: linkAction)
                         .buttonStyle(.plain)
                         .font(.system(size: 12.5))
-                        .foregroundStyle(WelcomeStyle.mute)
+                        .foregroundStyle(SnoozyColors.secondaryText)
                 }
 
                 if let step {
@@ -204,10 +176,10 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                 Button(action: back) {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(WelcomeStyle.mute)
+                        .foregroundStyle(SnoozyColors.secondaryText)
                         .frame(width: 30, height: 30)
-                        .background(Circle().fill(WelcomeStyle.card))
-                        .overlay(Circle().strokeBorder(WelcomeStyle.line))
+                        .background(Circle().fill(SnoozyColors.card))
+                        .overlay(Circle().strokeBorder(SnoozyColors.line))
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -228,7 +200,7 @@ private struct StepDots: View {
         HStack(spacing: 6) {
             ForEach(WelcomeStep.allCases, id: \.self) { step in
                 Capsule()
-                    .fill(step == current ? WelcomeStyle.ink : WelcomeStyle.line)
+                    .fill(step == current ? SnoozyColors.ink : SnoozyColors.line)
                     .frame(width: step == current ? 22 : 7, height: 7)
             }
         }
@@ -329,8 +301,8 @@ struct WelcomeFlowView: View {
                 )
                 .frame(width: 380)
             }
-            .tint(WelcomeStyle.ink)
-            .foregroundStyle(WelcomeStyle.ink)
+            .tint(SnoozyColors.ink)
+            .foregroundStyle(SnoozyColors.ink)
             .padding(.horizontal, 90)
             .padding(.top, 50)
         } extra: { EmptyView() }
@@ -364,7 +336,7 @@ struct WelcomeFlowView: View {
                         ForEach(listedAgents, id: \.self) { agent in
                             agentRow(agent)
                             if agent != listedAgents.last {
-                                Divider().overlay(WelcomeStyle.line)
+                                Divider().overlay(SnoozyColors.line)
                             }
                         }
                     }
@@ -373,14 +345,14 @@ struct WelcomeFlowView: View {
                 .frame(width: 420)
                 .frame(maxHeight: 230)
                 .fixedSize(horizontal: false, vertical: true)
-                .background(RoundedRectangle(cornerRadius: 12).fill(WelcomeStyle.card))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WelcomeStyle.line))
+                .background(RoundedRectangle(cornerRadius: 12).fill(SnoozyColors.card))
+                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(SnoozyColors.line))
                 .padding(.top, 40)
             }
         } extra: {
             Text("Codex asks you to trust Snoozy’s hooks. Next time you open Codex, choose Trust.")
                 .font(.system(size: 12))
-                .foregroundStyle(WelcomeStyle.mute)
+                .foregroundStyle(SnoozyColors.secondaryText)
         }
     }
 
@@ -398,18 +370,18 @@ struct WelcomeFlowView: View {
             HStack {
                 Text(agent.displayName)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(WelcomeStyle.ink)
+                    .foregroundStyle(SnoozyColors.ink)
                 Spacer()
                 if model.isAgentWatched(agent.rawValue) {
                     Text("Connected")
                         .font(.system(size: 12))
-                        .foregroundStyle(WelcomeStyle.mute)
+                        .foregroundStyle(SnoozyColors.secondaryText)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toggleStyle(.checkbox)
-        .tint(WelcomeStyle.button)
+        .tint(SnoozyColors.button)
         .padding(.horizontal, 14)
         .padding(.vertical, 9)
     }
@@ -498,13 +470,13 @@ struct WelcomeFlowView: View {
             .accessibilityLabel("Closed-lid service: \(status.label)")
             Text(status.detail)
                 .font(.system(size: 12))
-                .foregroundStyle(WelcomeStyle.mute)
+                .foregroundStyle(SnoozyColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             if let action = status.action {
                 Button(actionTitle(action)) { perform(action) }
                     .controlSize(.regular)
             }
-            Divider().overlay(WelcomeStyle.line)
+            Divider().overlay(SnoozyColors.line)
             Toggle(isOn: Binding(
                 get: { model.launchAtLogin },
                 set: { model.setLaunchAtLogin($0) }
@@ -514,7 +486,7 @@ struct WelcomeFlowView: View {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
-            .tint(WelcomeStyle.button)
+            .tint(SnoozyColors.button)
             .disabled(model.loginItemUpdateInProgress)
             if let message = model.loginItemMessage {
                 Text(message)
@@ -523,11 +495,11 @@ struct WelcomeFlowView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .foregroundStyle(WelcomeStyle.ink)
+        .foregroundStyle(SnoozyColors.ink)
         .padding(14)
         .frame(width: 270, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(WelcomeStyle.card))
-        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(WelcomeStyle.line))
+        .background(RoundedRectangle(cornerRadius: 12).fill(SnoozyColors.card))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(SnoozyColors.line))
     }
 
     private func statusColour(_ state: WelcomeClosedLidStatus.State) -> Color {
@@ -573,7 +545,7 @@ struct WelcomeFlowView: View {
         } extra: {
             Text("Alerts and the snoozy terminal command are in Settings.")
                 .font(.system(size: 12))
-                .foregroundStyle(WelcomeStyle.mute)
+                .foregroundStyle(SnoozyColors.secondaryText)
         }
     }
 }
