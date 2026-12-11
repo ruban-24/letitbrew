@@ -2973,6 +2973,11 @@ extension LetItBrewAppModel {
         self.awakeSince = awakeSince
         self.lastStretch = lastStretch
     }
+
+    func showDesignPreviewUninstallConfirmation() {
+        guard isDesignPreview else { return }
+        uninstallState = .awaitingConfirmation
+    }
 }
 #endif
 

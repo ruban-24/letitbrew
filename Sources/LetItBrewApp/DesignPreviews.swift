@@ -51,7 +51,43 @@ enum DesignPreviewNotchState: String {
     }
 }
 
+enum DesignPreviewSettingsState: String {
+    case lidAttention
+    case lidOff
+    case phone
+    case uninstall
+
+    static var requested: DesignPreviewSettingsState? {
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_SETTINGS"].flatMap(Self.init(rawValue:))
+    }
+}
+
 extension LetItBrewAppModel {
+    @MainActor
+    static func designPreview(settings state: DesignPreviewSettingsState?) -> LetItBrewAppModel {
+        let model = designPreview(menu: DesignPreviewMenuState.requested ?? .working)
+        model.setDesktopAlerts(true)
+        switch state {
+        case .lidAttention, .lidOff:
+            model.configureDesignPreview(
+                awakeSince: model.awakeSince,
+                lastStretch: model.lastStretch,
+                closedLidEnabled: state == .lidAttention,
+                closedLidState: state == .lidAttention
+                    ? .retryableFailure(.unexpectedDaemonBuild(expected: "46", received: "45"))
+                    : .deferredUntilEnabled,
+                connectedAgents: [.claude, .codex]
+            )
+        case .phone:
+            model.phoneAlerts.setUp()
+        case .uninstall:
+            model.showDesignPreviewUninstallConfirmation()
+        case nil:
+            break
+        }
+        return model
+    }
+
     @MainActor
     static func designPreview(menu: DesignPreviewMenuState?) -> LetItBrewAppModel {
         guard let menu else {
