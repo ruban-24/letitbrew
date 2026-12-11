@@ -19,6 +19,7 @@ final class RecordingUninstallEnvironment: UninstallEnvironment, @unchecked Send
     }
 
     func releaseHolds() async -> Result<Void, UninstallFailure> { await perform(.releaseHolds) }
+    func checkDaemon() async -> Result<Void, UninstallFailure> { await perform(.checkDaemon) }
     func reconcileDaemon() async -> Result<UninstallDaemonReconciliation, UninstallFailure> {
         calls.append(.reconcileDaemon)
         await onCall?(.reconcileDaemon)
@@ -61,34 +62,46 @@ func makeFailure(_ step: UninstallStep) -> UninstallFailure {
     await coordinator.beginPrecheck()
 
     #expect(coordinator.state == .awaitingConfirmation)
-    #expect(environment.calls == [.releaseHolds, .reconcileDaemon])
+    #expect(environment.calls == [.releaseHolds, .checkDaemon])
+}
+
+@Test @MainActor func cancellingAfterThePrecheckLeavesTheClosedLidServiceUntouched() async {
+    let environment = RecordingUninstallEnvironment()
+    let coordinator = UninstallCoordinator(environment: environment)
+
+    await coordinator.beginPrecheck()
+    coordinator.cancel()
+
+    #expect(coordinator.state == .idle)
+    #expect(!environment.calls.contains(.reconcileDaemon))
+    #expect(!environment.calls.contains(.unregisterDaemon))
 }
 
 @Test @MainActor func aTransientReconciliationFailureIsRetriedExactlyOnceAndSucceeds() async {
     let environment = RecordingUninstallEnvironment()
-    environment.failures[.reconcileDaemon] = makeFailure(.reconcileDaemon)
-    environment.failuresClearedAfterFirstCall = [.reconcileDaemon]
+    environment.failures[.checkDaemon] = makeFailure(.checkDaemon)
+    environment.failuresClearedAfterFirstCall = [.checkDaemon]
     let coordinator = UninstallCoordinator(environment: environment)
 
     await coordinator.beginPrecheck()
 
     #expect(coordinator.state == .awaitingConfirmation)
     #expect(environment.calls == [
-        .releaseHolds, .reconcileDaemon,
-        .releaseHolds, .reconcileDaemon,
+        .releaseHolds, .checkDaemon,
+        .releaseHolds, .checkDaemon,
     ])
 }
 
 @Test @MainActor func aPersistentGateFailureBlocksWithoutRemovingAnything() async {
     let environment = RecordingUninstallEnvironment()
-    environment.failures[.reconcileDaemon] = makeFailure(.reconcileDaemon)
+    environment.failures[.checkDaemon] = makeFailure(.checkDaemon)
     let coordinator = UninstallCoordinator(environment: environment)
 
     await coordinator.beginPrecheck()
 
-    #expect(coordinator.state == .blocked(makeFailure(.reconcileDaemon), offersDiagnostic: false))
+    #expect(coordinator.state == .blocked(makeFailure(.checkDaemon), offersDiagnostic: false))
     let removalSteps: Set<UninstallStep> = [
-        .unregisterDaemon, .removeClaudeHooks, .removeCodexHooks,
+        .reconcileDaemon, .unregisterDaemon, .removeClaudeHooks, .removeCodexHooks,
         .removeOpenCodeHooks, .removeCopilotHooks, .removePiHooks,
         .removeCursorHooks, .removeGeminiHooks, .removeQwenHooks, .removeKimiHooks,
         .disableLaunchAtLogin, .deleteUserData, .clearPreferences, .trashBundle,
@@ -99,14 +112,14 @@ func makeFailure(_ step: UninstallStep) -> UninstallFailure {
 @Test @MainActor func aSecondUserRetryOffersTheDiagnostic() async {
     let environment = RecordingUninstallEnvironment()
     environment.failures[.unregisterDaemon] = makeFailure(.unregisterDaemon)
-    environment.failures[.reconcileDaemon] = makeFailure(.reconcileDaemon)
+    environment.failures[.checkDaemon] = makeFailure(.checkDaemon)
     let coordinator = UninstallCoordinator(environment: environment)
 
     await coordinator.beginPrecheck()
-    #expect(coordinator.state == .blocked(makeFailure(.reconcileDaemon), offersDiagnostic: false))
+    #expect(coordinator.state == .blocked(makeFailure(.checkDaemon), offersDiagnostic: false))
 
     await coordinator.retryPrecheck()
-    #expect(coordinator.state == .blocked(makeFailure(.reconcileDaemon), offersDiagnostic: true))
+    #expect(coordinator.state == .blocked(makeFailure(.checkDaemon), offersDiagnostic: true))
 }
 
 @Test @MainActor func cancellingFromBlockedReturnsToIdle() async {

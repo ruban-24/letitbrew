@@ -2,6 +2,7 @@ import Foundation
 
 public enum UninstallStep: String, CaseIterable, Equatable, Sendable {
     case releaseHolds
+    case checkDaemon
     case reconcileDaemon
     case unregisterDaemon
     case removeClaudeHooks
@@ -21,7 +22,7 @@ public enum UninstallStep: String, CaseIterable, Equatable, Sendable {
 
     public var isGate: Bool {
         switch self {
-        case .releaseHolds, .reconcileDaemon, .unregisterDaemon:
+        case .releaseHolds, .checkDaemon, .reconcileDaemon, .unregisterDaemon:
             true
         case .removeClaudeHooks, .removeCodexHooks,
              .removeOpenCodeHooks, .removeCopilotHooks, .removePiHooks,
@@ -65,6 +66,7 @@ public enum UninstallDaemonReconciliation: Equatable, Sendable {
 
 public protocol UninstallEnvironment: AnyObject, Sendable {
     func releaseHolds() async -> Result<Void, UninstallFailure>
+    func checkDaemon() async -> Result<Void, UninstallFailure>
     func reconcileDaemon() async -> Result<UninstallDaemonReconciliation, UninstallFailure>
     func unregisterDaemon() async -> Result<Void, UninstallFailure>
     func removeClaudeHooks() async -> Result<Void, UninstallFailure>
@@ -200,7 +202,7 @@ public final class UninstallCoordinator {
         if case .failure(let failure) = await environment.releaseHolds() {
             return failure
         }
-        if case .failure(let failure) = await environment.reconcileDaemon() {
+        if case .failure(let failure) = await environment.checkDaemon() {
             return failure
         }
         return nil

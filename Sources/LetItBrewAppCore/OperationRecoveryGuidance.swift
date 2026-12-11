@@ -117,7 +117,7 @@ public enum OperationRecoveryCatalog {
                 actions: [],
                 diagnostic: diagnostic
             )
-        case .reconcileDaemon:
+        case .checkDaemon, .reconcileDaemon:
             guidance(
                 id: "uninstall-reconcile-daemon",
                 title: "Could not check the closed-lid service",

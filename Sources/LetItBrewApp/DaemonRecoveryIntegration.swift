@@ -295,12 +295,13 @@ enum DaemonUninstallReconciliationOutcome {
         sleepDisabledBaseline: Bool,
         buildIdentity: LetItBrewDaemonBuildIdentity
     )
+    case answered
     case absent
     case failed(DaemonUninstallPreparationFailure)
 }
 
 enum LiveDaemonUninstallPreparer {
-    static func reconcile() async -> DaemonUninstallReconciliationOutcome {
+    static func reconcile(prepare: Bool = true) async -> DaemonUninstallReconciliationOutcome {
         let connection: DaemonConnection
         do {
             connection = try DaemonConnection()
@@ -351,6 +352,10 @@ enum LiveDaemonUninstallPreparer {
             return .failed(DaemonUninstallPreparationFailure(
                 message: "The closed-lid service handshake returned no build identity."
             ))
+        }
+        guard prepare else {
+            connection.invalidate()
+            return .answered
         }
 
         return await withCheckedContinuation { continuation in

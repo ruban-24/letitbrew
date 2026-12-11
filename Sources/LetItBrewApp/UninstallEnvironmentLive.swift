@@ -23,9 +23,22 @@ extension LetItBrewAppModel: UninstallEnvironment {
         return .success(())
     }
 
+    func checkDaemon() async -> Result<Void, UninstallFailure> {
+        switch await LiveDaemonUninstallPreparer.reconcile(prepare: false) {
+        case .answered, .reconciled, .absent:
+            return .success(())
+        case .failed(let detail):
+            return failure(
+                .checkDaemon,
+                "Snoozy could not safely confirm that its closed-lid service released the Mac's sleep setting. Restart your Mac, reopen Snoozy, and try uninstalling again. Nothing was removed.",
+                detail.message
+            )
+        }
+    }
+
     func reconcileDaemon() async -> Result<UninstallDaemonReconciliation, UninstallFailure> {
         switch await LiveDaemonUninstallPreparer.reconcile() {
-        case .reconciled:
+        case .reconciled, .answered:
             return .success(.present)
         case .absent:
             return .success(.affirmativelyAbsent)

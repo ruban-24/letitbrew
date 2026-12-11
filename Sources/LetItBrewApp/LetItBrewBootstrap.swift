@@ -247,6 +247,10 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
                 ])
                 fflush(stdout)
                 exit(EXIT_SUCCESS)
+            case .answered:
+                Self.fail(DaemonUninstallPreparationFailure(
+                    message: "The closed-lid service answered but was not prepared."
+                ))
             case .absent:
                 Self.printJSON([
                     "daemonState": "absent",
