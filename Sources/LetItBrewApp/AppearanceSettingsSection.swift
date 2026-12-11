@@ -3,40 +3,53 @@ import LetItBrewAppCore
 import SwiftUI
 
 struct AppearanceSettingsSection: View {
-    @Binding var selection: BrewIcon
-
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
+    @Binding var selection: SnoozyLook
+    @Binding var home: SnoozyHome
+    let notchAvailable: Bool
 
     var body: some View {
         Section("Appearance") {
             VStack(alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Menu bar icon")
-                    Text("Changes right away. It moves while your Mac is kept awake.")
+                    Text("Robot")
+                    Text("Changes right away. It wakes up while your Mac is kept awake.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
 
-                LazyVGrid(columns: columns, spacing: 8) {
-                    ForEach(BrewIcon.allCases, id: \.self) { icon in
-                        tile(icon)
-                    }
-                }
-                .accessibilityElement(children: .contain)
-                .accessibilityLabel("Menu bar icon")
+                SnoozyLookPicker(selection: $selection)
             }
+
+            SnoozyHomePicker(home: $home, notchAvailable: notchAvailable)
         }
     }
+}
 
-    private func tile(_ icon: BrewIcon) -> some View {
-        let isSelected = icon == selection
+struct SnoozyLookPicker: View {
+    @Binding var selection: SnoozyLook
+    var previewSize: CGFloat = 40
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
+
+    var body: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
+            ForEach(SnoozyLook.allCases, id: \.self) { look in
+                tile(look)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Robot")
+    }
+
+    private func tile(_ look: SnoozyLook) -> some View {
+        let isSelected = look == selection
         let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
         return Button {
-            selection = icon
+            selection = look
         } label: {
             VStack(spacing: 6) {
-                AwakeIconPreview(icon: icon)
-                Text(icon.displayName)
+                AwakeLookPreview(look: look, size: previewSize)
+                Text(look.displayName)
                     .font(.caption)
                     .lineLimit(1)
             }
@@ -52,40 +65,61 @@ struct AppearanceSettingsSection: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(icon.displayName)
+        .accessibilityLabel(look.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-private struct AwakeIconPreview: View {
-    let icon: BrewIcon
-    private static let size: CGFloat = 30
+struct SnoozyHomePicker: View {
+    @Binding var home: SnoozyHome
+    let notchAvailable: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Picker("Show Snoozy in", selection: $home) {
+                ForEach(SnoozyHome.allCases, id: \.self) { home in
+                    Text(home.displayName).tag(home)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(!notchAvailable && home == .menuBar)
+            if !notchAvailable {
+                Text("Only on a Mac with a notch, while its built-in screen is on.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+struct AwakeLookPreview: View {
+    let look: SnoozyLook
+    var size: CGFloat = 40
 
     @State private var frame = 0
     @State private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     private var frameCount: Int {
-        icon.frameCount(for: .awake, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
+        look.frameCount(for: .awake, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
     }
 
     var body: some View {
-        Image(nsImage: BrewIconImages.image(
-            icon: icon,
-            state: .awake,
+        Image(nsImage: SnoozyImages.image(
+            look: look,
+            mood: .awake,
             frame: frameCount > 1 ? frame % frameCount : 0,
-            side: Self.size
+            side: size,
+            style: .colour
         ))
-        .renderingMode(.template)
-        .foregroundStyle(.primary)
-        .frame(width: Self.size, height: Self.size)
+        .frame(width: size, height: size)
         .accessibilityHidden(true)
         .task(id: frameCount) {
             frame = 0
             guard frameCount > 1 else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(for: BrewIcon.frameInterval)
-                frame = BrewIcon.frame(after: frame, count: frameCount)
+                try? await Task.sleep(for: SnoozyLook.frameInterval)
+                frame = SnoozyLook.frame(after: frame, count: frameCount)
             }
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(

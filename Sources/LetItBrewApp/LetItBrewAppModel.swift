@@ -110,7 +110,7 @@ private struct UserDefaultsLaunchAtLoginChoicePersistence: LaunchAtLoginChoicePe
 }
 
 private enum HoldSettingsPreferenceKey {
-    static let pause = "letitbrewPaused"
+    static let pause = "snoozyPaused"
     static let closedLidEnabled = "keepWorkingWithLidClosed"
     static let migrationCompleted = "holdSettingsMigrationV1Completed"
     static let legacySystemMode = "keepAwakeMode"
@@ -223,7 +223,7 @@ enum UpdateConfirmationSurface {
 @MainActor
 final class LetItBrewAppModel: ObservableObject {
     private static let logger = Logger(
-        subsystem: "com.ruban24.letitbrew",
+        subsystem: "com.ruban24.snoozy",
         category: "lid-close-display"
     )
     @Published private(set) var sessions: [MenuSessionPresentation] = []
@@ -232,13 +232,19 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var holdRows: [MenuHoldPresentation] = []
     @Published private(set) var presentationState: LetItBrewPresentationState = .idle
     @Published private(set) var reason = "Your Mac can sleep"
-    @Published private(set) var iconState: BrewIconState = .idle
+    @Published private(set) var mood: SnoozyMood = .asleep
     @Published private(set) var menuBarToolTip = "Watching for agents"
-    @Published var menuBarIcon: BrewIcon {
-        didSet { defaults.set(menuBarIcon.rawValue, forKey: Keys.menuBarIcon) }
+    @Published var look: SnoozyLook {
+        didSet { look.save(to: defaults) }
     }
+    @Published var snoozyHome: SnoozyHome {
+        didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
+    }
+    @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
+    @Published private var lastKnownBuiltInNotch: Bool?
     @Published private(set) var daemonAvailable = false
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
+    @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
     @Published private(set) var ownsHold = false
     @Published private(set) var isPaused: Bool
     @Published private(set) var keepAwakeRow: MenuKeepAwakeRunningPresentation?
@@ -353,7 +359,7 @@ final class LetItBrewAppModel: ObservableObject {
         static let respectLowPowerMode = "respectLowPowerMode"
         static let allowDisplaysToSleep = "allowDisplaysToSleep"
         static let useLowPowerModeWithLidClosed = "useLowPowerModeWithLidClosed"
-        static let menuBarIcon = "menuBarIcon"
+        static let snoozyHome = "snoozyHome"
         static let automaticUpdateSnapshot = "automaticUpdateSnapshotV1"
         static let desktopAlerts = "desktopAlerts"
         static let needsYouAlerts = "needsYouAlerts"
@@ -387,12 +393,15 @@ final class LetItBrewAppModel: ObservableObject {
     private let alertDelivery: any AlertDelivering
     let phoneAlerts: PhoneAlerts
     private var phoneAlertsChanges: AnyCancellable?
+    private var builtInDisplayChanges: [AnyCancellable] = []
+    private var notchPanel: SnoozyNotchPanel?
     private var previousAlertSnapshot: AlertSnapshot?
     private let networkReachability = NetworkReachability()
     private var latestAppliedSnapshotAt: Date?
     private var daemonConnection: DaemonConnection?
     private var daemonRecoveryTask: Task<Void, Never>?
     private var daemonRecoveryGeneration: UInt64 = 0
+    private var daemonRecoveryRequests = DaemonRecoveryRequests()
     private var daemonWasHealthyThisRun = false
     private var daemonHandshakeInFlight = false
     private var daemonHoldRequestState = DaemonHoldRequestState()
@@ -408,6 +417,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var phoneAlertGraceSends: (generation: Int, tasks: [Task<Void, Never>]) = (0, [])
     private var lastDaemonAttempt = Date.distantPast
     private var nextDaemonHealthCheck = Date.distantPast
+    private var lastDaemonRecheck = Date.distantPast
     private var sessionTrackingSuppressions: [SessionTrackingSuppression]
     private var wasPausedBeforeUninstall: Bool?
     private var connectedAgentIDs: Set<String> = []
@@ -476,7 +486,8 @@ final class LetItBrewAppModel: ObservableObject {
             key: Keys.useLowPowerModeWithLidClosed,
             fallback: true
         )
-        menuBarIcon = BrewIcon(storedValue: defaults.string(forKey: Keys.menuBarIcon))
+        look = SnoozyLook(defaults: defaults)
+        snoozyHome = SnoozyHome(storedValue: defaults.string(forKey: Keys.snoozyHome))
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults
         )
@@ -533,7 +544,7 @@ final class LetItBrewAppModel: ObservableObject {
             && !defaults.bool(forKey: Keys.launchAtLoginOnboardingDismissed)
         let initialLaunch = Self.initialLaunchDecision(
             defaults: defaults,
-            helperPath: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/letitbrew").path,
+            helperPath: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/snoozy").path,
             home: FileManager.default.homeDirectoryForCurrentUser,
             environment: ProcessInfo.processInfo.environment
         )
@@ -543,6 +554,7 @@ final class LetItBrewAppModel: ObservableObject {
         presentUnselectedAgents()
 
         if startsPolling {
+            watchBuiltInDisplay()
             networkReachability.start()
             startPolling()
             startPendingUpdateResultPolling()
@@ -559,6 +571,11 @@ final class LetItBrewAppModel: ObservableObject {
                 self.availableUpdate = automaticUpdateCoordinator.availableRelease
                 self.automaticUpdateInProgress = false
             }
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                self.notchPanel = SnoozyNotchPanel(model: self)
+                WelcomeFlowPresenter.shared.attach(self)
+            }
         }
     }
 
@@ -567,13 +584,52 @@ final class LetItBrewAppModel: ObservableObject {
         updateResultTask?.cancel()
         automaticUpdateTask?.cancel()
         daemonRecoveryTask?.cancel()
-        powerAssertion.setSystemHold(false, reason: "Let It Brew quit")
-        powerAssertion.setDisplayHold(false, reason: "Let It Brew quit")
+        powerAssertion.setSystemHold(false, reason: "Snoozy quit")
+        powerAssertion.setDisplayHold(false, reason: "Snoozy quit")
         daemonConnection?.invalidate()
     }
 
+    var snoozyPlacement: SnoozyPlacement {
+        SnoozyPlacement.resolve(
+            home: snoozyHome,
+            builtInHasNotch: builtInDisplay.hasNotch,
+            builtInIsOnAndMain: builtInDisplay.isMain
+        )
+    }
+
+    var snoozyIsShown: Bool {
+        UninstallStatusItemPresentationPolicy.isInserted(
+            state: uninstallState,
+            reportIsPresented: uninstallReportIsPresented
+        )
+    }
+
+    private func watchBuiltInDisplay() {
+        refreshBuiltInDisplay()
+        let workspace = NSWorkspace.shared.notificationCenter
+        builtInDisplayChanges = [
+            NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification),
+            workspace.publisher(for: NSWorkspace.screensDidWakeNotification),
+        ].map {
+            $0.debounce(for: .milliseconds(250), scheduler: RunLoop.main)
+                .sink { [weak self] _ in self?.refreshBuiltInDisplay() }
+        }
+    }
+
+    private func refreshBuiltInDisplay() {
+        let reading = BuiltInDisplayReading.current()
+        if reading != builtInDisplay { builtInDisplay = reading }
+        if reading.isActive, lastKnownBuiltInNotch != reading.hasNotch {
+            lastKnownBuiltInNotch = reading.hasNotch
+        }
+    }
+
+    var notchAvailable: Bool {
+        lastKnownBuiltInNotch == true
+    }
+
     var menuBarAccessibilityLabel: String {
-        "Let It Brew, \(menuBarToolTip)"
+        "Snoozy, \(menuBarToolTip)"
     }
 
     var isHolding: Bool {
@@ -585,8 +641,11 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     var daemonNeedsSetupAttention: Bool {
-        keepWorkingWithLidClosed
-            && DaemonRecoveryPresentation(state: daemonRecoveryState).requiresAttention
+        ClosedLidSetupAttentionPolicy.needsAttention(
+            closedLidEnabled: keepWorkingWithLidClosed,
+            recoveryState: daemonRecoveryState,
+            reconnectPending: daemonReconnectGrace.isPending
+        )
     }
 
     func setKeepWorkingWithLidClosed(_ enabled: Bool) {
@@ -645,7 +704,7 @@ final class LetItBrewAppModel: ObservableObject {
                 )
             if shouldReplaceConnection, daemonAvailable {
                 markDaemonUnavailable(
-                    "The background helper did not confirm the sleep-hold change in time."
+                    "The closed-lid service did not confirm the sleep-hold change in time."
                 )
             }
             allowMacToSleep()
@@ -791,7 +850,7 @@ final class LetItBrewAppModel: ObservableObject {
             updateState = .failed(
                 OneClickUpdateFailure(
                     kind: .discovery,
-                    message: "Let It Brew couldn't identify its installed version. Nothing was changed.",
+                    message: "Snoozy couldn't identify its installed version. Nothing was changed.",
                     diagnostic: "CFBundleShortVersionString is missing or is not canonical major.minor.patch"
                 ),
                 retry: .check
@@ -980,6 +1039,12 @@ final class LetItBrewAppModel: ObservableObject {
         runDaemonRecovery(trigger: .userRequestedSetup)
     }
 
+    func turnOnClosedLidService() {
+        keepWorkingWithLidClosed = true
+        runDaemonRecovery(trigger: .userRequestedSetup)
+        refreshNow()
+    }
+
     func revealSessionFolder() {
         NSWorkspace.shared.open(SessionStorage.sessionsDirectory)
     }
@@ -1045,11 +1110,11 @@ final class LetItBrewAppModel: ObservableObject {
     func applicationDidBecomeActive() {
         refreshDesktopAlertAuthorization()
         refreshCodexTrustIfNeeded()
-        refreshBackgroundHelper(trigger: .userRequestedRetry)
+        refreshBackgroundHelper(trigger: .appActivated)
     }
 
     func refreshBackgroundHelper(
-        trigger: DaemonRecoveryTrigger = .automaticLaunch
+        trigger: DaemonRecoveryTrigger = .recheck
     ) {
         guard keepWorkingWithLidClosed,
               !uninstallInProgress,
@@ -1280,7 +1345,7 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     var helperURL: URL {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/letitbrew")
+        Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/snoozy")
     }
 
     private func persistConnectedAgentIDs(_ ids: Set<String>) {
@@ -1298,7 +1363,7 @@ final class LetItBrewAppModel: ObservableObject {
                 id: health.id,
                 name: health.name,
                 state: .actionNeeded,
-                details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                 disposition: .intentionallyDisconnected
             )
         }
@@ -1380,7 +1445,7 @@ final class LetItBrewAppModel: ObservableObject {
                         id: health.id,
                         name: health.name,
                         state: .actionNeeded,
-                        details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                        details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                         disposition: .intentionallyDisconnected
                     )
                 case .showFailure(let result):
@@ -1423,7 +1488,7 @@ final class LetItBrewAppModel: ObservableObject {
         guard FileManager.default.isExecutableFile(atPath: path) else {
             return HelperRunResult(
                 status: -1,
-                output: "The embedded Let It Brew helper is missing.",
+                output: "Snoozy’s built-in command is missing.",
                 timedOut: false
             )
         }
@@ -1434,7 +1499,7 @@ final class LetItBrewAppModel: ObservableObject {
             timeout: 5
         )
         let output = result.timedOut
-            ? "Let It Brew’s agent helper timed out. Choose Check Again."
+            ? "Snoozy timed out checking this agent. Choose Check Again."
             : result.launchError ?? String(decoding: result.output, as: UTF8.self)
         return HelperRunResult(
             status: result.status,
@@ -1457,7 +1522,7 @@ final class LetItBrewAppModel: ObservableObject {
         } else {
             persisted = .malformed
         }
-        let registryURL = home.appendingPathComponent("Library/Application Support/LetItBrew/agent-hook-targets.json")
+        let registryURL = home.appendingPathComponent("Library/Application Support/Snoozy/agent-hook-targets.json")
         let registry = AgentLiveDiskReader.readRegistry(at: registryURL)
         let inspections = AgentID.allCases.map { agent -> AgentConnectionInspection in
             let inspected = AgentLiveDiskReader.inspect(
@@ -1488,7 +1553,7 @@ final class LetItBrewAppModel: ObservableObject {
         return InitialAgentLaunch(decision: decision, inspections: inspections)
     }
 
-    private nonisolated static func configuredTarget(
+    nonisolated static func configuredTarget(
         agent: AgentID,
         home: URL,
         environment: [String: String]
@@ -1580,7 +1645,7 @@ final class LetItBrewAppModel: ObservableObject {
     private nonisolated static func exactTargetSelection(
         agent: AgentID, home: URL, environment: [String: String]
     ) throws -> ExactTargetSelection {
-        let registryURL = home.appendingPathComponent("Library/Application Support/LetItBrew/agent-hook-targets.json")
+        let registryURL = home.appendingPathComponent("Library/Application Support/Snoozy/agent-hook-targets.json")
         let registry: AgentInstallRegistry?
         if FileManager.default.fileExists(atPath: registryURL.path) {
             registry = try JSONDecoder().decode(AgentInstallRegistry.self, from: Data(contentsOf: registryURL))
@@ -1717,7 +1782,7 @@ final class LetItBrewAppModel: ObservableObject {
                 id: id,
                 name: name,
                 state: .actionNeeded,
-                details: ["Disconnected. Choose Connect to use this agent with Let It Brew."],
+                details: ["Disconnected. Choose Connect to use this agent with Snoozy."],
                 disposition: .intentionallyDisconnected
             )
         case .healthy, .needsConnection:
@@ -1726,8 +1791,8 @@ final class LetItBrewAppModel: ObservableObject {
                 name: name,
                 state: .couldNotConnect,
                 details: [
-                    "Let It Brew’s hooks are still present, so disconnect did not finish.",
-                    "Let It Brew will not repair or reinstall them. Choose Disconnect again to retry, or Connect to keep using this agent.",
+                    "Snoozy’s hooks are still present, so disconnect did not finish.",
+                    "Snoozy will not repair or reinstall them. Choose Disconnect again to retry, or Connect to keep using this agent.",
                 ] + (mutationGuidance ?? []),
                 disposition: .disconnectFailed
             )
@@ -1737,7 +1802,7 @@ final class LetItBrewAppModel: ObservableObject {
                 name: name,
                 state: .actionNeeded,
                 details: details + [
-                    "Let It Brew will not repair or reinstall this connection. Fix the file, then choose Disconnect again, or choose Connect to keep using this agent."
+                    "Snoozy will not repair or reinstall this connection. Fix the file, then choose Disconnect again, or choose Connect to keep using this agent."
                 ] + (mutationGuidance ?? []),
                 disposition: .disconnectFailed
             )
@@ -1797,14 +1862,14 @@ final class LetItBrewAppModel: ObservableObject {
                         id: "claude", name: "Claude Code", state: .couldNotConnect,
                         details: connectionFailureDetails(
                             mutation,
-                            fallback: ["Let It Brew could not add its Claude Code hooks."]
+                            fallback: ["Snoozy could not add its Claude Code hooks."]
                         )
                     ))
                 case .healthy:
                     if !presentation.isConnected {
                         health.append(AgentHookHealth(
                             id: "claude", name: "Claude Code", state: .couldNotConnect,
-                            details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its Claude Code connection."])
+                            details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its Claude Code connection."])
                         ))
                     } else {
                         if presentation.changedVendorBytes { changedAgents.append("Claude Code") }
@@ -1862,14 +1927,14 @@ final class LetItBrewAppModel: ObservableObject {
                         id: "codex", name: "Codex", state: .couldNotConnect,
                         details: connectionFailureDetails(
                             mutation,
-                            fallback: ["Let It Brew could not add its Codex hooks."]
+                            fallback: ["Snoozy could not add its Codex hooks."]
                         )
                     ))
                 case .healthy:
                     if !presentation.isConnected {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .couldNotConnect,
-                            details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its Codex connection."])
+                            details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its Codex connection."])
                         ))
                     } else {
                     if presentation.changedVendorBytes { changedAgents.append("Codex") }
@@ -1895,7 +1960,7 @@ final class LetItBrewAppModel: ObservableObject {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .actionNeeded,
                             details: [
-                                "In Codex, type /hooks and approve Let It Brew.",
+                                "In Codex, type /hooks and approve Snoozy.",
                                 "Then restart Codex sessions that were already open.",
                             ]
                         ))
@@ -1903,7 +1968,7 @@ final class LetItBrewAppModel: ObservableObject {
                         health.append(AgentHookHealth(
                             id: "codex", name: "Codex", state: .couldNotConnect,
                             details: [
-                                "Let It Brew added its hooks but couldn’t verify Codex approval.",
+                                "Snoozy added its hooks but couldn’t verify Codex approval.",
                                 "Open Codex, then try again.",
                             ]
                         ))
@@ -1930,7 +1995,7 @@ final class LetItBrewAppModel: ObservableObject {
 
         for agent in [AgentID.opencode, .copilot, .pi, .cursor, .gemini, .qwen, .kimi] where agentIDs.contains(agent.rawValue) {
             if disconnected.contains(agent.rawValue) {
-                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .actionNeeded, details: ["Disconnected. Choose Connect to use this agent with Let It Brew."], disposition: .intentionallyDisconnected))
+                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .actionNeeded, details: ["Disconnected. Choose Connect to use this agent with Snoozy."], disposition: .intentionallyDisconnected))
                 continue
             }
             if mutationGuidance != nil {
@@ -1944,7 +2009,7 @@ final class LetItBrewAppModel: ObservableObject {
                 if presentation.changedVendorBytes { changedAgents.append(agent.displayName) }
                 health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .connected, details: []))
             } else {
-                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .couldNotConnect, details: connectionFailureDetails(mutation, fallback: ["Let It Brew could not prepare its \(agent.displayName) connection."])))
+                health.append(AgentHookHealth(id: agent.rawValue, name: agent.displayName, state: .couldNotConnect, details: connectionFailureDetails(mutation, fallback: ["Snoozy could not prepare its \(agent.displayName) connection."])))
             }
         }
 
@@ -2068,7 +2133,10 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func runDaemonRecovery(trigger: DaemonRecoveryTrigger) {
-        guard daemonRecoveryTask == nil else { return }
+        guard let trigger = daemonRecoveryRequests.request(
+            trigger,
+            whileRunning: daemonRecoveryTask != nil
+        ) else { return }
 
         let context: DaemonRecoveryContext
         do {
@@ -2085,6 +2153,7 @@ final class LetItBrewAppModel: ObservableObject {
         daemonConnection?.invalidate()
         daemonConnection = nil
         daemonAvailable = false
+        daemonReconnectGrace.recoveryStarted()
         daemonHandshakeInFlight = false
         daemonHoldRequestState.replaceConnection()
         settleLowPowerOwnershipIfItMayHaveChanged()
@@ -2099,9 +2168,10 @@ final class LetItBrewAppModel: ObservableObject {
             stateObserver: { [weak self] state in
                 Task { @MainActor in
                     guard let self,
-                          self.daemonRecoveryGeneration == generation
+                          self.daemonRecoveryGeneration == generation,
+                          !self.daemonRecoveryRequests.runningIsSuperseded
                     else { return }
-                    self.applyDaemonRecoveryState(state)
+                    self.applyDaemonRecoveryState(state, trigger: trigger)
                 }
             }
         )
@@ -2115,7 +2185,14 @@ final class LetItBrewAppModel: ObservableObject {
                   self.daemonRecoveryGeneration == generation
             else { return }
             self.daemonRecoveryTask = nil
-            self.applyDaemonRecoveryState(finalState)
+            if let next = self.daemonRecoveryRequests.next(),
+               !self.uninstallInProgress,
+               !self.updateBlocksOtherActions,
+               !self.automaticUpdateInProgress {
+                self.runDaemonRecovery(trigger: next)
+                return
+            }
+            self.applyDaemonRecoveryState(finalState, trigger: trigger)
             if finalState == .ready {
                 self.connectToDaemon()
             }
@@ -2124,6 +2201,17 @@ final class LetItBrewAppModel: ObservableObject {
 
     private func applyDaemonRecoveryState(_ state: DaemonRecoveryState) {
         daemonRecoveryState = state
+    }
+
+    private func applyDaemonRecoveryState(
+        _ state: DaemonRecoveryState,
+        trigger: DaemonRecoveryTrigger
+    ) {
+        applyDaemonRecoveryState(DaemonApprovalContinuity.shown(
+            previous: daemonRecoveryState,
+            next: state,
+            trigger: trigger
+        ))
     }
 
     private func apply(_ snapshot: LetItBrewSnapshot) {
@@ -2231,7 +2319,7 @@ final class LetItBrewAppModel: ObservableObject {
             timeout: 2
         ) {
             markDaemonUnavailable(
-                "The background helper did not confirm the sleep-hold change in time."
+                "The closed-lid service did not confirm the sleep-hold change in time."
             )
         }
 
@@ -2267,11 +2355,11 @@ final class LetItBrewAppModel: ObservableObject {
 
         let systemSettled = powerAssertion.setSystemHold(
             hold.system,
-            reason: "Let It Brew: \(decision.reason)"
+            reason: "Snoozy: \(decision.reason)"
         )
         let displaySettled = powerAssertion.setDisplayHold(
             intent.display,
-            reason: "Let It Brew: \(decision.reason)"
+            reason: "Snoozy: \(decision.reason)"
         )
         synchronizeDaemonHold()
         updateLowPowerRequest(snapshot: snapshot)
@@ -2293,6 +2381,15 @@ final class LetItBrewAppModel: ObservableObject {
            !daemonHandshakeInFlight,
            daemonRecoveryTask == nil {
             connectToDaemon()
+        }
+
+        if keepWorkingWithLidClosed,
+           !daemonWasHealthyThisRun,
+           !daemonAvailable,
+           DaemonApprovalContinuity.awaitsRecheck(daemonRecoveryState),
+           Date().timeIntervalSince(lastDaemonRecheck) >= 5 {
+            lastDaemonRecheck = Date()
+            refreshBackgroundHelper(trigger: .recheck)
         }
 
         releaseConstraint = if !decision.wantedBy.isEmpty {
@@ -2335,13 +2432,13 @@ final class LetItBrewAppModel: ObservableObject {
             isWaitingForYou: sessions.contains(where: \.isWaiting)
         )
         let waitingCount = sessions.count(where: \.isWaiting)
-        iconState = BrewIconState.resolve(
+        mood = SnoozyMood.resolve(
             isPaused: isPaused,
             isKeepingAwake: isKeepingAwake,
             isWaitingForYou: waitingCount > 0
         )
         menuBarToolTip = MenuBarToolTipCopy.resolve(
-            state: iconState,
+            mood: mood,
             workingCount: sessions.count(where: \.isWorking),
             waitingCount: waitingCount,
             isKeepingAwake: isKeepingAwake,
@@ -2419,6 +2516,7 @@ final class LetItBrewAppModel: ObservableObject {
                     case .success:
                         self.daemonWasHealthyThisRun = true
                         self.daemonAvailable = true
+                        self.daemonReconnectGrace.connected()
                         self.applyDaemonRecoveryState(.ready)
                         self.nextDaemonHealthCheck = .distantPast
                         self.synchronizeDaemonHold()
@@ -2463,6 +2561,7 @@ final class LetItBrewAppModel: ObservableObject {
                 else { return }
                 switch result {
                 case .success:
+                    self.daemonReconnectGrace.holdSyncConfirmed()
                     self.nextDaemonHealthCheck = Date().addingTimeInterval(desired ? 5 : 15)
                     self.updateHoldOwnership()
                     if self.requestedLidHold != desired {
@@ -2513,7 +2612,7 @@ final class LetItBrewAppModel: ObservableObject {
             lowPowerSwitchRefused = false
         }
         if lowPowerRequestState.expireRequestIfTimedOut(at: now, timeout: 5) {
-            Self.logger.error("The background helper did not confirm the Low Power Mode change in time.")
+            Self.logger.error("The closed-lid service did not confirm the Low Power Mode change in time.")
         }
         synchronizeLowPowerHold(now: now)
     }
@@ -2573,6 +2672,11 @@ final class LetItBrewAppModel: ObservableObject {
     }
 
     private func markDaemonUnavailable(_ message: String) {
+        if daemonAvailable {
+            daemonReconnectGrace.connectionLost()
+        } else {
+            daemonReconnectGrace.connectFailed()
+        }
         daemonAvailable = false
         applyDaemonRecoveryState(.retryableFailure(.handshakeFailed(
             message: message
@@ -2603,7 +2707,7 @@ final class LetItBrewAppModel: ObservableObject {
             && daemonHoldRequestState.releaseConfirmationRequired
             && !daemonHoldRequestState.isReleaseConfirmed
         if !systemReleased || !displayReleased || daemonReleaseUnconfirmed {
-            holdReleaseFailure = "Let It Brew could not confirm that every sleep hold was released. Try again or quit Let It Brew."
+            holdReleaseFailure = "Snoozy could not confirm that every sleep hold was released. Try again or quit Snoozy."
         } else {
             holdReleaseFailure = nil
         }
@@ -2620,8 +2724,8 @@ final class LetItBrewAppModel: ObservableObject {
         phoneAlertHoldGrace.end()
         requestedSystemHold = false
         requestedLidHold = false
-        powerAssertion.setSystemHold(false, reason: "Let It Brew quit")
-        powerAssertion.setDisplayHold(false, reason: "Let It Brew quit")
+        powerAssertion.setSystemHold(false, reason: "Snoozy quit")
+        powerAssertion.setDisplayHold(false, reason: "Snoozy quit")
         synchronizeDaemonHold()
         updateHoldOwnership()
         Task { [weak self] in
@@ -2741,7 +2845,7 @@ final class LetItBrewAppModel: ObservableObject {
             requestedSystemHold = false
             let released = powerAssertion.setSystemHold(
                 false,
-                reason: "Let It Brew: phone alerts sent"
+                reason: "Snoozy: phone alerts sent"
             )
             updateHoldReleaseFailure(systemReleased: released, displayReleased: true)
         }

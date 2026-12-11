@@ -2,7 +2,7 @@ import Foundation
 import Testing
 @testable import LetItBrewCore
 
-private let cli = "/opt/letitbrew"
+private let cli = "/opt/snoozy"
 
 private func jsonObject(_ data: Data) throws -> [String: Any] {
     try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
@@ -59,7 +59,7 @@ private func makeHelper() throws -> (url: URL, log: URL, directory: URL) {
     #expect(groups[0]["matcher"] == nil)
     let entry = try #require((groups[0]["hooks"] as? [[String: Any]])?.first)
     #expect(entry["timeout"] as? Int == 5_000)
-    #expect(entry["name"] as? String == "Let It Brew")
+    #expect(entry["name"] as? String == "Snoozy")
     let command = try #require(entry["command"] as? String)
     #expect(command.contains("hook gemini Stop >/dev/null 2>&1"))
     #expect(command.hasSuffix(HookFile.ownershipComment(marker: GeminiHooks.marker)))
@@ -84,7 +84,7 @@ func claudeStyleAdaptersKeepForeignSettingsAndRoundTrip(adapter: ClaudeStyleHook
     let twice = try adapter.install(into: once, cliPath: cli)
     #expect(try jsonObject(once) as NSDictionary == jsonObject(twice) as NSDictionary)
     #expect(adapter.report(for: once, cliPath: cli).isHealthy)
-    #expect(!adapter.report(for: once, cliPath: "/moved/letitbrew").isHealthy)
+    #expect(!adapter.report(for: once, cliPath: "/moved/snoozy").isHealthy)
 
     let removed = try adapter.remove(from: twice)
     #expect(try jsonObject(removed) as NSDictionary == jsonObject(foreign) as NSDictionary)
@@ -99,7 +99,7 @@ func claudeStyleAdaptersRefuseWhatTheyCannotRoundTrip(adapter: ClaudeStyleHooks)
         }
     }
     #expect(throws: ClaudeHooks.RelativeCLIPath.self) {
-        try adapter.install(into: nil, cliPath: "relative/letitbrew")
+        try adapter.install(into: nil, cliPath: "relative/snoozy")
     }
 }
 
@@ -135,7 +135,7 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
 }
 
 @Test func cursorPromptStillRepliesWhenTheHelperIsGone() throws {
-    let result = try run(try CursorHooks.hookCommand(event: "beforeSubmitPrompt", cliPath: "/nonexistent/letitbrew"))
+    let result = try run(try CursorHooks.hookCommand(event: "beforeSubmitPrompt", cliPath: "/nonexistent/snoozy"))
     #expect(result.status == 0)
     #expect(result.stdout == "{\"continue\":true}\n")
 }
@@ -152,7 +152,7 @@ func claudeStyleCommandsAreSilentAndFailOpen(adapter: ClaudeStyleHooks) throws {
     #expect((hooks["stop"] as? [Any])?.count == 2)
     #expect((hooks["preToolUse"] as? [Any])?.count == 1)
     #expect(CursorHooks.report(for: once, cliPath: cli).isHealthy)
-    #expect(!CursorHooks.report(for: once, cliPath: "/moved/letitbrew").isHealthy)
+    #expect(!CursorHooks.report(for: once, cliPath: "/moved/snoozy").isHealthy)
 
     let removed = try CursorHooks.remove(from: twice)
     #expect(try jsonObject(removed) as NSDictionary == jsonObject(foreign) as NSDictionary)

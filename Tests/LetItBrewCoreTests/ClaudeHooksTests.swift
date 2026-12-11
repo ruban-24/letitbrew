@@ -27,11 +27,11 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func hookCommandPinsExitZeroAndCarriesTheMarker() throws {
-    let command = try ClaudeHooks.hookCommand(event: "PreToolUse", cliPath: "/opt/letitbrew")
+    let command = try ClaudeHooks.hookCommand(event: "PreToolUse", cliPath: "/opt/snoozy")
     #expect(command.contains("hook claude PreToolUse"))
     #expect(command.contains(">/dev/null 2>&1"))
     #expect(command.hasSuffix(HookFile.ownershipComment(marker: ClaudeHooks.marker)))
-    #expect(command.contains(ClaudeHooks.shellSingleQuoted("/opt/letitbrew")))
+    #expect(command.contains(ClaudeHooks.shellSingleQuoted("/opt/snoozy")))
     #expect(command.contains(ClaudeHooks.shellSingleQuoted(ClaudeHooks.fallbackCLIPath)))
     #expect(!command.contains("command -v"))
     #expect(!command.contains("which "))
@@ -39,12 +39,12 @@ private func requireSoleOwnedEntry(
 
 @Test func hookCommandRejectsARelativeCLIPath() {
     #expect(throws: ClaudeHooks.RelativeCLIPath.self) {
-        _ = try ClaudeHooks.hookCommand(event: "PreToolUse", cliPath: "relative/letitbrew")
+        _ = try ClaudeHooks.hookCommand(event: "PreToolUse", cliPath: "relative/snoozy")
     }
 }
 
 @Test func installsIntoAnAbsentFile() throws {
-    let root = try object(ClaudeHooks.install(into: nil, cliPath: "/opt/letitbrew"))
+    let root = try object(ClaudeHooks.install(into: nil, cliPath: "/opt/snoozy"))
     let hooks = try #require(root["hooks"] as? [String: Any])
     #expect(Set(hooks.keys) == Set(ClaudeHooks.events))
     _ = try requireSoleOwnedEntry(root, event: "Stop")
@@ -64,7 +64,7 @@ private func requireSoleOwnedEntry(
         "hooks": ["PreToolUse": [rtkGroup, notifierGroup]],
     ] as [String: Any])
 
-    let root = try object(try ClaudeHooks.install(into: existing, cliPath: "/opt/letitbrew"))
+    let root = try object(try ClaudeHooks.install(into: existing, cliPath: "/opt/snoozy"))
     let model = try #require(root["model"] as? String)
     #expect(model == "opus")
     let installedPermissions = try #require(root["permissions"] as? NSDictionary)
@@ -88,8 +88,8 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func everyEventGetsExactlyOneOwnedEntryAcrossInstallAndReinstall() throws {
-    let once = try ClaudeHooks.install(into: nil, cliPath: "/opt/letitbrew")
-    let twice = try ClaudeHooks.install(into: once, cliPath: "/opt/letitbrew")
+    let once = try ClaudeHooks.install(into: nil, cliPath: "/opt/snoozy")
+    let twice = try ClaudeHooks.install(into: once, cliPath: "/opt/snoozy")
 
     for pass in [once, twice] {
         let root = try object(pass)
@@ -97,7 +97,7 @@ private func requireSoleOwnedEntry(
             let (group, entry) = try requireSoleOwnedEntry(root, event: event)
             let command = try #require(entry["command"] as? String)
             #expect(command.hasSuffix(HookFile.ownershipComment(marker: ClaudeHooks.marker)))
-            #expect(command.contains("/opt/letitbrew"))
+            #expect(command.contains("/opt/snoozy"))
             let timeout = try #require(entry["timeout"] as? Int)
             #expect(timeout == 5)
             if ClaudeHooks.matcherEvents.contains(event) {
@@ -111,20 +111,20 @@ private func requireSoleOwnedEntry(
 }
 
 @Test func reinstallReplacesAStalePath() throws {
-    let old = try ClaudeHooks.install(into: nil, cliPath: "/old/letitbrew")
-    let new = try ClaudeHooks.install(into: old, cliPath: "/new/letitbrew")
+    let old = try ClaudeHooks.install(into: nil, cliPath: "/old/snoozy")
+    let new = try ClaudeHooks.install(into: old, cliPath: "/new/snoozy")
     let root = try object(new)
     let (_, entry) = try requireSoleOwnedEntry(root, event: "PreToolUse")
     let command = try #require(entry["command"] as? String)
-    #expect(command.contains("/new/letitbrew"))
-    #expect(!command.contains("/old/letitbrew"))
+    #expect(command.contains("/new/snoozy"))
+    #expect(!command.contains("/old/snoozy"))
 }
 
 @Test func installSweepsOursOutOfEventsWeNoLongerUse() throws {
     let orphan = Data("""
-    {"hooks":{"LegacyEvent":[{"hooks":[{"type":"command","command":"x; : # __letitbrew_hook"}]}]}}
+    {"hooks":{"LegacyEvent":[{"hooks":[{"type":"command","command":"x; : # __snoozy_hook"}]}]}}
     """.utf8)
-    let root = try object(try ClaudeHooks.install(into: orphan, cliPath: "/opt/letitbrew"))
+    let root = try object(try ClaudeHooks.install(into: orphan, cliPath: "/opt/snoozy"))
     let hooks = try #require(root["hooks"] as? [String: Any])
     #expect(hooks["LegacyEvent"] == nil)
 }
@@ -141,7 +141,7 @@ private func requireSoleOwnedEntry(
         "hooks": ["PreToolUse": [rtkGroup, notifierGroup]],
     ] as [String: Any])
 
-    let installed = try ClaudeHooks.install(into: existing, cliPath: "/opt/letitbrew")
+    let installed = try ClaudeHooks.install(into: existing, cliPath: "/opt/snoozy")
     let root = try object(try ClaudeHooks.remove(from: installed))
 
     let model = try #require(root["model"] as? String)
@@ -159,7 +159,7 @@ private func requireSoleOwnedEntry(
 
 @Test func removeDropsTheHooksKeyWhenNothingElseRemains() throws {
     let installed = try ClaudeHooks.install(into: Data(#"{"model":"opus"}"#.utf8),
-                                            cliPath: "/opt/letitbrew")
+                                            cliPath: "/opt/snoozy")
     let root = try object(try ClaudeHooks.remove(from: installed))
     #expect(root["hooks"] == nil)
     let model = try #require(root["model"] as? String)
@@ -174,7 +174,7 @@ private func requireSoleOwnedEntry(
     ]
     for data in malformed {
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
-            _ = try ClaudeHooks.install(into: data, cliPath: "/opt/letitbrew")
+            _ = try ClaudeHooks.install(into: data, cliPath: "/opt/snoozy")
         }
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
             _ = try ClaudeHooks.remove(from: data)
@@ -189,7 +189,7 @@ private func requireSoleOwnedEntry(
     ]
     for data in malformed {
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
-            _ = try ClaudeHooks.install(into: data, cliPath: "/opt/letitbrew")
+            _ = try ClaudeHooks.install(into: data, cliPath: "/opt/snoozy")
         }
         #expect(throws: ClaudeHooks.SettingsUnreadable.self) {
             _ = try ClaudeHooks.remove(from: data)
@@ -200,7 +200,7 @@ private func requireSoleOwnedEntry(
 @Test func malformedEventValueNamesTheOffendingEventInTheError() {
     let data = Data(#"{"hooks":{"PreToolUse":"not an array"}}"#.utf8)
     #expect(throws: ClaudeHooks.SettingsUnreadable(event: "PreToolUse")) {
-        _ = try ClaudeHooks.install(into: data, cliPath: "/opt/letitbrew")
+        _ = try ClaudeHooks.install(into: data, cliPath: "/opt/snoozy")
     }
     #expect(throws: ClaudeHooks.SettingsUnreadable(event: "PreToolUse")) {
         _ = try ClaudeHooks.remove(from: data)

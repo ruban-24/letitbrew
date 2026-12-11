@@ -392,6 +392,7 @@ private extension DaemonRecoveryState {
 
 @Test(arguments: [
     DaemonRecoveryTrigger.automaticLaunch,
+    .appActivated,
     .userRequestedRetry,
     .userRequestedSetup,
 ])
@@ -710,10 +711,6 @@ func buildChangeWithoutAuthenticatedSameProtocolReadinessNeverUnregisters(
         )),
         DaemonRecoveryFailure.reconciliationBlocked(message: "restore debt remains")
     ),
-    (
-        DaemonHandshakeResult.timedOut,
-        DaemonRecoveryFailure.handshakeTimedOut
-    ),
 ])
 func sameBuildFailuresDoNotAutomaticallyRefresh(
     handshake: DaemonHandshakeResult,
@@ -742,6 +739,7 @@ func sameBuildFailuresDoNotAutomaticallyRefresh(
 
 @Test(arguments: [
     DaemonRecoveryTrigger.automaticLaunch,
+    .appActivated,
     .userRequestedRetry,
     .userRequestedSetup,
 ])
@@ -785,7 +783,7 @@ func blockedReconciliationNeverStopsTheDaemon(
     )
     let approvalService = FakeServiceController(events: approvalEvents)
     let approvalRecovery = coordinator(
-        handshakes: [.approvalRequired(message: "Enable Let It Brew in Background Items.")],
+        handshakes: [.approvalRequired(message: "Enable Snoozy in Background Items.")],
         persistence: approvalPersistence,
         service: approvalService,
         events: approvalEvents
@@ -807,7 +805,7 @@ func blockedReconciliationNeverStopsTheDaemon(
     let failure = await failureRecovery.run(context: context())
 
     #expect(approval == .approvalRequired(
-        message: "Enable Let It Brew in Background Items."
+        message: "Enable Snoozy in Background Items."
     ))
     let presentation = DaemonRecoveryPresentation(state: approval)
     #expect(presentation.actions == [.openBackgroundItems])
@@ -834,7 +832,7 @@ func blockedReconciliationNeverStopsTheDaemon(
     let result = await recovery.run(context: context(eligible: false))
 
     #expect(result == .ineligible(
-        message: "Run the correctly signed Let It Brew app directly from /Applications."
+        message: "Run the correctly signed Snoozy app directly from /Applications."
     ))
     #expect(events.events == ["state:ineligible"])
     #expect(persistence.healthyWrites.isEmpty)
@@ -930,4 +928,305 @@ func blockedReconciliationNeverStopsTheDaemon(
         #expect(presentation.showsProgress == progress)
         #expect(presentation.requiresAttention == attention)
     }
+}
+
+@Test func healthyLaunchWhoseFirstHoldSyncIsLostNeverAsksToFinishClosedLidSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper did not confirm the sleep-hold change in time."
+    ))
+    var grace = ClosedLidReconnectGrace()
+    var shown: [Bool] = []
+    func observe(_ state: DaemonRecoveryState) {
+        shown.append(ClosedLidSetupAttentionPolicy.needsAttention(
+            closedLidEnabled: true,
+            recoveryState: state,
+            reconnectPending: grace.isPending
+        ))
+    }
+
+    grace.recoveryStarted()
+    observe(.checking)
+    observe(.ready)
+    grace.connected()
+    observe(.ready)
+    grace.connectionLost()
+    observe(lostConnection)
+    grace.connected()
+    observe(.ready)
+
+    #expect(shown == [false, false, false, false, false])
+}
+
+@Test func onceTheStartupCheckSettlesALostConnectionAsksToFinishClosedLidSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper did not confirm the sleep-hold change in time."
+    ))
+    var grace = ClosedLidReconnectGrace()
+    grace.recoveryStarted()
+    grace.connected()
+    grace.holdSyncConfirmed()
+    grace.connectionLost()
+
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: lostConnection,
+        reconnectPending: grace.isPending
+    ))
+}
+
+@Test func aRecoveryLaterInTheSessionGetsNoQuietReconnect() {
+    var grace = ClosedLidReconnectGrace()
+    grace.recoveryStarted()
+    grace.connected()
+    grace.holdSyncConfirmed()
+    grace.recoveryStarted()
+    grace.connected()
+    grace.connectionLost()
+
+    #expect(!grace.isPending)
+}
+
+@Test func closedLidServiceThatKeepsRefusingHoldSyncsStillAsksToFinishSetup() {
+    let lostConnection = DaemonRecoveryState.retryableFailure(.handshakeFailed(
+        message: "The background helper refused the sleep-hold change."
+    ))
+    var grace = ClosedLidReconnectGrace()
+    grace.connected()
+    grace.connectionLost()
+    grace.connected()
+    grace.connectionLost()
+
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: lostConnection,
+        reconnectPending: grace.isPending
+    ))
+}
+
+@Test func failedReconnectSettlesTheClosedLidCard() {
+    var grace = ClosedLidReconnectGrace()
+    grace.connected()
+    grace.connectionLost()
+    grace.connectFailed()
+
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: .retryableFailure(.handshakeFailed(message: "Reconnect failed")),
+        reconnectPending: grace.isPending
+    ))
+}
+
+@Test(arguments: [
+    DaemonRecoveryState.retryableFailure(.explicitSetupRequired(message: "Set up")),
+    .retryableFailure(.handshakeFailed(message: "Reconnect failed")),
+    .approvalRequired(message: "Approve"),
+    .ineligible(message: "Move to Applications"),
+])
+func settledClosedLidFailuresStillAskToFinishSetup(state: DaemonRecoveryState) {
+    #expect(ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: true,
+        recoveryState: state,
+        reconnectPending: false
+    ))
+    #expect(!ClosedLidSetupAttentionPolicy.needsAttention(
+        closedLidEnabled: false,
+        recoveryState: state,
+        reconnectPending: false
+    ))
+}
+
+@Test(arguments: [
+    DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+    .timedOut,
+])
+func activationNeverRegistersAServiceTheUserHasNotSetUp(
+    handshake: DaemonHandshakeResult
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [handshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .retryableFailure(.explicitSetupRequired(
+        message: "Choose Set Up to enable closed-lid support on this Mac."
+    )))
+    #expect(!events.events.contains("start"))
+    #expect(!events.events.contains("stop"))
+}
+
+@Test func turnOnRegistersAServiceTheUserHasNotSetUp() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid"), expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .userRequestedSetup)
+
+    #expect(result == .ready)
+    #expect(events.events.contains("start"))
+}
+
+@Test func activationStillRepairsAServiceThatWasSetUpBefore() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid"), expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .ready)
+    #expect(events.events.contains("start"))
+}
+
+@Test func activationAcceptsAServiceTheUserJustAllowed() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .appActivated)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("start"))
+}
+
+@Test(arguments: [
+    DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+    .timedOut,
+])
+func aSilentSetUpServiceAtLaunchIsRegisteredOnceToLearnItNeedsApproval(
+    handshake: DaemonHandshakeResult
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: expectedIdentity),
+        events: events
+    )
+    let service = FakeServiceController(
+        startResults: [.approvalRequired(message: "Allow Snoozy in Login Items.")],
+        events: events
+    )
+    let recovery = coordinator(
+        handshakes: [handshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .automaticLaunch)
+
+    #expect(result == .approvalRequired(message: "Allow Snoozy in Login Items."))
+    #expect(events.events.filter { $0 == "start" }.count == 1)
+    #expect(!events.events.contains("stop"))
+    #expect(persistence.attemptWrites.isEmpty)
+}
+
+@Test func aSilentNeverSetUpServiceAtLaunchIsStillNotRegistered() async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(
+        snapshot: snapshot(healthy: nil),
+        events: events
+    )
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [.failed(message: "XPC connection invalid")],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    _ = await recovery.run(context: context(), trigger: .automaticLaunch)
+
+    #expect(!events.events.contains("start"))
+}
+
+@Test(arguments: [
+    snapshot(healthy: nil),
+    snapshot(healthy: expectedIdentity),
+    snapshot(healthy: oldIdentity),
+    snapshot(healthy: oldIdentity, attempt: expectedIdentity),
+])
+func aRecheckNeverRegistersOrStopsTheService(
+    persisted: DaemonRecoveryPersistenceSnapshot
+) async {
+    for handshake in [
+        DaemonHandshakeResult.failed(message: "XPC connection invalid"),
+        .timedOut,
+        staleHandshake,
+    ] {
+        let events = RecoveryEventLog()
+        let persistence = FakeRecoveryPersistence(snapshot: persisted, events: events)
+        let service = FakeServiceController(events: events)
+        let recovery = coordinator(
+            handshakes: [handshake],
+            persistence: persistence,
+            service: service,
+            events: events
+        )
+
+        let result = await recovery.run(context: context(), trigger: .recheck)
+
+        #expect(result != .ready)
+        #expect(!events.events.contains("start"))
+        #expect(!events.events.contains("stop"))
+        #expect(!events.events.contains { $0.hasPrefix("prepare:") })
+        #expect(persistence.attemptWrites.isEmpty)
+    }
+}
+
+@Test(arguments: [
+    snapshot(healthy: nil),
+    snapshot(healthy: expectedIdentity),
+])
+func aRecheckFindsTheServiceRunningOnceTheUserAllowsIt(
+    persisted: DaemonRecoveryPersistenceSnapshot
+) async {
+    let events = RecoveryEventLog()
+    let persistence = FakeRecoveryPersistence(snapshot: persisted, events: events)
+    let service = FakeServiceController(events: events)
+    let recovery = coordinator(
+        handshakes: [expectedHandshake],
+        persistence: persistence,
+        service: service,
+        events: events
+    )
+
+    let result = await recovery.run(context: context(), trigger: .recheck)
+
+    #expect(result == .ready)
+    #expect(!events.events.contains("start"))
 }

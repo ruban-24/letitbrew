@@ -38,7 +38,7 @@ jobs:
       - name: Test agent hook contracts
         env:
           LETITBREW_TEST_AGENT_HOOK_SLEEP_DISABLED_BASELINE: "0"
-        run: scripts/test-agent-hook-contracts.sh .build/debug/letitbrew
+        run: scripts/test-agent-hook-contracts.sh .build/debug/snoozy
 
       - name: Run Swift tests
         env:

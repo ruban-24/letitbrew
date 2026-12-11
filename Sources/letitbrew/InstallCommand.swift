@@ -35,7 +35,7 @@ private final class CommandFilesystem {
 
     init(environment: [String: String] = ProcessInfo.processInfo.environment) throws {
         if let raw = environment["LETITBREW_TEST_HOME"] {
-            guard !raw.isEmpty, raw.hasPrefix("/") else { throw UnsafeTarget(path: "LETITBREW_TEST_HOME must be an absolute path") }
+            guard !raw.isEmpty, raw.hasPrefix("/") else { throw UnsafeTarget(path: "the test home must be an absolute path") }
             let anchor = try DirectoryAnchor.openNoFollow(at: URL(fileURLWithPath: raw).standardizedFileURL)
             self.anchor = anchor; testHome = anchor; homeURL = anchor.displayURL; adapterEnvironment = [:]
         } else {
@@ -52,7 +52,7 @@ private final class CommandFilesystem {
     }
 
     func registryTarget() throws -> ExactFileTarget {
-        try target(at: homeURL.appendingPathComponent("Library/Application Support/LetItBrew/agent-hook-targets.json"), resolvingParentSymlinks: true)
+        try target(at: homeURL.appendingPathComponent("Library/Application Support/Snoozy/agent-hook-targets.json"), resolvingParentSymlinks: true)
     }
 
     func recordedTarget(_ path: String) throws -> ExactFileTarget {
@@ -157,7 +157,7 @@ func runInstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                 print("\(agent.displayName): installed")
             } catch { failure(agent, target, error, .install); failures += 1 }
         }
-    } catch { FileHandle.standardError.write(Data("Let It Brew: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
+    } catch { FileHandle.standardError.write(Data("snoozy: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
     return failures == 0 ? 0 : 1
 }
 
@@ -181,8 +181,11 @@ func runUninstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                         try AtomicFile.remove(observed, expectedData: existing, hooks: hooks)
                     } else if !(try validate(agent: agent, data: existing, cli: cli)).isAbsent {
                         try throwTestFault("vendor-remove", filesystem: filesystem)
-                        let output = try replacement(agent: agent, data: existing, cli: cli, removing: true)!
-                        _ = try AtomicFile.write(output, replacing: observed)
+                        if let output = try replacement(agent: agent, data: existing, cli: cli, removing: true) {
+                            _ = try AtomicFile.write(output, replacing: observed)
+                        } else {
+                            try AtomicFile.remove(observed, expectedData: existing)
+                        }
                     }
                 }
                 try throwTestFault("registry-clear", filesystem: filesystem)
@@ -191,7 +194,7 @@ func runUninstall(agents: Set<AgentID> = Set(AgentID.allCases)) -> Int32 {
                 print("\(agent.displayName): hooks removed")
             } catch { failure(agent, target, error, .uninstall); failures += 1 }
         }
-    } catch { FileHandle.standardError.write(Data("Let It Brew: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
+    } catch { FileHandle.standardError.write(Data("snoozy: registry refused before configuration mutation (\(error)).\n".utf8)); return 1 }
     return failures == 0 ? 0 : 1
 }
 
@@ -248,7 +251,7 @@ private func doctorLease() -> Bool {
     switch SleepWatchdogDebtCheck.status(at: OsascriptSleepWatchdog.defaultLeaseURL) {
     case .none: print("Lid-closed watchdog: no active lease"); return true
     case .held(let debt): print("Lid-closed watchdog: held (watchdog pid \(debt.watchdogPID), armed by app pid \(debt.appPID))"); return true
-    case .orphaned: print("Lid-closed watchdog: ORPHANED — run `letitbrew repair` to fix."); return false
-    case .unreadable: print("Lid-closed watchdog: UNREADABLE lease — run `letitbrew repair`."); return false
+    case .orphaned: print("Lid-closed watchdog: ORPHANED — run `snoozy repair` to fix."); return false
+    case .unreadable: print("Lid-closed watchdog: UNREADABLE lease — run `snoozy repair`."); return false
     }
 }

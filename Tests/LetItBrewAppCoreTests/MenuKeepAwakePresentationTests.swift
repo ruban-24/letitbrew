@@ -100,5 +100,5 @@ private func agentRows(_ states: [MenuSessionState]) -> [MenuSessionPresentation
 
 @Test func pausedCaptionExplainsThatStartingResumes() {
     #expect(MenuKeepAwakePresentationPolicy.pausedCaption
-            == "Starting one turns Let It Brew back on.")
+            == "Starting one turns Snoozy back on.")
 }

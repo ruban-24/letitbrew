@@ -3,9 +3,9 @@ import Foundation
 import LetItBrewCore
 
 let holdUsage = """
-Usage: letitbrew hold -- <command> [args...]
-       letitbrew hold --pid <pid>
-       letitbrew hold
+Usage: snoozy hold -- <command> [args...]
+       snoozy hold --pid <pid>
+       snoozy hold
 
 """
 
@@ -16,7 +16,7 @@ func runHold(arguments: [String], storage: HoldStorage = HoldStorage()) -> Int32
     case "--pid" where arguments.count == 2:
         guard let pid = Int32(arguments[1]), pid > 0 else { break }
         guard kill(pid, 0) == 0 || errno == EPERM else {
-            FileHandle.standardError.write(Data("letitbrew: no process with PID \(pid)\n".utf8))
+            FileHandle.standardError.write(Data("snoozy: no process with PID \(pid)\n".utf8))
             return 1
         }
         printHoldWarning(anyway: "Holding anyway.")
@@ -44,7 +44,7 @@ private func printHoldWarning(anyway: String) {
 private func holdUntilStopped(exitOf pid: pid_t?, label: String, storage: HoldStorage) -> Int32 {
     let queue = kqueue()
     guard queue >= 0 else {
-        FileHandle.standardError.write(Data("letitbrew: \(String(cString: strerror(errno)))\n".utf8))
+        FileHandle.standardError.write(Data("snoozy: \(String(cString: strerror(errno)))\n".utf8))
         return 1
     }
     defer { close(queue) }
@@ -56,7 +56,7 @@ private func holdUntilStopped(exitOf pid: pid_t?, label: String, storage: HoldSt
             fflags: 0, data: 0, udata: nil
         )
         guard kevent(queue, &change, 1, nil, 0, nil) == 0 else {
-            FileHandle.standardError.write(Data("letitbrew: \(String(cString: strerror(errno)))\n".utf8))
+            FileHandle.standardError.write(Data("snoozy: \(String(cString: strerror(errno)))\n".utf8))
             return 1
         }
         signal(sig, SIG_IGN)
@@ -69,7 +69,7 @@ private func holdUntilStopped(exitOf pid: pid_t?, label: String, storage: HoldSt
         if kevent(queue, &change, 1, nil, 0, nil) == -1 {
             guard errno == ESRCH else {
                 FileHandle.standardError.write(Data(
-                    "letitbrew: can't watch PID \(pid): \(String(cString: strerror(errno)))\n".utf8
+                    "snoozy: can't watch PID \(pid): \(String(cString: strerror(errno)))\n".utf8
                 ))
                 return 1
             }
@@ -118,7 +118,7 @@ private func runHold(command: [String], storage: HoldStorage) -> Int32 {
     let spawnError = posix_spawnp(&child, command[0], nil, &attributes, cArguments, environ)
     guard spawnError == 0 else {
         let reason = spawnError == ENOENT ? "command not found" : String(cString: strerror(spawnError))
-        FileHandle.standardError.write(Data("letitbrew: \(command[0]): \(reason)\n".utf8))
+        FileHandle.standardError.write(Data("snoozy: \(command[0]): \(reason)\n".utf8))
         return spawnError == ENOENT ? 127 : 126
     }
 
@@ -154,8 +154,8 @@ private func runHold(command: [String], storage: HoldStorage) -> Int32 {
 }
 
 enum HoldAppState {
-    private static let appExecutableSuffix = "/Contents/MacOS/LetItBrew"
-    private static let pauseKey = "letitbrewPaused"
+    private static let appExecutableSuffix = "/Contents/MacOS/Snoozy"
+    private static let pauseKey = "snoozyPaused"
 
     static func isAppRunning() -> Bool {
         if let forced = testOverride("LETITBREW_TEST_APP_RUNNING") { return forced }
@@ -177,7 +177,7 @@ enum HoldAppState {
 
     private static var appBundleIdentifier: String {
         let cli = Bundle.main.bundleIdentifier ?? ""
-        return cli.hasSuffix(".cli") ? String(cli.dropLast(4)) : "com.ruban24.letitbrew"
+        return cli.hasSuffix(".cli") ? String(cli.dropLast(4)) : "com.ruban24.snoozy"
     }
 
     private static func testOverride(_ name: String) -> Bool? {

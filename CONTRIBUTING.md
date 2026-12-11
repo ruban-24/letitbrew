@@ -1,6 +1,6 @@
-# Contributing to Let It Brew
+# Contributing to Snoozy
 
-Thanks for looking. Let It Brew is a macOS menu-bar app with a privileged
+Thanks for looking. Snoozy is a macOS menu-bar app with a privileged
 background service that changes a system-wide sleep setting, so contributions
 are held to a slightly higher bar than usual: small, focused changes with
 explicit safety evidence.
@@ -75,7 +75,7 @@ scripts/tests/public-source-tests.sh
 swift build
 scripts/tests/agent-hook-baseline-tests.sh
 LETITBREW_TEST_AGENT_HOOK_SLEEP_DISABLED_BASELINE=0 \
-  scripts/test-agent-hook-contracts.sh .build/debug/letitbrew
+  scripts/test-agent-hook-contracts.sh .build/debug/snoozy
 scripts/tests/upgrade-transaction-tests.sh
 scripts/tests/update-runner-tests.sh
 scripts/tests/direct-distribution-tests.sh

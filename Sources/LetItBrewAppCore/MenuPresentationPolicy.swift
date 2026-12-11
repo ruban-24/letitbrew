@@ -272,9 +272,7 @@ public enum MenuSessionPresentationPolicy {
                 ? "\(totalHours)h"
                 : "\(totalHours)h \(remainingMinutes)m"
         }
-        let days = totalHours / 24
-        let remainingHours = totalHours % 24
-        return remainingHours == 0 ? "\(days)d" : "\(days)d \(remainingHours)h"
+        return "\(totalHours / 24)d"
     }
 }
 
@@ -567,7 +565,7 @@ public enum MenuHeaderCopy {
         releaseConstraint: ReleaseConstraint? = nil,
         isWaitingForYou: Bool = false
     ) -> String {
-        if isPaused { return "Let It Brew is paused" }
+        if isPaused { return "Snoozy is paused" }
         if isKeepingAwake { return "Keeping your Mac awake" }
         if let releaseConstraint { return releaseConstraint.message }
         if isWaitingForYou { return "Agents are waiting for you" }
@@ -756,5 +754,33 @@ public enum MenuSetupAttentionPolicy {
             )
         }
         return nil
+    }
+}
+
+public enum MenuBarToolTipCopy {
+    public static func resolve(
+        mood: SnoozyMood,
+        workingCount: Int,
+        waitingCount: Int,
+        isKeepingAwake: Bool,
+        idleReason: String
+    ) -> String {
+        switch mood {
+        case .paused:
+            return "Snoozy is paused"
+        case .needsYou:
+            let needs = waitingCount == 1
+                ? "1 agent needs you"
+                : "\(waitingCount) agents need you"
+            return isKeepingAwake ? "Keeping awake · \(needs)" : needs
+        case .awake:
+            switch workingCount {
+            case 0: return "Keeping awake"
+            case 1: return "Keeping awake · 1 agent working"
+            default: return "Keeping awake · \(workingCount) agents working"
+            }
+        case .asleep:
+            return idleReason
+        }
     }
 }

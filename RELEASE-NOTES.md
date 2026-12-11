@@ -1,12 +1,97 @@
 # Release notes
 
-Let It Brew keeps a Mac awake while selected local coding agents work.
+Snoozy keeps a Mac awake while selected local coding agents work.
 It lets the Mac sleep when no tracked session is Working.
+Releases before 2.0.0 were named Let It Brew, and their notes below keep that name.
 
 v0.6.0 and later are open source under the [Apache License 2.0](LICENSE).
 Releases are distributed as a
 signed DMG, with Apple notarization attached, from
-[GitHub Releases](https://github.com/ruban-24/letitbrew/releases). Make sure that the DMG matches the SHA-256 published with the release.
+[GitHub Releases](https://github.com/ruban-24/snoozy/releases). Make sure that the DMG matches the SHA-256 published with the release.
+
+---
+
+## 2.0.0
+
+Let It Brew is now Snoozy. Uninstall Let It Brew from Settings → About, then download Snoozy.
+
+Snoozy is a little robot pet that keeps your Mac awake while your coding agents
+work and naps when they're done. It does everything Let It Brew 1.0.1 did, plus
+the additions below.
+
+Let It Brew users:
+
+- Snoozy is a new app with its own name and identity. It does not update Let It
+  Brew, and it does not carry over Let It Brew's settings, agent connections,
+  closed-lid service approval, or phone alert setup. Set them up again in the
+  Welcome flow and Settings.
+- Uninstall Let It Brew from its Settings → About first, so it removes its agent
+  hooks and its closed-lid service. If you don't switch, Let It Brew 1.0.x keeps
+  working, but it gets no more updates.
+- The old `LetItBrew.dmg` download link now downloads Snoozy.
+- The command is now `snoozy`. There is no `letitbrew` alias.
+- Homebrew: `brew install --cask ruban-24/tap/snoozy`. The `letitbrew` cask is
+  deprecated and points to `snoozy`.
+
+Added:
+
+- Snoozy shows its mood in the menu bar: asleep when no agent is working,
+  awake (a slow bob and blink) while it keeps the Mac awake, an orange dot when
+  an agent needs you, and its screen off with a slash when paused. It stays
+  still under Reduce Motion and Low Power Mode.
+- Four looks: Nightcap, TV-head, Cat-bot and Bear-bot. Choose one in
+  Settings → General → Appearance; it changes right away.
+- On a MacBook with a notch, Snoozy can sit beside the notch instead of in the
+  menu bar ("Show Snoozy in: Menu bar / Notch"). Clicking it opens the same
+  menu below the notch. It moves to the menu bar while the built-in screen is
+  off, closed or not the main display, and stays beside the notch in
+  full-screen apps.
+- The Welcome flow. Opening Snoozy from Applications for the first time walks
+  you through picking a look and placement, connecting your agents, and
+  setting up the closed-lid service and launch at login. You can skip the
+  closed-lid step, and if you quit halfway it picks up where you left off.
+  Opened from anywhere but Applications, Snoozy asks you to move it there
+  first.
+- A Night sky app icon and an install window that says "Drag Snoozy to
+  Applications".
+- Keep-awake sessions from the menu: 30m, 1h, 2h, 4h, until a time you pick,
+  or indefinitely, with +1h and End. `snoozy status` shows the running session.
+- `snoozy hold -- <command>` keeps the Mac awake while a command runs.
+  `snoozy hold --pid <N>` waits for another process, and a bare `snoozy hold`
+  keeps it awake until Ctrl-C. Each one shows in the menu and follows the same power
+  rules. If Snoozy is paused or not running, the command still runs and
+  `snoozy` warns you.
+- Install the `snoozy` command from Settings → General. It adds a link in
+  `/usr/local/bin` and asks for your password.
+- Desktop alerts, off until you turn them on in Settings → Alerts: an agent has
+  waited on you for 30 seconds; an agent or a held command finished after at
+  least 3 minutes; keeping awake stopped for the battery floor, connected
+  power only, Low Power Mode or heat; and, off by default, Wi-Fi dropped while
+  the lid was closed. Click an alert to bring the agent's app forward. Turn on
+  Hide project names to leave out the folder and the program.
+- Phone alerts through the free ntfy app. Setup takes three steps: get ntfy,
+  type your topic (three easy words and four digits, such as
+  `maple-otter-quiet-4821`), and Send Test. Android can scan a QR code
+  instead. Phone alerts go out only when you are away from the Mac, unless you
+  turn on Always send to phone. They send only the alert text, never prompts,
+  questions or command arguments.
+- Homebrew: `brew install --cask ruban-24/tap/snoozy` installs the same signed
+  DMG and puts `snoozy` on your PATH. The app still updates itself.
+
+Fixed:
+
+- The menu header's second line wraps onto a second line instead of being cut
+  off.
+- Sessions running a day or more show days only, such as "22d", not
+  "22d 16h".
+- "Finish closed-lid setup" no longer flashes for a few seconds after launch.
+
+Known limits:
+
+- Codex needs one manual step: in Codex, type `/hooks` and approve Snoozy.
+- While Wi-Fi is down, the Wi-Fi phone alert usually fails and is dropped. It
+  still shows on the Mac.
+- The QR code is for Android only. On iPhone, type the topic into ntfy.
 
 ---
 

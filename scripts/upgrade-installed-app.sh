@@ -1,8 +1,8 @@
 #!/bin/bash
 set -uo pipefail
 
-UPGRADE_DEST="/Applications/Let It Brew.app"
-UPGRADE_EXPECTED_ID="com.ruban24.letitbrew"
+UPGRADE_DEST="/Applications/Snoozy.app"
+UPGRADE_EXPECTED_ID="com.ruban24.snoozy"
 UPGRADE_EXPECTED_TEAM="MV2UL94MDC"
 UPGRADE_LABEL="$UPGRADE_EXPECTED_ID.daemon"
 UPGRADE_TIMEOUT=20
@@ -48,9 +48,9 @@ upgrade_team_id() {
 upgrade_executable_manifest() {
     local app="$1"
     /usr/bin/shasum -a 256 \
-        "$app/Contents/MacOS/LetItBrew" \
-        "$app/Contents/Library/LaunchServices/LetItBrewDaemon" \
-        "$app/Contents/Helpers/letitbrew" \
+        "$app/Contents/MacOS/Snoozy" \
+        "$app/Contents/Library/LaunchServices/SnoozyDaemon" \
+        "$app/Contents/Helpers/snoozy" \
         | /usr/bin/awk '{print $1}'
 }
 
@@ -170,49 +170,35 @@ upgrade_prepare_old() {
     local expected_version="$2"
     local expected_build="$3"
     local expected_cdhash="$4"
-    local returned_baseline first second
+    local returned_baseline first
 
     if ! upgrade_run_app_command "$app_bin" --probe-daemon --json; then
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
     fi
-    if upgrade_json_field "$UPGRADE_LAST_OUTPUT" protocolVersion >/dev/null 2>&1; then
-        upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || {
-            echo "FAIL: old daemon JSON identity did not match the installed old bundle." >&2
-            return 1
-        }
-        UPGRADE_OLD_PROBE_MODE="strict"
-        if ! upgrade_run_app_command "$app_bin" --prepare-daemon-upgrade --json; then
-            /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
-            return 1
-        fi
-        upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || return 1
-        returned_baseline="$(upgrade_json_field "$UPGRADE_LAST_OUTPUT" sleepDisabledBaseline)" || return 1
-        case "$returned_baseline" in 0|1) ;; *) return 1 ;; esac
-        first="$(baseline_read_sleepdisabled)" || return 1
-        [ "$first" = "$returned_baseline" ] || {
-            echo "FAIL: daemon prepared baseline $returned_baseline but pmset reports $first." >&2
-            return 1
-        }
-        UPGRADE_PREPARED_BASELINE="$returned_baseline"
-        return 0
-    fi
-
-    if ! /usr/bin/grep -Eq '^Let It Brew daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"; then
-        echo "FAIL: old daemon produced neither strict JSON nor the authenticated legacy probe." >&2
+    if ! upgrade_json_field "$UPGRADE_LAST_OUTPUT" protocolVersion >/dev/null 2>&1; then
+        echo "FAIL: old daemon did not return a strict JSON probe." >&2
         /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
         return 1
     fi
-    UPGRADE_OLD_PROBE_MODE="legacy"
-    echo "NOTICE: old candidate uses legacy authenticated protocol-only health; this exception applies only before swap and after restoring that same old bundle." >&2
-    first="$(baseline_read_sleepdisabled)" || return 1
-    /bin/sleep 1
-    second="$(baseline_read_sleepdisabled)" || return 1
-    [ "$first" = "$second" ] || {
-        echo "FAIL: SleepDisabled was not stable while preparing the legacy old candidate." >&2
+    upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || {
+        echo "FAIL: old daemon JSON identity did not match the installed old bundle." >&2
         return 1
     }
-    UPGRADE_PREPARED_BASELINE="$first"
+    UPGRADE_OLD_PROBE_MODE="strict"
+    if ! upgrade_run_app_command "$app_bin" --prepare-daemon-upgrade --json; then
+        /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
+        return 1
+    fi
+    upgrade_validate_json_probe "$UPGRADE_LAST_OUTPUT" "$expected_version" "$expected_build" "$expected_cdhash" || return 1
+    returned_baseline="$(upgrade_json_field "$UPGRADE_LAST_OUTPUT" sleepDisabledBaseline)" || return 1
+    case "$returned_baseline" in 0|1) ;; *) return 1 ;; esac
+    first="$(baseline_read_sleepdisabled)" || return 1
+    [ "$first" = "$returned_baseline" ] || {
+        echo "FAIL: daemon prepared baseline $returned_baseline but pmset reports $first." >&2
+        return 1
+    }
+    UPGRADE_PREPARED_BASELINE="$returned_baseline"
 }
 
 upgrade_prepare_old_preserving_daemon_state() {
@@ -271,15 +257,11 @@ upgrade_probe_restored_old() {
     local expected_build="$3"
     local expected_cdhash="$4"
 
-    if [ "$UPGRADE_OLD_PROBE_MODE" = "strict" ]; then
-        upgrade_probe_new_strict "$app_bin" "$expected_version" "$expected_build" "$expected_cdhash"
-        return
-    fi
-    if ! upgrade_run_app_command "$app_bin" --probe-daemon; then
-        /bin/cat "$UPGRADE_LAST_OUTPUT" >&2
+    if [ "$UPGRADE_OLD_PROBE_MODE" != "strict" ]; then
+        echo "FAIL: the restored old bundle has no strict probe to check." >&2
         return 1
     fi
-    /usr/bin/grep -Eq '^Let It Brew daemon protocol v[0-9]+ ready\.$' "$UPGRADE_LAST_OUTPUT"
+    upgrade_probe_new_strict "$app_bin" "$expected_version" "$expected_build" "$expected_cdhash"
 }
 
 upgrade_process_count_for_path() {
@@ -287,7 +269,7 @@ upgrade_process_count_for_path() {
     local expected_path="$2"
     local expected_bundle_program=""
     local count=0 pid command
-    if [ "$process_name" = "LetItBrewDaemon" ]; then
+    if [ "$process_name" = "SnoozyDaemon" ]; then
         case "$expected_path" in
             */Contents/*) expected_bundle_program="Contents/${expected_path#*/Contents/}" ;;
         esac
@@ -324,7 +306,7 @@ upgrade_wait_service_absent() {
     local waited=0
     while [ "$waited" -le "$UPGRADE_TIMEOUT" ]; do
         if ! /bin/launchctl print "system/$UPGRADE_LABEL" >/dev/null 2>&1 \
-            && [ "$(upgrade_process_count_for_path LetItBrewDaemon "$daemon_path")" -eq 0 ]; then
+            && [ "$(upgrade_process_count_for_path SnoozyDaemon "$daemon_path")" -eq 0 ]; then
             return 0
         fi
         /bin/sleep 1
@@ -341,7 +323,7 @@ upgrade_wait_service_current() {
     local waited=0 launch_state count
     while [ "$waited" -le "$UPGRADE_TIMEOUT" ]; do
         launch_state="$(/bin/launchctl print "system/$UPGRADE_LABEL" 2>/dev/null)" || launch_state=""
-        count="$(upgrade_process_count_for_path LetItBrewDaemon "$daemon_path")"
+        count="$(upgrade_process_count_for_path SnoozyDaemon "$daemon_path")"
         if [ "$count" -eq 1 ] \
             && upgrade_launch_job_matches_bundle_program "$launch_state" "$expected_program" "$expected_build"; then
             return 0
@@ -355,7 +337,7 @@ upgrade_wait_service_current() {
 
 upgrade_register_service() {
     local app_bin="$1"
-    local expected_bin="$UPGRADE_DEST/Contents/MacOS/LetItBrew"
+    local expected_bin="$UPGRADE_DEST/Contents/MacOS/Snoozy"
 
     [ "$app_bin" = "$expected_bin" ] || {
         echo "FAIL: refusing to register a service from anything except the exact installed app." >&2
@@ -396,7 +378,7 @@ upgrade_unregister_best_effort() {
 }
 
 upgrade_request_ordinary_quit() {
-    /usr/bin/osascript -e 'tell application id "com.ruban24.letitbrew" to quit' >/dev/null 2>&1
+    /usr/bin/osascript -e 'tell application id "com.ruban24.snoozy" to quit' >/dev/null 2>&1
 }
 
 upgrade_open_installed_app() {
@@ -404,11 +386,11 @@ upgrade_open_installed_app() {
 }
 
 upgrade_quit_ordinary_app() {
-    [ "$(upgrade_process_count_for_path LetItBrew "$UPGRADE_DEST/Contents/MacOS/LetItBrew")" -eq 0 ] && return 0
+    [ "$(upgrade_process_count_for_path Snoozy "$UPGRADE_DEST/Contents/MacOS/Snoozy")" -eq 0 ] && return 0
     upgrade_request_ordinary_quit || return 1
     local waited=0
     while [ "$waited" -le "$UPGRADE_TIMEOUT" ]; do
-        [ "$(upgrade_process_count_for_path LetItBrew "$UPGRADE_DEST/Contents/MacOS/LetItBrew")" -eq 0 ] && return 0
+        [ "$(upgrade_process_count_for_path Snoozy "$UPGRADE_DEST/Contents/MacOS/Snoozy")" -eq 0 ] && return 0
         /bin/sleep 1
         waited=$((waited + 1))
     done
@@ -416,12 +398,12 @@ upgrade_quit_ordinary_app() {
 }
 
 upgrade_relaunch_exactly_one() {
-    [ "$(upgrade_process_count_for_path LetItBrew "$UPGRADE_DEST/Contents/MacOS/LetItBrew")" -eq 0 ] || return 1
+    [ "$(upgrade_process_count_for_path Snoozy "$UPGRADE_DEST/Contents/MacOS/Snoozy")" -eq 0 ] || return 1
     upgrade_open_installed_app || return 1
     UPGRADE_RELAUNCHED=1
     local waited=0
     while [ "$waited" -le "$UPGRADE_TIMEOUT" ]; do
-        [ "$(upgrade_process_count_for_path LetItBrew "$UPGRADE_DEST/Contents/MacOS/LetItBrew")" -eq 1 ] && return 0
+        [ "$(upgrade_process_count_for_path Snoozy "$UPGRADE_DEST/Contents/MacOS/Snoozy")" -eq 1 ] && return 0
         /bin/sleep 1
         waited=$((waited + 1))
     done
@@ -451,10 +433,10 @@ upgrade_rollback() {
         UPGRADE_RELAUNCHED=0
     fi
 
-    if [ -x "$UPGRADE_DEST/Contents/MacOS/LetItBrew" ]; then
-        upgrade_unregister_best_effort "$UPGRADE_DEST/Contents/MacOS/LetItBrew"
+    if [ -x "$UPGRADE_DEST/Contents/MacOS/Snoozy" ]; then
+        upgrade_unregister_best_effort "$UPGRADE_DEST/Contents/MacOS/Snoozy"
     fi
-    upgrade_wait_service_absent "$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon" || {
+    upgrade_wait_service_absent "$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon" || {
         echo "FAIL: failed new daemon is still live; backup remains at $UPGRADE_BACKUP." >&2
         return 1
     }
@@ -523,19 +505,19 @@ upgrade_establish_old_daemon_state() {
 
     case "$UPGRADE_OLD_SERVICE_STATE" in
         registered)
-            upgrade_register_service "$UPGRADE_DEST/Contents/MacOS/LetItBrew" || {
+            upgrade_register_service "$UPGRADE_DEST/Contents/MacOS/Snoozy" || {
                 echo "NOTICE: old-service registration returned nonzero; current-service health will decide recovery." >&2
             }
             upgrade_wait_service_current \
-                "$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon" \
+                "$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon" \
                 "$old_build" || ok=0
             upgrade_probe_restored_old \
-                "$UPGRADE_DEST/Contents/MacOS/LetItBrew" \
+                "$UPGRADE_DEST/Contents/MacOS/Snoozy" \
                 "$old_version" "$old_build" "$old_cdhash" || ok=0
             ;;
         absent)
             upgrade_wait_service_absent \
-                "$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon" || ok=0
+                "$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon" || ok=0
             ;;
         *)
             echo "FAIL: unknown old daemon state '$UPGRADE_OLD_SERVICE_STATE'." >&2
@@ -568,8 +550,8 @@ upgrade_transaction() {
     local new_build="$5"
     local new_cdhash="$6"
     local staged_manifest="$7"
-    local old_bin="$UPGRADE_DEST/Contents/MacOS/LetItBrew"
-    local old_daemon="$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon"
+    local old_bin="$UPGRADE_DEST/Contents/MacOS/Snoozy"
+    local old_daemon="$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon"
     local new_bin new_daemon
 
     upgrade_note "-- stop/unregister old service --"
@@ -603,8 +585,8 @@ upgrade_transaction() {
         return 1
     fi
     UPGRADE_PHASE="swapped"
-    new_bin="$UPGRADE_DEST/Contents/MacOS/LetItBrew"
-    new_daemon="$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon"
+    new_bin="$UPGRADE_DEST/Contents/MacOS/Snoozy"
+    new_daemon="$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon"
 
     upgrade_verify_installed "$staged_manifest" || upgrade_after_swap_failure "installed verification failed" "$old_version" "$old_build" "$old_cdhash" || return 1
     case "$UPGRADE_OLD_SERVICE_STATE" in
@@ -718,7 +700,7 @@ upgrade_main() {
                 ;;
         esac
     done
-    [ -n "$source_bundle" ] || { echo "usage: upgrade-installed-app.sh <new-Let It Brew.app> [--relaunch] [--preserve-daemon-state]" >&2; return 1; }
+    [ -n "$source_bundle" ] || { echo "usage: upgrade-installed-app.sh <new-Snoozy.app> [--relaunch] [--preserve-daemon-state]" >&2; return 1; }
     [ "$(/usr/bin/id -u)" -ne 0 ] || { echo "FATAL: do not run this script as root; Service Management must run in the logged-in user context." >&2; return 1; }
     [ -d "$source_bundle" ] && [ ! -L "$source_bundle" ] || { echo "FATAL: candidate must be a real app directory, not a symlink." >&2; return 1; }
     [ -d "$UPGRADE_DEST" ] && [ ! -L "$UPGRADE_DEST" ] || { echo "FATAL: production app must exist directly at $UPGRADE_DEST." >&2; return 1; }
@@ -736,12 +718,12 @@ upgrade_main() {
             ;;
     esac
 
-    [ "$(upgrade_process_count_for_path LetItBrew "$UPGRADE_DEST/Contents/MacOS/LetItBrew")" -eq 0 ] || {
-        echo "FATAL: quit the ordinary Let It Brew app and all command-mode instances before upgrading." >&2
+    [ "$(upgrade_process_count_for_path Snoozy "$UPGRADE_DEST/Contents/MacOS/Snoozy")" -eq 0 ] || {
+        echo "FATAL: quit the ordinary Snoozy app and all command-mode instances before upgrading." >&2
         return 1
     }
 
-    UPGRADE_LOCK="/Applications/.letitbrew-upgrade.lock"
+    UPGRADE_LOCK="/Applications/.snoozy-upgrade.lock"
     UPGRADE_LOCK_TOKEN="$$-$(/usr/bin/uuidgen)"
     /bin/mkdir "$UPGRADE_LOCK" 2>/dev/null || { echo "FATAL: another upgrade lock exists at $UPGRADE_LOCK; inspect it rather than deleting it automatically." >&2; return 1; }
     if ! printf '%s\n' "$UPGRADE_LOCK_TOKEN" >"$UPGRADE_LOCK/owner"; then
@@ -752,7 +734,7 @@ upgrade_main() {
     trap upgrade_handle_signal INT TERM HUP
 
     upgrade_verify_artifact "$source_bundle" || return 1
-    UPGRADE_WORKDIR="$(/usr/bin/mktemp -d "/Applications/.letitbrew-upgrade.XXXXXX")" || return 1
+    UPGRADE_WORKDIR="$(/usr/bin/mktemp -d "/Applications/.snoozy-upgrade.XXXXXX")" || return 1
     UPGRADE_STAGE="$UPGRADE_WORKDIR/staged.app"
     UPGRADE_BACKUP="$UPGRADE_WORKDIR/previous.app"
     UPGRADE_FAILED="$UPGRADE_WORKDIR/failed-new.app"
@@ -776,8 +758,8 @@ upgrade_main() {
     old_build="$(upgrade_plist_value "$old_info" CFBundleVersion)" || return 1
     new_version="$(upgrade_plist_value "$new_info" CFBundleShortVersionString)" || return 1
     new_build="$(upgrade_plist_value "$new_info" CFBundleVersion)" || return 1
-    old_cdhash="$(upgrade_native_cdhash "$UPGRADE_DEST/Contents/Library/LaunchServices/LetItBrewDaemon")"
-    new_cdhash="$(upgrade_native_cdhash "$UPGRADE_STAGE/Contents/Library/LaunchServices/LetItBrewDaemon")"
+    old_cdhash="$(upgrade_native_cdhash "$UPGRADE_DEST/Contents/Library/LaunchServices/SnoozyDaemon")"
+    new_cdhash="$(upgrade_native_cdhash "$UPGRADE_STAGE/Contents/Library/LaunchServices/SnoozyDaemon")"
     [ -n "$old_cdhash" ] && [ -n "$new_cdhash" ] || { echo "FATAL: could not obtain native daemon CDHash." >&2; return 1; }
     upgrade_note "old: $old_version ($old_build), native daemon CDHash $old_cdhash"
     upgrade_note "new: $new_version ($new_build), native daemon CDHash $new_cdhash"
@@ -793,12 +775,12 @@ upgrade_main() {
 
     if [ "$UPGRADE_PRESERVE_DAEMON_STATE" -eq 1 ]; then
         upgrade_prepare_old_preserving_daemon_state \
-            "$UPGRADE_DEST/Contents/MacOS/LetItBrew" \
+            "$UPGRADE_DEST/Contents/MacOS/Snoozy" \
             "$old_version" "$old_build" "$old_cdhash" || return 1
     else
         UPGRADE_OLD_SERVICE_STATE="registered"
         upgrade_prepare_old \
-            "$UPGRADE_DEST/Contents/MacOS/LetItBrew" \
+            "$UPGRADE_DEST/Contents/MacOS/Snoozy" \
             "$old_version" "$old_build" "$old_cdhash" || return 1
     fi
     UPGRADE_BASELINE="$UPGRADE_PREPARED_BASELINE"

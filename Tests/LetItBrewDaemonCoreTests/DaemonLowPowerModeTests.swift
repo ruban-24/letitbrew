@@ -469,7 +469,7 @@ private struct Harness {
     let harness = Harness()
     #expect(harness.coordinator.prepareForUpgrade() == .ready(baseline: false))
     #expect(harness.coordinator.setLowPowerMode(true, for: UUID())
-        == .failed("The daemon is quiescing for an upgrade and cannot switch to Low Power Mode."))
+        == .failed("The closed-lid service is updating and cannot switch to Low Power Mode."))
 }
 
 @Test func aDaemonWithoutPowerModeControlRefusesTheSwitch() {
@@ -479,7 +479,7 @@ private struct Harness {
     let client = UUID()
     _ = coordinator.setHold(true, for: client)
     #expect(coordinator.setLowPowerMode(true, for: client)
-        == .failed("This daemon cannot change Low Power Mode."))
+        == .failed("This closed-lid service cannot change Low Power Mode."))
 }
 
 @Test func powerModeRecordsRoundTripThroughTheFileStore() throws {

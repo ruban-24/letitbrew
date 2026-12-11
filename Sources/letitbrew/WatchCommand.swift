@@ -111,13 +111,13 @@ private func leaseRefusalMessage(for status: SleepWatchdogDebtStatus) -> String?
         return """
         Refusing to start lid-closed mode: a sleep watchdog (pid \(debt.watchdogPID)) engaged \
         disablesleep and died before restoring it to \(debt.priorValue ? "1" : "0"). \
-        Run `letitbrew repair` to restore it and clear the lease, then try again.
+        Run `snoozy repair` to restore it and clear the lease, then try again.
         """
     case .unreadable:
         return """
         Refusing to start lid-closed mode: a sleep-watchdog lease exists but its record could \
         not be read, so it's unknown whether disablesleep still needs restoring. \
-        Run `letitbrew repair` to clear it, then check `pmset -g | grep -i sleepdisabled` by hand.
+        Run `snoozy repair` to clear it, then check `pmset -g | grep -i sleepdisabled` by hand.
         """
     case .held, .none:
         return nil

@@ -288,7 +288,7 @@ private enum DescriptorTestFailure: Error { case parentSync }
 
 @Test func anchoredOpenCodeFinalSymlinkIsRefusedWithoutJSONResolution() throws {
     let root = try anchoredRoot(); defer { try? FileManager.default.removeItem(at: root) }
-    let plugin = root.appendingPathComponent(".config/opencode/plugin/letitbrew.ts")
+    let plugin = root.appendingPathComponent(".config/opencode/plugin/snoozy.ts")
     try FileManager.default.createDirectory(at: plugin.deletingLastPathComponent(), withIntermediateDirectories: true)
     let final = root.appendingPathComponent("foreign.ts"); try Data("foreign".utf8).write(to: final)
     try FileManager.default.createSymbolicLink(at: plugin, withDestinationURL: final)
@@ -300,8 +300,8 @@ private enum DescriptorTestFailure: Error { case parentSync }
     let targets: [[String]] = [
         [".claude", "settings.json"],
         [".codex", "hooks.json"],
-        [".config", "opencode", "plugins", "letitbrew.js"],
-        [".copilot", "hooks", "letitbrew.json"]
+        [".config", "opencode", "plugins", "snoozy.js"],
+        [".copilot", "hooks", "snoozy.json"]
     ]
     for components in targets {
         for parentCount in 1..<components.count {

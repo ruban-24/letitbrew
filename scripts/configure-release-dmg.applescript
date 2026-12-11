@@ -9,7 +9,7 @@ on run argv
             set current view of container window to icon view
             set toolbar visible of container window to false
             set statusbar visible of container window to false
-            set bounds of container window to {120, 120, 780, 560}
+            set bounds of container window to {120, 120, 780, 548}
 
             set viewOptions to icon view options of container window
             set arrangement of viewOptions to not arranged
@@ -18,8 +18,8 @@ on run argv
             set shows icon preview of viewOptions to false
             set background picture of viewOptions to file ".background:dmg-background.png"
 
-            set position of item "Let It Brew.app" of container window to {165, 225}
-            set position of item "Applications" of container window to {495, 225}
+            set position of item "Snoozy.app" of container window to {165, 180}
+            set position of item "Applications" of container window to {495, 180}
             delay 1
             close
         end tell

@@ -25,7 +25,7 @@ public struct ClaudeStyleHooks: Sendable {
                 "type": "command",
                 "command": try hookCommand(event: event, cliPath: cliPath),
                 "timeout": timeout,
-                "name": "Let It Brew",
+                "name": "Snoozy",
             ] as [String: Any]]])
             hooks[event] = groups
         }
@@ -58,7 +58,7 @@ public struct ClaudeStyleHooks: Sendable {
 }
 
 public enum GeminiHooks {
-    public static let marker = "__letitbrew_gemini_hook"
+    public static let marker = "__snoozy_gemini_hook"
 
     public static let adapter = ClaudeStyleHooks(
         agent: .gemini,
@@ -86,7 +86,7 @@ public enum GeminiHooks {
 }
 
 public enum QwenHooks {
-    public static let marker = "__letitbrew_qwen_hook"
+    public static let marker = "__snoozy_qwen_hook"
 
     public static let adapter = ClaudeStyleHooks(
         agent: .qwen,

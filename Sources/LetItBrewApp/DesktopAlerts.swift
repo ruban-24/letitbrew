@@ -99,6 +99,6 @@ final class NetworkReachability: @unchecked Sendable {
             guard let self else { return }
             self.lock.withLock { self.reachable = path.status == .satisfied }
         }
-        monitor.start(queue: DispatchQueue(label: "com.ruban24.letitbrew.network"))
+        monitor.start(queue: DispatchQueue(label: "com.ruban24.snoozy.network"))
     }
 }

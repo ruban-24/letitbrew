@@ -168,12 +168,12 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
 
     public static var defaultFlagURL: URL {
         applicationSupportBase.appendingPathComponent(
-            "Let It Brew/sleep-watchdog-\(launchNonce).flag", isDirectory: false)
+            "Snoozy/sleep-watchdog-\(launchNonce).flag", isDirectory: false)
     }
 
     public static var defaultLeaseURL: URL {
         applicationSupportBase.appendingPathComponent(
-            "Let It Brew/sleep-watchdog.lease", isDirectory: true)
+            "Snoozy/sleep-watchdog.lease", isDirectory: true)
     }
 
     public func isFlagPresent() -> Bool {
@@ -344,7 +344,7 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
           }
         live=$(read_disabled)
         if [ -z "$live" ]; then
-          echo 'letitbrew repair: could not read pmset -g; disablesleep state is unknown. Refusing to touch anything.' >&2
+          echo 'snoozy repair: could not read pmset -g; disablesleep state is unknown. Refusing to touch anything.' >&2
           exit 1
         fi
         watchdog_pid=
@@ -364,7 +364,7 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
         case "$prior" in 0|1) ;; *) prior= ;; esac
         if [ -n "$watchdog_pid" ] && [ -n "$watchdog_start" ] && [ -n "$prior" ]; then
           if watchdog_alive "$watchdog_pid" "$watchdog_start"; then
-            echo "letitbrew repair: lease is held by a live watchdog (pid $watchdog_pid); refusing -- it is in use." >&2
+            echo "snoozy repair: lease is held by a live watchdog (pid $watchdog_pid); refusing -- it is in use." >&2
             exit 1
           fi
           if [ "$live" = "$prior" ]; then
@@ -374,7 +374,7 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
           \(pmset) -a disablesleep "$prior" >/dev/null 2>&1
           v=$(read_disabled)
           if [ -z "$v" ] || [ "$v" != "$prior" ]; then
-            echo 'letitbrew repair: could not confirm the disablesleep restore to the recorded prior value; leaving the lease in place.' >&2
+            echo 'snoozy repair: could not confirm the disablesleep restore to the recorded prior value; leaving the lease in place.' >&2
             exit 1
           fi
           rm -rf \(lease)
@@ -384,7 +384,7 @@ public final class OsascriptSleepWatchdog: @unchecked Sendable {
           rm -rf \(lease)
           exit 0
         fi
-        echo 'letitbrew repair: this lease record could not be read, so it is unknown whether disablesleep=1 is something you set or something we set and lost the record of. Refusing to change it automatically -- if you are sure it is safe, run: sudo pmset -a disablesleep 0' >&2
+        echo 'snoozy repair: this lease record could not be read, so it is unknown whether disablesleep=1 is something you set or something we set and lost the record of. Refusing to change it automatically -- if you are sure it is safe, run: sudo pmset -a disablesleep 0' >&2
         exit 1
         """
     }

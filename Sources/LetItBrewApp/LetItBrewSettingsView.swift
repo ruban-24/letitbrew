@@ -45,14 +45,14 @@ struct LetItBrewSettingsView: View {
             Text(updateConfirmationMessage)
         }
         .confirmationDialog(
-            "Uninstall Let It Brew?",
+            "Uninstall Snoozy?",
             isPresented: uninstallConfirmationBinding,
             titleVisibility: .visible
         ) {
             Button("Uninstall", role: .destructive) { model.confirmUninstall() }
             Button("Cancel", role: .cancel) { model.cancelUninstall() }
         } message: {
-            Text("This disconnects all connected agent integrations, stops Let It Brew's background service, removes its settings and session records, and moves Let It Brew to the Trash.")
+            Text("This disconnects all connected agent integrations, stops Snoozy's closed-lid service, removes its settings and session records, and moves Snoozy to the Trash.")
         }
     }
 
@@ -69,7 +69,11 @@ struct LetItBrewSettingsView: View {
                 openLoginItems: { model.openLoginItemSettings() }
             )
 
-            AppearanceSettingsSection(selection: $model.menuBarIcon)
+            AppearanceSettingsSection(
+                selection: $model.look,
+                home: $model.snoozyHome,
+                notchAvailable: model.notchAvailable
+            )
 
             CommandLineToolSettingsSection(
                 actionsBlocked: model.updateBlocksOtherActions || model.uninstallInProgress
@@ -79,7 +83,7 @@ struct LetItBrewSettingsView: View {
                 LabeledContent {
                     updateAccessory
                 } label: {
-                    Text("Let It Brew \(shortVersion)")
+                    Text("Snoozy \(shortVersion)")
                     Text(updateStatus)
                 }
 
@@ -132,10 +136,10 @@ struct LetItBrewSettingsView: View {
         switch model.updateState {
         case .idle: "Checks for updates daily. Nothing installs until you choose."
         case .checking: "Checking for updates…"
-        case .upToDate: "Let It Brew is up to date."
+        case .upToDate: "Snoozy is up to date."
         case .available(let release): "Version \(release.version.description) is available."
         case .installing: "Downloading and verifying update…"
-        case .readyToQuit: "Update ready. Restarting Let It Brew…"
+        case .readyToQuit: "Update ready. Restarting Snoozy…"
         case .failed: "The last update check didn’t finish."
         }
     }
@@ -222,7 +226,7 @@ struct LetItBrewSettingsView: View {
 
                 Toggle(isOn: $model.respectLowPowerMode) {
                     Text("Respect Low Power Mode")
-                    Text("Lets the Mac sleep when you turn on Low Power Mode. Let It Brew’s own closed-lid switch doesn’t count.")
+                    Text("Lets the Mac sleep when you turn on Low Power Mode. Snoozy’s own closed-lid switch doesn’t count.")
                 }
             }
 
@@ -236,7 +240,7 @@ struct LetItBrewSettingsView: View {
             } header: {
                 Text("Display")
             } footer: {
-                Text("Let It Brew always releases its sleep holds under serious or critical thermal pressure.")
+                Text("Snoozy always releases its sleep holds under serious or critical thermal pressure.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -269,7 +273,7 @@ struct LetItBrewSettingsView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
                             .accessibilityHidden(true)
-                        Text("Notifications for Let It Brew are turned off in System Settings.")
+                        Text("Notifications for Snoozy are turned off in System Settings.")
                             .font(.callout)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
@@ -336,7 +340,7 @@ struct LetItBrewSettingsView: View {
                     set: { model.setKeepWorkingWithLidClosed($0) }
                 )) {
                     Text("Keep agents working when the lid is closed")
-                    Text("Uses a local background helper only when enabled. Agent data stays on this Mac unless you turn on phone alerts.")
+                    Text("Uses the local closed-lid service only when enabled. Agent data stays on this Mac unless you turn on phone alerts.")
                 }
 
                 Toggle(isOn: $model.useLowPowerModeWithLidClosed) {
@@ -355,7 +359,7 @@ struct LetItBrewSettingsView: View {
             }
 
             Section {
-                LabeledContent("Background helper") {
+                LabeledContent("Closed-lid service") {
                     HStack(spacing: 6) {
                         if helper.showsProgress {
                             ProgressView()
@@ -386,10 +390,10 @@ struct LetItBrewSettingsView: View {
                         ForEach(Array(helper.actions.enumerated()), id: \.offset) { _, action in
                             switch action {
                             case .setUp:
-                                Button("Repair Helper") { model.setUpDaemon() }
+                                Button("Repair Service") { model.setUpDaemon() }
                                     .buttonStyle(.borderedProminent)
                             case .retry:
-                                Button("Repair Helper") { model.retryDaemonConnection() }
+                                Button("Repair Service") { model.retryDaemonConnection() }
                             case .openBackgroundItems:
                                 Button("Open Background Items…") { model.openLoginItemSettings() }
                                     .buttonStyle(.borderedProminent)
@@ -409,7 +413,7 @@ struct LetItBrewSettingsView: View {
                         .textSelection(.enabled)
                 }
             } footer: {
-                Text("Required for closed-lid operation. The helper runs locally and releases its hold if communication with Let It Brew stops.")
+                Text("Required for closed-lid operation. The service runs locally and releases its hold if communication with Snoozy stops.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -441,7 +445,7 @@ struct LetItBrewSettingsView: View {
                         .interpolation(.high)
                         .frame(width: 72, height: 72)
                         .accessibilityHidden(true)
-                    Text("Let It Brew")
+                    Text("Snoozy")
                         .font(.title2.weight(.semibold))
                     Text(versionDescription)
                         .font(.callout)
@@ -458,13 +462,13 @@ struct LetItBrewSettingsView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                     Link("GitHub", destination: ProductLinks.repository)
-                        .accessibilityHint("Open the Let It Brew repository")
+                        .accessibilityHint("Open the Snoozy repository")
                     Link("Release Notes", destination: ProductLinks.releases)
-                        .accessibilityHint("Open Let It Brew releases")
+                        .accessibilityHint("Open Snoozy releases")
                     Link("Report Issue", destination: ProductLinks.reportIssue)
-                        .accessibilityHint("Open a new Let It Brew issue")
+                        .accessibilityHint("Open a new Snoozy issue")
                     Link("Privacy", destination: ProductLinks.privacy)
-                        .accessibilityHint("Open the Let It Brew privacy notice")
+                        .accessibilityHint("Open the Snoozy privacy notice")
                 }
                 .foregroundStyle(Color.accentColor)
                 .padding(.top, 20)
@@ -483,7 +487,7 @@ struct LetItBrewSettingsView: View {
 
     private var uninstallControl: some View {
         VStack(spacing: 8) {
-            Button("Uninstall Let It Brew…") { model.beginUninstall() }
+            Button("Uninstall Snoozy…") { model.beginUninstall() }
                 .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
                 .buttonStyle(.plain)
                 .foregroundStyle(uninstallHovered ? Color.red : Color.secondary)
@@ -510,7 +514,7 @@ struct LetItBrewSettingsView: View {
                         presentedRecovery = guidance
                     }
                     if model.isPaused {
-                        Button("Resume Let It Brew") {
+                        Button("Resume Snoozy") {
                             model.resumeAfterBlockedUninstall()
                         }
                     }
@@ -527,13 +531,13 @@ struct LetItBrewSettingsView: View {
                 }
                 Text(bundleWasRemoved
                      ? (leftovers.count == 1
-                        ? "Let It Brew was removed, but one step needs attention"
-                        : "Let It Brew was removed, but some steps need attention")
-                     : "Let It Brew cleanup needs attention")
+                        ? "Snoozy was removed, but one step needs attention"
+                        : "Snoozy was removed, but some steps need attention")
+                     : "Snoozy cleanup needs attention")
                     .font(.headline)
                 Text(bundleWasRemoved
-                     ? "The app bundle and privileged background service are removed. This window remains open only to show you how to finish cleanup."
-                     : "The privileged background service is stopped. This window remains open only to show you how to finish cleanup.")
+                     ? "The app bundle and closed-lid service are removed. This window remains open only to show you how to finish cleanup."
+                     : "The closed-lid service is stopped. This window remains open only to show you how to finish cleanup.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 ScrollView {
@@ -579,7 +583,7 @@ struct LetItBrewSettingsView: View {
         if let report = model.updateCompletionReport {
             VStack(alignment: .leading, spacing: 12) {
                 if report.outcome == .success {
-                    Text("Let It Brew was updated")
+                    Text("Snoozy was updated")
                         .font(.headline)
                     Text(report.message)
                         .font(.callout)
@@ -619,13 +623,13 @@ struct LetItBrewSettingsView: View {
 
     private var updateConfirmationTitle: String {
         guard case .available(let release) = model.updateState else {
-            return "Install Let It Brew update?"
+            return "Install Snoozy update?"
         }
-        return "Install Let It Brew \(release.version)?"
+        return "Install Snoozy \(release.version)?"
     }
 
     private var updateConfirmationMessage: String {
-        "Let It Brew will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
+        "Snoozy will download and verify the signed update, briefly quit, safely transition its closed-lid service if present, and relaunch. Your settings and session records stay in place."
     }
 
     private var updateConfirmationBinding: Binding<Bool> {

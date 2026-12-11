@@ -2,7 +2,7 @@
 set -uo pipefail
 
 RUNNER_TIMEOUT=30
-RUNNER_INSTALLED_BIN="/Applications/Let It Brew.app/Contents/MacOS/LetItBrew"
+RUNNER_INSTALLED_BIN="/Applications/Snoozy.app/Contents/MacOS/Snoozy"
 
 update_runner_kill_zero() { /bin/kill -0 "$1" 2>/dev/null; }
 update_runner_ps_command() { /bin/ps -p "$1" -o command= 2>/dev/null; }
@@ -119,12 +119,12 @@ update_runner_main() {
     update_runner_require_inside_root "$candidate" || return 1
     update_runner_require_inside_root "$result" || return 1
     update_runner_require_inside_root "$log" || return 1
-    [ -d "$candidate" ] && [ "$(basename "$candidate")" = "Let It Brew.app" ] || return 1
+    [ -d "$candidate" ] && [ "$(basename "$candidate")" = "Snoozy.app" ] || return 1
 
     umask 077
     : >"$log" || return 1
     if ! update_runner_wait_for_app_exit "$app_pid"; then
-        printf 'FATAL: the exact installed Let It Brew process did not exit safely.\n' >>"$log"
+        printf 'FATAL: the exact installed Snoozy process did not exit safely.\n' >>"$log"
         status=1
     else
         update_runner_upgrade "$candidate" >>"$log" 2>&1

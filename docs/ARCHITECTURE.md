@@ -1,6 +1,6 @@
 # Architecture
 
-Let It Brew installs a privileged background service that changes a system-wide
+Snoozy installs a privileged background service that changes a system-wide
 sleep setting. That is a lot of trust to ask for, so this document explains what
 runs, what each piece is allowed to do, and how the app proves it is talking to
 the right service.
@@ -14,7 +14,7 @@ the right service.
 | `LetItBrewCore` | SwiftPM library | Hooks, session records, power primitives. |
 | `LetItBrewDaemon` | Xcode-only | The privileged launchd daemon executable. |
 | `LetItBrewDaemonCore` | SwiftPM library | XPC protocol, hold coordination, sleep control. |
-| `letitbrew` | SwiftPM executable | The CLI shim that agent hooks invoke. |
+| `snoozy` (`Sources/letitbrew`) | SwiftPM executable | The `snoozy` command: the CLI shim that agent hooks invoke, plus `hold` and `status`. |
 | `LetItBrewAlerts` | Xcode-only framework | The app's only UserNotifications code. |
 
 `LetItBrewApp` and `LetItBrewDaemon` are deliberately thin. Anything worth
@@ -30,7 +30,7 @@ that those compile. See [ATTENDED-UAT.md](ATTENDED-UAT.md) for what covers them.
 ```
 agent lifecycle event
   ↓  agent runs the installed hook command
-letitbrew hook <agent> <event>    (Sources/letitbrew)
+snoozy hook <agent> <event>       (Sources/letitbrew)
   ↓  HookPayload parses the event from stdin
 HookReducer.reduce(...)           → .set(working|waiting|idle) or .end
   ↓
@@ -146,7 +146,7 @@ approval that sends no hook. A Working or Waiting session whose agent has
 exited neither shows nor holds: a wait can no longer be answered, and an agent
 that quit without `SessionEnd` has no work left. The check asks the kernel
 about that one recorded ID (`SessionStore.excludingExitedAgents`, shared by
-the app, `letitbrew watch`, and `letitbrew status`); a process another user
+the app, `snoozy watch`, and `snoozy status`); a process another user
 owns counts as alive, and a record without an ID keeps the hook-only behavior.
 A hook whose ancestry walk fails carries the record's previous ID only while
 that process is still alive, because the hook itself proves an agent is
@@ -159,17 +159,17 @@ Each adapter's exact source-event vocabulary is frozen in
 not infer a state.
 
 `Decision.decide()` is a pure function over sessions, manual keep-awake
-demands, settings, power state, running approved commands, and whether Let It
-Brew owns the current Low Power Mode. It is
+demands, settings, power state, running approved commands, and whether
+Snoozy owns the current Low Power Mode. It is
 where the battery floor and thermal release live. `PowerState.trusted` exists
 so a *failed* IOKit read is never mistaken for "this machine has no battery" —
 an untrusted reading must not bypass the battery floor.
 
 Manual keep-awake demands are a separate input from agent sessions: they have
 no `AgentID`, never appear in hook install, uninstall, or doctor, and are not
-bounded by `MonitoringLease`. There are two kinds. A `letitbrew hold`: the
+bounded by `MonitoringLease`. There are two kinds. A `snoozy hold`: the
 CLI runs the command in the same terminal and process group and writes one
-record (PID, label, start time) to `~/Library/Application Support/LetItBrew/holds/`,
+record (PID, label, start time) to `~/Library/Application Support/Snoozy/holds/`,
 removing it when the command exits. `hold --pid N` and bare `hold` write the
 same record for the CLI's own PID and wait in a kqueue for N's exit or for
 SIGINT, SIGTERM, or SIGHUP; N may belong to another user. Before reaping a
@@ -180,10 +180,10 @@ exited, so a killed CLI leaves nothing behind.
 A manual session, started from the menu's Keep awake row, lasts until its
 deadline or until it is ended. `LetItBrewPauseController` owns it beside Pause,
 last action wins: starting a session clears Pause, and pausing ends it. It is
-stored in `~/Library/Application Support/LetItBrew/manual-session.json` with
+stored in `~/Library/Application Support/Snoozy/manual-session.json` with
 the boot session UUID (`kern.bootsessionuuid`), so it resumes after a relaunch
 or update on the same boot and is discarded after a reboot or once expired;
-`letitbrew status` reads the same file.
+`snoozy status` reads the same file.
 A live demand counts like a Working session and passes through the same power
 rules; `Decision.wantedBy` records what wanted the hold and `Decision.releasedBy`
 the power rule that released it, so the menu and alerts can explain a release.
@@ -217,7 +217,7 @@ releases. An approved MCP tool or web fetch starts no process, so with the lid
 closed the Mac can sleep before it finishes.
 
 "Respect Low Power Mode" releases on Low Power Mode only when it is the
-person's own. While Let It Brew's closed-lid switch is confirmed, `decide()`
+person's own. While Snoozy's closed-lid switch is confirmed, `decide()`
 ignores Low Power Mode on the current power source unless that source was
 already in Low Power Mode before the switch; the daemon reports those sources
 in its reply. While a request is in flight, and for three seconds after any
@@ -233,7 +233,7 @@ states:
 | **Keeping your Mac awake** | At least one local agent is Working, subject to safety gates. |
 | **Agents are waiting for you** | No agent is Working, and at least one is Waiting; the Mac may sleep. |
 | **Your Mac can sleep** | No observed local agent is Working or Waiting; Idle sessions are hidden. |
-| **Let It Brew is paused** | Sessions are still observed, but Let It Brew owns no hold. |
+| **Snoozy is paused** | Sessions are still observed, but Snoozy owns no hold. |
 
 ## Concurrent session storage and observation
 
@@ -251,7 +251,7 @@ entries out of the app's one-second active-record scan. A newer legitimate event
 for the same ID replaces the tombstone under the same lock.
 
 The hook command deliberately returns success even when decoding, locking, or
-updating fails. Agent hooks are in the user's critical path, so a Let It Brew
+updating fails. Agent hooks are in the user's critical path, so a Snoozy
 storage problem must not block the agent. This fail-open CLI boundary means the
 event may be missed; it does not bypass the app's battery, thermal, pause, power,
 or daemon safety gates and is not evidence that the hold changed.
@@ -277,11 +277,11 @@ name. Tools below the root are never matched, because an agent may itself ship
 inside another app's bundle.
 Activation is app-level only: no Accessibility or Automation access is
 requested, so a specific window or tab is not selected, and sessions under
-tmux or screen have no reachable app. Let It Brew opens the running app through
+tmux or screen have no reachable app. Snoozy opens the running app through
 LaunchServices, as `open -a` does, so its windows come in front of another
-app's overlapping window. Let It Brew is not the active app when an alert is
+app's overlapping window. Snoozy is not the active app when an alert is
 clicked, so it has no activation to yield. If LaunchServices fails, or the app
-has no bundle, Let It Brew yields activation to the app and asks for all of its
+has no bundle, Snoozy yields activation to the app and asks for all of its
 windows, then asks directly.
 
 One session in a full folder
@@ -323,7 +323,7 @@ entire reason the daemon exists.
 Writing a global setting creates an obligation: it has to be put back, even if
 the app crashes, the daemon is killed, or the Mac reboots mid-hold. So the daemon
 records a **sleep debt** — the exact prior value plus a timestamp — under
-`/Library/Application Support/LetItBrew/` before it changes anything. On
+`/Library/Application Support/Snoozy/` before it changes anything. On
 `RunAtLoad`, the daemon reconciles that debt before serving any XPC request.
 Once no client holds the setting, a failed restore is also retried every five
 seconds, so it recovers even after the app quits or crashes.
@@ -373,7 +373,7 @@ An app that asks a root process to change your sleep settings has to prove, both
 ways, that it is talking to the intended peer. Three gates do that.
 
 **1. Location and team.** `BackgroundServiceEligibility` requires the app to be
-running from exactly `/Applications/Let It Brew.app` and to carry Apple Developer
+running from exactly `/Applications/Snoozy.app` and to carry Apple Developer
 Team `MV2UL94MDC`. A copy in Downloads, on the mounted DMG, or inside a subfolder
 is refused before an `SMAppService` is even constructed. This is why the README
 insists on that exact path.
@@ -404,18 +404,19 @@ the closed-lid preference reads off.
 The adapters are deliberately narrow and user-scoped: Claude Code uses
 `~/.claude/settings.json`; Codex uses `~/.codex/hooks.json` or
 `$CODEX_HOME/hooks.json`; OpenCode writes its one global plugin at
-`~/.config/opencode/plugins/letitbrew.js` or
-`$OPENCODE_CONFIG_DIR/plugins/letitbrew.js`; GitHub Copilot CLI uses
-`~/.copilot/hooks/letitbrew.json` or `$COPILOT_HOME/hooks/letitbrew.json`;
-Pi uses `~/.pi/agent/extensions/letitbrew.ts` or
-`$PI_CODING_AGENT_DIR/extensions/letitbrew.ts`; Cursor uses
+`~/.config/opencode/plugins/snoozy.js` or
+`$OPENCODE_CONFIG_DIR/plugins/snoozy.js`; GitHub Copilot CLI uses
+`~/.copilot/hooks/snoozy.json` or `$COPILOT_HOME/hooks/snoozy.json`;
+Pi uses `~/.pi/agent/extensions/snoozy.ts` or
+`$PI_CODING_AGENT_DIR/extensions/snoozy.ts`; Cursor uses
 `~/.cursor/hooks.json`; Gemini CLI uses `~/.gemini/settings.json`; Qwen Code uses
 `~/.qwen/settings.json`; and Kimi Code uses `~/.kimi-code/config.toml`.
-The markers are adapter-specific and frozen: Claude uses `__letitbrew_hook`, and
-the others `__letitbrew_<agent>_hook` (Codex, Copilot, Cursor, Gemini, Qwen, and
-Kimi). OpenCode and Pi own
+The markers are adapter-specific and fixed for Snoozy: Claude uses
+`__snoozy_hook`, and the others `__snoozy_<agent>_hook` (Codex, Copilot, Cursor,
+Gemini, Qwen, and Kimi). Snoozy never reads or removes Let It Brew's
+`__letitbrew_*` entries, so the two apps can be connected side by side. OpenCode and Pi own
 only their named plugin/extension files. The versioned registry at
-`~/Library/Application Support/LetItBrew/agent-hook-targets.json` records the
+`~/Library/Application Support/Snoozy/agent-hook-targets.json` records the
 exact selected target, so later environment changes cannot redirect an owned
 connection.
 
@@ -423,7 +424,7 @@ Three constraints shape that code:
 
 - **Absolute path, never a PATH lookup.** The installed command resolves the CLI
   inside the app bundle. A stale hook left behind after the app is deleted would
-  otherwise let any `letitbrew` on `PATH` run on every tool call.
+  otherwise let any `snoozy` on `PATH` run on every tool call.
 - **Only the events `HookReducer` maps.** Nothing speculative.
 - **Unparseable configuration is left alone.** An unreadable file, a non-object
   root, or a `hooks` value that isn't the expected shape is reported as **Action
@@ -431,11 +432,11 @@ Three constraints shape that code:
   preserved, although JSON adapters may reserialize formatting.
 
 Claude requires workspace trust before its hooks run. Codex additionally
-requires an explicit `/hooks` trust step; Let It Brew cannot approve it.
+requires an explicit `/hooks` trust step; Snoozy cannot approve it.
 OpenCode is limited to its stable 1.x local runtime and preserves unrelated plugins.
 Copilot's observational `ErrorOccurred` hook maps an explicit
 `recoverable: false` payload to Idle. Recoverable or malformed error payloads
-preserve the prior state because the same turn may continue. Let It Brew does
+preserve the prior state because the same turn may continue. Snoozy does
 install Copilot `PreToolUse` and `PermissionRequest` hooks, but only as
 observational lifecycle signals: their output is discarded and their commands
 exit zero, so they cannot allow, deny, or block a Copilot action.
@@ -456,7 +457,8 @@ nothing is replaced. A post-swap failure rolls back where possible and retains
 recovery evidence rather than discarding it.
 
 Desktop notifications live in the embedded `LetItBrewAlerts.framework`, not the
-main executable, because Let It Brew 1.0.x's updater refuses a candidate whose
+main executable, because the update check inherited from Let It Brew 1.0.x
+refuses a candidate whose
 main executable, daemon, or helper links UserNotifications. The framework loads
 into the app process, so authorization and notification clicks still belong to
 the app; `verify-artifact.sh` keeps the 1.0.x check and confines the linkage to

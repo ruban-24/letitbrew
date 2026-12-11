@@ -1,24 +1,26 @@
-# Let It Brew signing and daemon build
+# Snoozy signing and daemon build
 
-Let It Brew's direct distribution uses Apple Developer Team `MV2UL94MDC`.
+Snoozy's direct distribution uses Apple Developer Team `MV2UL94MDC`.
 
 ## Identifiers
 
 | Product | Development | Production |
 | --- | --- | --- |
-| App | `com.ruban24.letitbrew.dev` | `com.ruban24.letitbrew` |
-| Daemon | `com.ruban24.letitbrew.dev.daemon` | `com.ruban24.letitbrew.daemon` |
+| App | `com.ruban24.snoozy.dev` | `com.ruban24.snoozy` |
+| Daemon | `com.ruban24.snoozy.dev.daemon` | `com.ruban24.snoozy.daemon` |
+| Command | `com.ruban24.snoozy.dev.cli` | `com.ruban24.snoozy.cli` |
 
 The separate development identifiers are a safety boundary. A development
 copy must never share the production daemon label or Background Task
-Management record.
+Management record. Let It Brew 1.0.x used `com.ruban24.letitbrew` names, so
+Snoozy never shares its preferences, Keychain item or daemon either.
 
 ## Development generate and build
 
 ```sh
 xcodegen generate
 xcodebuild -project LetItBrew.xcodeproj -scheme LetItBrew -configuration Debug \
-  -derivedDataPath /private/tmp/letitbrew-xcode-derived \
+  -derivedDataPath /private/tmp/snoozy-xcode-derived \
   -allowProvisioningUpdates build
 ```
 
@@ -30,7 +32,7 @@ is the source of truth.
 ## Direct-distribution release workflow
 
 The release workflow does not install, launch, register, publish, tag, or upload
-Let It Brew to a public download channel. It writes all build/archive evidence beneath
+Snoozy to a public download channel. It writes all build/archive evidence beneath
 `/private/tmp` and requires a clean Git tree so one commit identifies every
 release input.
 
@@ -46,7 +48,7 @@ Prerequisites controlled by the release owner:
 
 `Apple Development` proves a local development build. Direct GitHub Releases
 distribution instead requires a `Developer ID Application` certificate, which
-lets Gatekeeper identify Let It Brew as software signed by Apple Developer Team
+lets Gatekeeper identify Snoozy as software signed by Apple Developer Team
 `MV2UL94MDC`. Apple documents the Account Holder setup at
 [Developer ID certificates](https://developer.apple.com/help/account/certificates/create-developer-id-certificates).
 
@@ -78,16 +80,18 @@ conversation. Apple describes the credential and ticket workflow in
 
 Choose a new release workspace beneath `/private/tmp`. The build number remains
 part of app metadata, evidence ZIPs, and the manifest; the final public
-DMG name is stable by marketing version: `LetItBrew-<version>.dmg`.
+DMG name is stable by marketing version: `Snoozy-<version>.dmg`. Never
+publish an asset named `LetItBrew-<version>.dmg`: Let It Brew 1.0.x's updater
+would install it.
 
 ```sh
-letitbrew_version="$(awk -F': ' '/^[[:space:]]+MARKETING_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
-letitbrew_build="$(awk -F': ' '/^[[:space:]]+CURRENT_PROJECT_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
-letitbrew_release_root="/private/tmp/LetItBrewRelease-${letitbrew_version}-${letitbrew_build}-$(git rev-parse --short=12 HEAD)"
+snoozy_version="$(awk -F': ' '/^[[:space:]]+MARKETING_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
+snoozy_build="$(awk -F': ' '/^[[:space:]]+CURRENT_PROJECT_VERSION:/ { gsub(/\"/, \"\", $2); print $2; exit }' project.yml)"
+snoozy_release_root="/private/tmp/SnoozyRelease-${snoozy_version}-${snoozy_build}-$(git rev-parse --short=12 HEAD)"
 
-scripts/build-release-artifact.sh --output-root "$letitbrew_release_root"
-scripts/create-release-dmg.sh "$letitbrew_release_root"
-scripts/notarize-release.sh "$letitbrew_release_root" \
+scripts/build-release-artifact.sh --output-root "$snoozy_release_root"
+scripts/create-release-dmg.sh "$snoozy_release_root"
+scripts/notarize-release.sh "$snoozy_release_root" \
   --keychain-profile letitbrew-release \
   --timeout 30m
 ```
@@ -102,7 +106,7 @@ architectures of every executable, retains the `.xcarchive` and dSYMs, and
 writes sorted version/build/commit/signature/SHA-256 evidence.
 
 `create-release-dmg.sh` creates a signed compressed image containing exactly
-`Let It Brew.app` and `Applications -> /Applications`; packages are forbidden. It
+`Snoozy.app` and `Applications -> /Applications`; packages are forbidden. It
 verifies the image, mounts it read-only, and reruns release verification against
 the mounted app. This first image is pre-notarization evidence.
 
@@ -133,25 +137,30 @@ requires separate authorization.
 
 The build and notarization scripts deliberately stop before publication. After
 all FUNC, SAFE, and DIST gates pass, publish the final stapled
-`LetItBrew-<version>.dmg`, its final `LetItBrew-<version>-SHA256SUMS`, and the
-byte-identical `LetItBrew.dmg` website alias from the release workspace. The
+`Snoozy-<version>.dmg`, its final `Snoozy-<version>-SHA256SUMS`, and the
+byte-identical `Snoozy.dmg` and `LetItBrew.dmg` download aliases from the
+release workspace. `LetItBrew.dmg` keeps old Let It Brew download links
+working. The
 stable GitHub Release must identify the same version/build
 and link the source commit, Apache License 2.0, NOTICE, trademark policy,
-release notes, SHA-256, and [GitHub Issues](https://github.com/ruban-24/letitbrew/issues).
+release notes, SHA-256, and [GitHub Issues](https://github.com/ruban-24/snoozy/issues).
 
 Right after publishing, update the Homebrew cask so `brew` users get the new
 version. The script reads the published release, hashes the downloaded DMG
 (checked against the published SHA256SUMS), and pushes the new `version` and
-`sha256` to `ruban-24/homebrew-tap`. Preview with `--dry-run` first:
+`sha256` of the `snoozy` cask to `ruban-24/homebrew-tap`. Preview with
+`--dry-run` first:
 
 ```sh
-scripts/update-homebrew-tap.sh "$letitbrew_version" --dry-run
-scripts/update-homebrew-tap.sh "$letitbrew_version"
+scripts/update-homebrew-tap.sh "$snoozy_version" --dry-run
+scripts/update-homebrew-tap.sh "$snoozy_version"
 ```
 
 This step never changes the GitHub release. If it fails, it names the failed
 step and prints the command to finish the tap update by hand; the release stays
-published. See [scripts/README.md](scripts/README.md#update-homebrew-tapsh-version---dry-run).
+published. For 2.0.0 only, merge the tap branch that adds the `snoozy` cask
+and deprecates `letitbrew` right after publishing and before this step; see
+[scripts/README.md](scripts/README.md#update-homebrew-tapsh-version---dry-run).
 
 Download the DMG back through GitHub Releases rather than testing the local
 upload source. Record the release URL, downloaded SHA-256, exact source commit,
@@ -165,7 +174,7 @@ explicit test operation and refuses to run until the signed app is a direct
 child of `/Applications`:
 
 ```sh
-'/Applications/Let It Brew Dev.app/Contents/MacOS/LetItBrew' --register-daemon
+'/Applications/Snoozy Dev.app/Contents/MacOS/Snoozy' --register-daemon
 ```
 
 The location guard runs before constructing or registering an `SMAppService`.
@@ -173,7 +182,7 @@ There is deliberately no status query in the app: status reads are not passive.
 Use `sfltool dumpbtm` to inspect the real Background Task Management record.
 If registration reports `SMAppServiceErrorDomain (1)`, inspect **System
 Settings → General → Login Items & Extensions → App Background Activity** and
-enable Let It Brew before retrying registration.
+enable Snoozy before retrying registration.
 
 The standalone daemon target must keep both
 `CODE_SIGN_INJECT_BASE_ENTITLEMENTS = NO` and `ENTITLEMENTS_REQUIRED = NO`.
@@ -185,8 +194,8 @@ validated leaf certificate's Organizational Unit for entitlement-free tools.
 Development-only live probes are explicit and never contact `SMAppService`:
 
 ```sh
-'/Applications/Let It Brew Dev.app/Contents/MacOS/LetItBrew' --probe-daemon
-'/Applications/Let It Brew Dev.app/Contents/MacOS/LetItBrew' --hold-daemon
+'/Applications/Snoozy Dev.app/Contents/MacOS/Snoozy' --probe-daemon
+'/Applications/Snoozy Dev.app/Contents/MacOS/Snoozy' --hold-daemon
 ```
 
 The second command intentionally remains running. Killing that client must
@@ -196,7 +205,7 @@ RunAtLoad reconciliation restores the recorded prior value before serving XPC.
 
 ## Never overwrite a running signed binary
 
-Quit Let It Brew and stop any `letitbrew watch` process before replacing an installed
+Quit Snoozy and stop any `snoozy watch` process before replacing an installed
 binary. Never use `cp` to overwrite a running Mach-O file on macOS: modifying
 its existing inode invalidates the code signature and later launches can be
 killed by the operating system. Stage the replacement at a new path and rename

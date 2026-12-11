@@ -1133,3 +1133,8 @@ private let repairSpyDebtPriorZero = SleepWatchdogDebt(
     #expect(spy.deleteCallCount == 0)
     #expect(spy.escalateCallCount == 0)
 }
+
+@Test func watchdogFilesLiveInTheSnoozyApplicationSupportFolder() {
+    #expect(OsascriptSleepWatchdog.defaultLeaseURL.deletingLastPathComponent() == SessionStorage.applicationSupportDirectory)
+    #expect(OsascriptSleepWatchdog.defaultFlagURL.deletingLastPathComponent() == SessionStorage.applicationSupportDirectory)
+}

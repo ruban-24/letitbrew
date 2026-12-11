@@ -16,8 +16,8 @@ extension LetItBrewAppModel: UninstallEnvironment {
         guard await releaseHoldsAwaitingConfirmation() else {
             return failure(
                 .releaseHolds,
-                "Let It Brew could not confirm this Mac's sleep settings were fully restored. Nothing was removed.",
-                "system/display power assertion release or daemon lid-hold release did not confirm"
+                "Snoozy could not confirm this Mac's sleep settings were fully restored. Nothing was removed.",
+                "system/display power assertion release or closed-lid service lid-hold release did not confirm"
             )
         }
         return .success(())
@@ -32,7 +32,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .failed(let detail):
             return failure(
                 .reconcileDaemon,
-                "Let It Brew could not safely confirm that its background service released the Mac's sleep setting. Restart your Mac, reopen Let It Brew, and try uninstalling again. Nothing was removed.",
+                "Snoozy could not safely confirm that its closed-lid service released the Mac's sleep setting. Restart your Mac, reopen Snoozy, and try uninstalling again. Nothing was removed.",
                 detail.message
             )
         }
@@ -47,13 +47,13 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .ineligible(let message):
             return failure(
                 .unregisterDaemon,
-                "This copy of Let It Brew can't manage its background service from here. Quit it, then uninstall from a properly signed Let It Brew installed directly at /Applications/Let It Brew.app — installing it there first if needed.",
+                "This copy of Snoozy can't manage its closed-lid service from here. Quit it, then uninstall from a properly signed Snoozy installed directly at /Applications/Snoozy.app — installing it there first if needed.",
                 message
             )
         case .failed(let message):
             return failure(
                 .unregisterDaemon,
-                "Let It Brew could not stop its background service. Nothing was removed.",
+                "Snoozy could not stop its closed-lid service. Nothing was removed.",
                 message
             )
         }
@@ -120,14 +120,14 @@ extension LetItBrewAppModel: UninstallEnvironment {
         guard let result = results.first else {
             return failure(
                 step,
-                "To remove Let It Brew's \(agentName) hooks, restore Let It Brew from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
+                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
                 "no result"
             )
         }
         guard result.succeeded else {
             return failure(
                 step,
-                "To remove Let It Brew's \(agentName) hooks, restore Let It Brew from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
+                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
                 result.timedOut ? "timed out" : "status \(result.status): \(result.output)"
             )
         }
@@ -145,7 +145,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .failed(let launchAtLoginFailure):
             return failure(
                 .disableLaunchAtLogin,
-                "Open System Settings → General → Login Items & Extensions. Under Open at Login, select Let It Brew and click Remove (–). If Let It Brew appears under App Background Activity, turn it off.",
+                "Open System Settings → General → Login Items & Extensions. Under Open at Login, select Snoozy and click Remove (–). If Snoozy appears under App Background Activity, turn it off.",
                 launchAtLoginFailure.diagnostic
             )
         }
@@ -158,7 +158,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         ).first else {
             return failure(
                 .deleteUserData,
-                "Let It Brew could not locate its data folder automatically. In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/LetItBrew, then move that folder to the Trash if it exists.",
+                "Snoozy could not locate its data folder automatically. In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/Snoozy, then move that folder to the Trash if it exists.",
                 "no user Application Support URL; no path was deleted"
             )
         }
@@ -173,7 +173,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         } catch {
             return failure(
                 .deleteUserData,
-                "In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/LetItBrew, then move that folder to the Trash. It contains no personal data.",
+                "In Finder, choose Go → Go to Folder…, enter ~/Library/Application Support/Snoozy, then move that folder to the Trash. It contains no personal data.",
                 "\(directory.path): \(error.localizedDescription)"
             )
         }
@@ -181,7 +181,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
 
     func clearPreferences() async -> Result<Void, UninstallFailure> {
         guard let domain = Bundle.main.bundleIdentifier else {
-            return failure(.clearPreferences, "Let It Brew could not identify its own preferences.", "nil bundleIdentifier")
+            return failure(.clearPreferences, "Snoozy could not identify its own preferences.", "nil bundleIdentifier")
         }
         await quiesceAutomaticUpdate()
         defaults.removePersistentDomain(forName: domain)

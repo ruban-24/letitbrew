@@ -4,9 +4,10 @@ import LetItBrewCore
 import SwiftUI
 
 struct MenuBarStatusIcon: View {
-    let icon: BrewIcon
-    let state: BrewIconState
+    let look: SnoozyLook
+    let mood: SnoozyMood
     let toolTip: String
+    var style = SnoozyImages.Style.menuBar
     private static let size: CGFloat = 18
 
     @State private var frame = 0
@@ -14,22 +15,23 @@ struct MenuBarStatusIcon: View {
     @State private var lowPowerMode = ProcessInfo.processInfo.isLowPowerModeEnabled
 
     private var frameCount: Int {
-        icon.frameCount(for: state, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
+        look.frameCount(for: mood, reduceMotion: reduceMotion, lowPowerMode: lowPowerMode)
     }
 
     var body: some View {
-        Image(nsImage: BrewIconImages.image(
-            icon: icon,
-            state: state,
+        Image(nsImage: SnoozyImages.image(
+            look: look,
+            mood: mood,
             frame: frameCount > 1 ? frame % frameCount : 0,
-            side: Self.size
+            side: Self.size,
+            style: style
         ))
         .task(id: frameCount) {
             frame = 0
             guard frameCount > 1 else { return }
             while !Task.isCancelled {
-                try? await Task.sleep(for: BrewIcon.frameInterval)
-                frame = BrewIcon.frame(after: frame, count: frameCount)
+                try? await Task.sleep(for: SnoozyLook.frameInterval)
+                frame = SnoozyLook.frame(after: frame, count: frameCount)
             }
         }
         .onReceive(NSWorkspace.shared.notificationCenter.publisher(
@@ -47,31 +49,68 @@ struct MenuBarStatusIcon: View {
     }
 }
 
+extension View {
+    @MainActor
+    func refreshesOnActivationAndPowerChanges(_ model: LetItBrewAppModel) -> some View {
+        onReceive(NotificationCenter.default.publisher(
+            for: NSApplication.didBecomeActiveNotification
+        )) { _ in
+            model.applicationDidBecomeActive()
+        }
+        .onReceive(NotificationCenter.default.publisher(
+            for: Notification.Name.NSProcessInfoPowerStateDidChange
+        )) { _ in
+            model.refreshNow()
+        }
+    }
+}
+
 @MainActor
-enum BrewIconImages {
+enum SnoozyImages {
+    enum Style: Hashable {
+        case menuBar
+        case onBlack
+        case colour
+    }
+
     private struct Key: Hashable {
-        let icon: BrewIcon
-        let state: BrewIconState
+        let look: SnoozyLook
+        let mood: SnoozyMood
         let frame: Int
         let side: CGFloat
+        let style: Style
     }
 
     private static var cache: [Key: NSImage] = [:]
 
-    static func image(icon: BrewIcon, state: BrewIconState, frame: Int, side: CGFloat) -> NSImage {
-        let key = Key(icon: icon, state: state, frame: frame, side: side)
+    static func image(
+        look: SnoozyLook,
+        mood: SnoozyMood,
+        frame: Int,
+        side: CGFloat,
+        style: Style
+    ) -> NSImage {
+        let key = Key(look: look, mood: mood, frame: frame, side: side, style: style)
         if let image = cache[key] { return image }
 
-        let isTemplate = state != .needsYou
+        let isTemplate = style == .menuBar && mood != .needsYou
         let image = NSImage(size: NSSize(width: side, height: side), flipped: true) { rect in
             guard let context = NSGraphicsContext.current?.cgContext else { return false }
-            icon.draw(
-                in: context,
-                state: state,
-                frame: frame,
-                scale: min(rect.width, rect.height) / FlaskGeometry.canvas,
+            let dot = NSColor.systemOrange.cgColor
+            let drawing: SnoozyStyle = switch style {
+            case .colour: .colour(dot: dot)
+            case .onBlack: .template(ink: NSColor.white.cgColor, dot: dot)
+            case .menuBar: .template(
                 ink: isTemplate ? NSColor.black.cgColor : NSColor.labelColor.cgColor,
-                dot: NSColor.systemOrange.cgColor
+                dot: dot
+            )
+            }
+            look.draw(
+                in: context,
+                mood: mood,
+                frame: frame,
+                scale: min(rect.width, rect.height) / SnoozyLook.canvas,
+                style: drawing
             )
             return true
         }
@@ -246,7 +285,7 @@ struct MenuBarContentView: View {
             Label("Uninstall needs attention", systemImage: "exclamationmark.circle.fill")
                 .font(.headline)
                 .foregroundStyle(.orange)
-            Text("Cleanup still needs your attention. Open the instructions to finish and quit Let It Brew.")
+            Text("Cleanup still needs your attention. Open the instructions to finish and quit Snoozy.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
             Button("Show Cleanup Instructions") { showSettings() }
@@ -267,7 +306,7 @@ struct MenuBarContentView: View {
 
                 Spacer(minLength: 8)
 
-                Toggle("Let It Brew enabled", isOn: Binding(
+                Toggle("Snoozy enabled", isOn: Binding(
                     get: { model.isEnabled },
                     set: { model.setEnabled($0) }
                 ))
@@ -279,6 +318,8 @@ struct MenuBarContentView: View {
             Text(headerDetail)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
             if let batteryPresentation {
                 batteryLine(batteryPresentation)
             }
@@ -555,7 +596,7 @@ struct MenuBarContentView: View {
         VStack(spacing: 0) {
             menuCommand("Settings…", shortcut: "⌘,") { showSettings() }
                 .keyboardShortcut(",")
-            menuCommand("Quit Let It Brew", shortcut: "⌘Q") { model.cleanQuit() }
+            menuCommand("Quit Snoozy", shortcut: "⌘Q") { model.cleanQuit() }
                 .keyboardShortcut("q")
         }
     }
@@ -624,13 +665,13 @@ struct MenuBarContentView: View {
 
     private var updateConfirmationTitle: String {
         guard case .available(let release) = model.updateState else {
-            return "Install Let It Brew update?"
+            return "Install Snoozy update?"
         }
-        return "Install Let It Brew \(release.version)?"
+        return "Install Snoozy \(release.version)?"
     }
 
     private var updateConfirmationMessage: String {
-        "Let It Brew will download and verify the signed update, briefly quit, safely transition its background service if present, and relaunch. Your settings and session records stay in place."
+        "Snoozy will download and verify the signed update, briefly quit, safely transition its closed-lid service if present, and relaunch. Your settings and session records stay in place."
     }
 
     private var updateConfirmationBinding: Binding<Bool> {
@@ -973,7 +1014,7 @@ private func previewSession(
             sessions: [
                 previewSession(
                     id: "codex-flat", tool: "codex",
-                    cwd: "/Projects/letitbrew", updatedAt: now.addingTimeInterval(-5)
+                    cwd: "/Projects/snoozy", updatedAt: now.addingTimeInterval(-5)
                 ),
             ],
             holds: [
@@ -990,7 +1031,7 @@ private func previewSession(
         .environmentObject(LetItBrewAppModel.preview(sessions: [
             previewSession(
                 id: "codex-flat", tool: "codex",
-                cwd: "/Projects/letitbrew", updatedAt: now.addingTimeInterval(-5)
+                cwd: "/Projects/snoozy", updatedAt: now.addingTimeInterval(-5)
             ),
         ], now: now))
 }

@@ -56,10 +56,11 @@ final class PhoneAlerts: ObservableObject {
     }
 
     func setUp() {
-        if topic == nil {
-            let topic = NtfyTopic.generate()
-            self.topic = topic
-            defaults.set(topic, forKey: Keys.topic)
+        var generator = SystemRandomNumberGenerator()
+        let resolved = NtfyTopic.resolve(existing: topic, using: &generator)
+        if resolved != topic {
+            topic = resolved
+            defaults.set(resolved, forKey: Keys.topic)
             setTestSent(nil)
         }
         setOn(true)
@@ -172,7 +173,7 @@ final class PhoneAlerts: ObservableObject {
 }
 
 struct NtfyTokenKeychain {
-    private let service = (Bundle.main.bundleIdentifier ?? "com.ruban24.letitbrew") + ".ntfy"
+    private let service = (Bundle.main.bundleIdentifier ?? "com.ruban24.snoozy") + ".ntfy"
     private let account = "access-token"
 
     private var query: [String: Any] {
@@ -198,7 +199,7 @@ struct NtfyTokenKeychain {
         delete()
         var item = query
         item[kSecValueData as String] = Data(token.utf8)
-        item[kSecAttrLabel as String] = "Let It Brew ntfy access token"
+        item[kSecAttrLabel as String] = "Snoozy ntfy access token"
         SecItemAdd(item as CFDictionary, nil)
     }
 

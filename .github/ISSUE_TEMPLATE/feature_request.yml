@@ -7,7 +7,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Let It Brew deliberately has no power modes, idle-grace timers, or activity tuning — that restraint is part of the product. Proposals that add a setting need a strong reason why the behavior can't be automatic instead.
+        Snoozy deliberately has no power modes, idle-grace timers, or activity tuning — that restraint is part of the product. Proposals that add a setting need a strong reason why the behavior can't be automatic instead.
 
         Open this before writing a feature PR, so we can agree on scope first.
 
@@ -22,7 +22,7 @@ body:
   - type: textarea
     id: current
     attributes:
-      label: What does Let It Brew do today?
+      label: What does Snoozy do today?
       description: Including anything you tried in Settings.
     validations:
       required: true

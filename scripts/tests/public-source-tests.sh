@@ -65,8 +65,8 @@ if ! grep -qE '^[[:space:]]+CURRENT_PROJECT_VERSION: 46$' project.yml; then
     fail "project.yml CURRENT_PROJECT_VERSION is not 46"
 fi
 
-if ! grep -Fq 'print("letitbrew 1.0.1")' Sources/letitbrew/main.swift; then
-    fail "letitbrew --version source is not 1.0.1"
+if ! grep -Fq 'print("snoozy 1.0.1")' Sources/letitbrew/main.swift; then
+    fail "snoozy --version source is not 1.0.1"
 fi
 
 if ! grep -Fq '## 0.7.1 (build 28)' RELEASE-NOTES.md \
@@ -97,15 +97,30 @@ if ! awk '
     /^\[!\[License:/ { license_badge = NR }
     /^\[!\[macOS 14\+/ { macos_badge = NR }
     /^\[!\[CI\]/ { ci_badge = NR }
-    /^<a href="https:\/\/github.com\/ruban-24\/letitbrew\/releases\/latest\/download\/LetItBrew\.dmg">$/ {
+    /^\[!\[downloads\]\(https:\/\/img\.shields\.io\/github\/downloads\/ruban-24\/snoozy\/total\?label=downloads\)\]\(https:\/\/github\.com\/ruban-24\/snoozy\/releases\)$/ {
+        downloads_badge = NR
+    }
+    /^<a href="https:\/\/github.com\/ruban-24\/snoozy\/releases\/latest\/download\/Snoozy\.dmg">$/ {
         download_button = NR
     }
     END {
-        if (!license_badge || !macos_badge || !ci_badge || !download_button) exit 1
-        if (!(license_badge < macos_badge && macos_badge < ci_badge && ci_badge < download_button)) exit 1
+        if (!license_badge || !macos_badge || !ci_badge || !downloads_badge || !download_button) exit 1
+        if (!(license_badge < macos_badge && macos_badge < ci_badge && ci_badge < downloads_badge && downloads_badge < download_button)) exit 1
     }
 ' README.md; then
-    fail "README repository badges must stay grouped above the download button"
+    fail "README badges (license, macOS, CI, downloads linking to the releases page) must stay grouped above the Snoozy.dmg download button"
+fi
+
+rename_note='Let It Brew is now Snoozy. Uninstall Let It Brew from Settings → About, then download Snoozy.'
+if [ "$(grep -cF "$rename_note" README.md)" -ne 1 ]; then
+    fail "README must carry the rename note exactly once: $rename_note"
+fi
+
+if grep -vF "$rename_note" README.md \
+    | grep -vF 'Let It Brew v0.6.0 and later' \
+    | sed -E 's#Sources/LetItBrew[A-Za-z]*/##g; s#https://letitbrew\.app[^) ]*##g' \
+    | grep -qiE 'let ?it ?brew'; then
+    fail "README names Let It Brew outside the rename note, the license history, source paths and letitbrew.app links"
 fi
 
 if ! grep -Fq 'MountedUpdatePayloadValidator.validate' Sources/LetItBrewApp/OneClickUpdateOperationsLive.swift; then
@@ -151,6 +166,20 @@ fi
 if ! grep -Fq 'System Settings > Displays' docs/ATTENDED-UAT.md \
     || ! grep -Fq 'Larger Text' docs/ATTENDED-UAT.md; then
     fail "attended UAT does not name the macOS Displays > Larger Text scaling gate"
+fi
+
+if git ls-files -z -- scripts Sources ':!:scripts/tests' \
+    | xargs -0 grep -nE 'LetItBrew-[$*0-9]'; then
+    fail "scripts and sources must never name an asset LetItBrew-<version>; Let It Brew 1.0.x's updater would install it"
+fi
+
+if ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" Snoozy.dmg' scripts/notarize-release.sh \
+    || ! grep -Fq 'release_notary_write_latest_alias "$root" "$dmg" LetItBrew.dmg' scripts/notarize-release.sh; then
+    fail "notarization must publish both the Snoozy.dmg and LetItBrew.dmg download aliases"
+fi
+
+if grep -rnE --include='*.swift' 'Let It Brew|__letitbrew|Helpers/letitbrew|"letitbrew' Sources; then
+    fail "app and command sources must say Snoozy, not Let It Brew or letitbrew"
 fi
 
 if [ "$failed" -ne 0 ]; then

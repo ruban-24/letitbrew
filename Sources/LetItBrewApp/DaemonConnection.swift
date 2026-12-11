@@ -24,37 +24,37 @@ enum DaemonConnectionFailure: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .unsignedApp:
-            "Let It Brew's Apple signing identity could not be read."
+            "Snoozy's Apple signing identity could not be read."
         case .invalidAppIdentifier:
-            "Let It Brew's daemon identifier could not be derived from the app signature."
+            "Snoozy's closed-lid service identifier could not be derived from the app signature."
         case .invalidEmbeddedDaemon(let message):
-            "Let It Brew's embedded daemon could not be verified: \(message)"
+            "Snoozy's built-in closed-lid service could not be verified: \(message)"
         case .unavailable(let message):
-            "The privileged daemon is unavailable: \(message)"
+            "The closed-lid service is unavailable: \(message)"
         case .transportUnreachable(_, _, let message):
-            "The privileged daemon is unavailable: \(message)"
+            "The closed-lid service is unavailable: \(message)"
         case .incompatibleVersion(let expected, let received):
-            "The privileged daemon uses protocol v\(received); this app requires v\(expected)."
+            "The closed-lid service uses protocol v\(received); this app requires v\(expected)."
         case .legacyOrUnidentified(let receivedProtocol):
             if let receivedProtocol {
-                "The running protocol-v\(receivedProtocol) daemon does not identify its exact build."
+                "The running protocol-v\(receivedProtocol) closed-lid service does not identify its exact build."
             } else {
-                "The running daemon does not identify its exact build."
+                "The running closed-lid service does not identify its exact build."
             }
         case .staleBuild(let expected, let received):
-            "The running daemon is \(received.versionDescription) [\(received.codeDirectoryHash)]; this app contains \(expected.versionDescription) [\(expected.codeDirectoryHash)]."
+            "The running closed-lid service is \(received.versionDescription) [\(received.codeDirectoryHash)]; this app contains \(expected.versionDescription) [\(expected.codeDirectoryHash)]."
         case .reconciliationBlocked(let message):
-            "The privileged daemon could not reconcile its prior power state: \(message)"
+            "The closed-lid service could not reconcile its prior power state: \(message)"
         case .handshakeTimedOut:
-            "The privileged daemon handshake timed out."
+            "The closed-lid service handshake timed out."
         case .handshakeAlreadyStarted:
-            "The privileged daemon handshake was already started."
+            "The closed-lid service handshake was already started."
         case .handshakeRequired:
-            "The privileged daemon handshake has not completed."
+            "The closed-lid service handshake has not completed."
         case .upgradePreparationFailed(let message):
-            "The privileged daemon refused upgrade preparation: \(message)"
+            "The closed-lid service refused upgrade preparation: \(message)"
         case .invalidUpgradeBaseline(let value):
-            "The privileged daemon returned an invalid SleepDisabled baseline (\(value))."
+            "The closed-lid service returned an invalid SleepDisabled baseline (\(value))."
         }
     }
 }
@@ -102,7 +102,7 @@ private final class DaemonServiceTransportProbe: @unchecked Sendable {
             finish(.failure(DaemonConnectionFailure.transportUnreachable(
                 domain: NSCocoaErrorDomain,
                 code: NSXPCConnectionInterrupted,
-                message: "The background service interrupted the presence check."
+                message: "The closed-lid service interrupted the presence check."
             )))
         }
         connection.resume()
@@ -213,7 +213,7 @@ final class DaemonConnection: @unchecked Sendable {
         }
 
         let daemonURL = Bundle.main.bundleURL.appendingPathComponent(
-            "Contents/Library/LaunchServices/LetItBrewDaemon",
+            "Contents/Library/LaunchServices/SnoozyDaemon",
             isDirectory: false
         )
         let embeddedCode: RuntimeSignedCodeIdentity
@@ -418,7 +418,7 @@ final class DaemonConnection: @unchecked Sendable {
                 completion(.success(()))
             } else {
                 completion(.failure(DaemonConnectionFailure.unavailable(
-                    message ?? "The daemon refused the hold."
+                    message ?? "The closed-lid service refused the hold."
                 )))
             }
         }
@@ -443,7 +443,7 @@ final class DaemonConnection: @unchecked Sendable {
                 completion(.success(PowerModeSource.sources(fromMask: personalSources)))
             } else {
                 completion(.failure(DaemonConnectionFailure.unavailable(
-                    message ?? "The daemon refused the Low Power Mode change."
+                    message ?? "The closed-lid service refused the Low Power Mode change."
                 )))
             }
         }

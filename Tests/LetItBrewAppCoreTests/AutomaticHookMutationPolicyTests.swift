@@ -4,9 +4,9 @@ import Testing
 
 @Test func directApplicationBundlesAreEligibleForAutomaticHookWrites() {
     for path in [
-        "/Applications/Let It Brew.app",
-        "/Applications/Let It Brew Dev.app",
-        "/Applications/A Renamed Let It Brew.app",
+        "/Applications/Snoozy.app",
+        "/Applications/Snoozy Dev.app",
+        "/Applications/A Renamed Snoozy.app",
     ] {
         #expect(AutomaticHookMutationPolicy.evaluate(
             appBundleURL: URL(fileURLWithPath: path)
@@ -16,13 +16,13 @@ import Testing
 
 @Test func ephemeralNestedAndNonBundleLaunchesAreReadOnly() {
     let paths = [
-        "/tmp/DerivedData/Build/Products/Debug/Let It Brew.app",
-        "/Users/test/Downloads/Let It Brew.app",
-        "/Volumes/Let It Brew/Let It Brew.app",
-        "/private/var/folders/AppTranslocation/Let It Brew.app",
-        "/Applications/Utilities/Let It Brew.app",
-        "/Applications/Let It Brew.app/Contents/MacOS/LetItBrew",
-        "/Applications/Let It Brew",
+        "/tmp/DerivedData/Build/Products/Debug/Snoozy.app",
+        "/Users/test/Downloads/Snoozy.app",
+        "/Volumes/Snoozy/Snoozy.app",
+        "/private/var/folders/AppTranslocation/Snoozy.app",
+        "/Applications/Utilities/Snoozy.app",
+        "/Applications/Snoozy.app/Contents/MacOS/LetItBrew",
+        "/Applications/Snoozy",
     ]
 
     for path in paths {
@@ -39,7 +39,7 @@ import Testing
 }
 
 @Test func dotSegmentsCannotMakeANestedBundleLookDirectlyInstalled() {
-    let nested = URL(fileURLWithPath: "/Applications/Utilities/../Utilities/Let It Brew.app")
+    let nested = URL(fileURLWithPath: "/Applications/Utilities/../Utilities/Snoozy.app")
 
     #expect(AutomaticHookMutationPolicy.evaluate(appBundleURL: nested).isEligible == false)
 }

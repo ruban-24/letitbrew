@@ -4,7 +4,7 @@ import os
 import LetItBrewDaemonCore
 
 private let logger = Logger(
-    subsystem: "com.ruban24.letitbrew.daemon",
+    subsystem: "com.ruban24.snoozy.daemon",
     category: "lifecycle"
 )
 
@@ -158,7 +158,7 @@ guard let daemonBuildIdentity = LetItBrewDaemonBuildIdentity(
 }
 
 let stateDirectory = URL(
-    fileURLWithPath: "/Library/Application Support/LetItBrew",
+    fileURLWithPath: "/Library/Application Support/Snoozy",
     isDirectory: true
 )
 let debtURL = stateDirectory.appendingPathComponent(
@@ -210,6 +210,6 @@ listener.delegate = delegate
 listener.resume()
 let restoreRetryTimer = coordinator.startRestoreRetryTimer()
 logger.notice(
-    "Let It Brew daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(daemonBuildIdentity.versionDescription, privacy: .public) cdhash \(daemonBuildIdentity.codeDirectoryHash, privacy: .public) ready."
+    "Snoozy daemon protocol v\(LetItBrewDaemonProtocolVersion.current) build \(daemonBuildIdentity.versionDescription, privacy: .public) cdhash \(daemonBuildIdentity.codeDirectoryHash, privacy: .public) ready."
 )
 RunLoop.current.run()

@@ -9,7 +9,7 @@ struct CommandLineToolSettingsSection: View {
     @State private var failureMessage: String?
 
     private static let locations = CommandLineToolLocations(
-        bundledCLI: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/letitbrew").path
+        bundledCLI: Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/snoozy").path
     )
 
     var body: some View {
@@ -24,7 +24,7 @@ struct CommandLineToolSettingsSection: View {
                         .disabled(actionsBlocked)
                 }
             } label: {
-                Text("\(Text("letitbrew").monospaced()) command")
+                Text("\(Text("snoozy").monospaced()) command")
                 detail(presentation)
             }
             .onAppear(perform: refresh)

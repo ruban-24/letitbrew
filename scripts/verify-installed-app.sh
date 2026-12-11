@@ -1,7 +1,7 @@
 #!/bin/bash
 set -uo pipefail
 
-ACCEPT_APP="/Applications/Let It Brew.app"
+ACCEPT_APP="/Applications/Snoozy.app"
 ACCEPT_HOLD_PID=""
 ACCEPT_HOLD_LOG=""
 ACCEPT_BASELINE=""
@@ -84,13 +84,13 @@ acceptance_main() {
     # shellcheck source=upgrade-installed-app.sh
     source "$script_dir/upgrade-installed-app.sh"
     UPGRADE_SCRIPT_DIR="$script_dir"
-    UPGRADE_WORKDIR="$(/usr/bin/mktemp -d /private/tmp/letitbrew-acceptance.XXXXXX)" || return 1
+    UPGRADE_WORKDIR="$(/usr/bin/mktemp -d /private/tmp/snoozy-acceptance.XXXXXX)" || return 1
     UPGRADE_TIMEOUT=20
     trap acceptance_cleanup EXIT
     trap 'exit 130' INT TERM HUP
 
-    app_bin="$ACCEPT_APP/Contents/MacOS/LetItBrew"
-    daemon="$ACCEPT_APP/Contents/Library/LaunchServices/LetItBrewDaemon"
+    app_bin="$ACCEPT_APP/Contents/MacOS/Snoozy"
+    daemon="$ACCEPT_APP/Contents/Library/LaunchServices/SnoozyDaemon"
     info="$ACCEPT_APP/Contents/Info.plist"
     [ -x "$app_bin" ] && [ -x "$daemon" ] || { echo "FATAL: installed executables are missing." >&2; return 1; }
 
@@ -105,8 +105,8 @@ acceptance_main() {
     echo "candidate: $version ($build), native daemon CDHash $cdhash"
     echo "SleepDisabled baseline: $ACCEPT_BASELINE"
 
-    before_count="$(upgrade_process_count_for_path LetItBrew "$app_bin")"
-    acceptance_require "exactly one ordinary Let It Brew process before testing" test "$before_count" -eq 1 || return 1
+    before_count="$(upgrade_process_count_for_path Snoozy "$app_bin")"
+    acceptance_require "exactly one ordinary Snoozy process before testing" test "$before_count" -eq 1 || return 1
     acceptance_require "exactly one current launch daemon" upgrade_wait_service_current "$daemon" "$build" || return 1
 
     echo
@@ -114,7 +114,7 @@ acceptance_main() {
     acceptance_require "probe matches installed daemon CDHash/version/build" \
         upgrade_probe_new_strict "$app_bin" "$version" "$build" "$cdhash" || return 1
     acceptance_require "probe leaves only the original app process" \
-        test "$(upgrade_process_count_for_path LetItBrew "$app_bin")" -eq "$before_count" || return 1
+        test "$(upgrade_process_count_for_path Snoozy "$app_bin")" -eq "$before_count" || return 1
     acceptance_require "probe preserves exact baseline" \
         baseline_assert "$ACCEPT_BASELINE" "post-probe" || return 1
 
@@ -129,7 +129,7 @@ acceptance_main() {
     acceptance_require "probe-lid-display reports clamshell state" /usr/bin/grep -q '^Clamshell:' "$lid_output" || return 1
     acceptance_require "probe-lid-display reports display topology" /usr/bin/grep -q '^Active displays:' "$lid_output" || return 1
     acceptance_require "diagnostic leaves only the original app process" \
-        test "$(upgrade_process_count_for_path LetItBrew "$app_bin")" -eq "$before_count" || return 1
+        test "$(upgrade_process_count_for_path Snoozy "$app_bin")" -eq "$before_count" || return 1
     acceptance_require "diagnostic preserves exact baseline" \
         baseline_assert "$ACCEPT_BASELINE" "post-lid-probe" || return 1
 
@@ -155,7 +155,7 @@ acceptance_main() {
     fi
 
     echo
-    after_count="$(upgrade_process_count_for_path LetItBrew "$app_bin")"
+    after_count="$(upgrade_process_count_for_path Snoozy "$app_bin")"
     acceptance_check "process count returns exactly to $before_count" test "$after_count" -eq "$before_count"
     acceptance_check "one current daemon remains" upgrade_wait_service_current "$daemon" "$build"
     acceptance_check "final SleepDisabled matches exact baseline" baseline_assert "$ACCEPT_BASELINE" final

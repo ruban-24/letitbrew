@@ -60,7 +60,7 @@ representative at an online or offline event.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement through
-[GitHub's private report form](https://github.com/ruban-24/letitbrew/security/advisories)
+[GitHub's private report form](https://github.com/ruban-24/snoozy/security/advisories)
 or by opening an issue asking for a private contact channel.
 
 All complaints will be reviewed and investigated promptly and fairly. All

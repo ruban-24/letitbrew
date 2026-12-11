@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snoozy 2.0 mockups</title>
+<meta name="claude:search" content="Review mockups for renaming a macOS menu-bar app to Snoozy, a small robot pet that is awake while coding agents work. Shows the robot icon set, the menu, the notch view, onboarding for new and updating users, phone alert setup, the Appearance picker and the install window, each in light and dark. Like a product design review sheet.">
+<style>
+/* VOICE: a product review sheet, native macOS chrome, calm
+   IDEA: the real surfaces at real size, light beside dark, for sign-off
+   PICTURE: the robot itself, drawn in code, sitting in the menu bar, the notch and onboarding
+   COLOUR and TYPE: system font; app chrome in macOS greys; brand = night blue and nightcap yellow
+   LAYOUT: sticky section links, one section per surface, light and dark columns side by side */
+:root{color-scheme:light dark;--page:light-dark(#f4f3f7,#131216);--pink:light-dark(#1d1b22,#ece9f1);--pmute:light-dark(#625e6c,#aaa5b4);--phair:light-dark(rgba(28,20,40,.12),rgba(255,255,255,.12));--plink:light-dark(#2f3b8f,#f6d36b);
+--ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.th-light{color-scheme:light;--ink:#1d1b22;--muted:#625e6c;--faint:#8a8692;--hair:rgba(28,20,40,.12);--accent:#2f6fde;--accent-ink:#fff;--accent-soft:rgba(47,111,222,.10);
+--menu:#f8f7fa;--menu-border:rgba(28,20,40,.16);--hover:rgba(28,20,40,.06);--fill-soft:rgba(28,20,40,.05);--win:#ececef;--group:#fff;--titlebar:#e4e3e8;
+--orange:#b25b00;--orange-dot:#ff9500;--green:#28a745;--strip:#dcd9e3;--strip-ink:#111014;--ctrl:#fff;--ctrl-border:rgba(0,0,0,.16);--switch-off:rgba(28,20,40,.18);
+--shadow:0 10px 30px rgba(20,10,40,.14),0 1px 3px rgba(20,10,40,.10);--ob-bg:linear-gradient(180deg,#e9ecff 0%,#f7f4ff 55%,#fffaf0 100%);--ob-ink:#1b2350;--ob-mute:#535b86;--ob-btn:#1f2a66;--ob-btn-ink:#fff;--ob-card:rgba(255,255,255,.75);--ob-line:rgba(27,35,80,.12);--sky:#1b2350;color:var(--ink)}
+.th-dark{color-scheme:dark;--ink:#ece9f1;--muted:#aaa5b4;--faint:#8a8592;--hair:rgba(255,255,255,.12);--accent:#3d8bff;--accent-ink:#fff;--accent-soft:rgba(61,139,255,.16);
+--menu:#2a2830;--menu-border:rgba(255,255,255,.13);--hover:rgba(255,255,255,.08);--fill-soft:rgba(255,255,255,.06);--win:#1f1d23;--group:#2c2a31;--titlebar:#29272d;
+--orange:#ffab45;--orange-dot:#ff9f0a;--green:#30d158;--strip:#2b2831;--strip-ink:#fff;--ctrl:#3b3841;--ctrl-border:rgba(255,255,255,.14);--switch-off:rgba(255,255,255,.2);
+--shadow:0 10px 30px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.4);--ob-bg:linear-gradient(180deg,#0f1535 0%,#18204a 60%,#241f45 100%);--ob-ink:#f3f1ff;--ob-mute:#b7bce0;--ob-btn:#f6d36b;--ob-btn-ink:#1b2350;--ob-card:rgba(255,255,255,.07);--ob-line:rgba(255,255,255,.12);--sky:#f6d36b;color:var(--ink)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--pink);font:13px/1.4 var(--ui);-webkit-font-smoothing:antialiased;overflow-x:clip}
+.wrap{max-width:1360px;margin:0 auto;padding:28px max(16px,3vw) 80px}
+h1{font-size:30px;line-height:1.1;margin:0 0 8px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 4px}
+h3{font-size:15px;margin:22px 0 4px}
+.lede{color:var(--pmute);max-width:78ch;margin:0}
+section{padding-top:44px;scroll-margin-top:60px}
+.note{color:var(--pmute);max-width:80ch;margin:0 0 16px}
+.bar{position:sticky;top:0;z-index:5;background:var(--page);border-bottom:1px solid var(--phair);margin-top:18px}
+.bar-in{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding:10px 0}
+.bar a{color:var(--plink);text-decoration:none;font-size:13px}
+.seg{display:inline-flex;flex-wrap:wrap;background:light-dark(rgba(28,20,40,.05),rgba(255,255,255,.06));border:1px solid var(--phair);border-radius:8px;padding:2px;gap:2px}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:6px;font:inherit;font-size:12.5px;cursor:pointer;color:var(--pmute)}
+.seg button[aria-pressed=true]{background:light-dark(#fff,#3b3841);color:var(--pink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.ctrls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pane{border-radius:14px;padding:22px;overflow-x:auto}
+.pane.th-light{background:#e7e5ec}.pane.th-dark{background:#0d0c10}
+.pane>.lab{font-size:11.5px;color:var(--muted);margin:0 0 10px;font-weight:600}
+@media(max-width:1000px){.pair{grid-template-columns:minmax(0,1fr)}}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--plink);outline-offset:2px}
+.mono{font-family:var(--mono)}
+svg.rb{display:block;overflow:visible}
+.rb .bob{animation:bob 2.6s ease-in-out infinite}
+.rb .eyes{transform-box:fill-box;transform-origin:center;animation:blink 4.4s infinite}
+@keyframes bob{50%{transform:translateY(-.7px)}}
+@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)}}
+@media(prefers-reduced-motion:reduce){.rb .bob,.rb .eyes{animation:none}}
+.still .rb .bob,.still .rb .eyes{animation:none}
+/* robots matrix */
+.mx{display:grid;grid-template-columns:100px repeat(4,minmax(70px,1fr));gap:8px;align-items:center;min-width:470px}
+.mx .hd{font-size:11.5px;color:var(--muted);font-weight:600}
+.mx .nm{font-weight:600;font-size:12.5px}
+.tile{background:var(--group);border:1px solid var(--hair);border-radius:10px;height:86px;display:grid;place-items:center;color:var(--ink)}
+.strip{height:24px;border-radius:6px;background:var(--strip);color:var(--strip-ink);display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:0 10px;font-size:12.5px;font-weight:500}
+.strip .grp{display:flex;gap:7px;align-items:center}
+.batt{width:22px;height:11px;border:1.4px solid currentColor;border-radius:3px;position:relative;opacity:.9;display:inline-block}
+.batt::after{content:"";position:absolute;inset:1.5px 8px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.pill{display:inline-block;font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--accent-soft);color:var(--accent);margin-left:6px}
+/* app icon */
+.icons{display:flex;gap:22px;align-items:flex-end;flex-wrap:wrap}
+.icons figure{margin:0;text-align:center;font-size:11.5px;color:var(--muted)}
+/* menu */
+.menu{width:344px;background:var(--menu);border:1px solid var(--menu-border);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;color:var(--ink)}
+.m-head{padding:14px 16px 10px}
+.m-title{display:flex;align-items:center;gap:12px}
+.m-title strong{font-weight:600;flex:1}
+.m-sub{font-size:11.5px;color:var(--muted)}
+.sw{width:26px;height:15px;border-radius:8px;background:var(--switch-off);position:relative;flex:none;border:0;padding:0}
+.sw::after{content:"";position:absolute;top:1.5px;left:1.5px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.sw.on{background:var(--accent)}.sw.on::after{left:12.5px}
+.sw.big{width:32px;height:19px;border-radius:10px}.sw.big::after{width:15px;height:15px;top:2px;left:2px}.sw.big.on::after{left:15px}
+.ka{padding:4px 16px 10px;display:flex;align-items:center;gap:8px;color:var(--muted)}
+.chips{display:flex;gap:4px;flex-wrap:wrap;padding:0 16px 10px}
+.chip{border:1px solid var(--ctrl-border);background:var(--ctrl);border-radius:6px;padding:2px 8px;font-size:12px;line-height:18px}
+.list{padding:4px 6px 6px}
+.sec-h{font-size:11.5px;font-weight:600;color:var(--muted);padding:6px 10px 3px}
+.row{display:flex;align-items:center;gap:10px;padding:0 10px;height:42px;border-radius:6px}
+.row img{width:20px;height:20px;border-radius:4px;flex:none}
+.row .term{width:20px;height:20px;border-radius:5px;background:var(--fill-soft);border:1px solid var(--hair);flex:none;display:grid;place-items:center;font:600 10px var(--mono);color:var(--muted)}
+.row .tx{flex:1;min-width:0}
+.row .t1{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t2{font-size:11.5px;color:var(--muted);display:flex;align-items:center;gap:5px;white-space:nowrap}
+.row .t2.wait{color:var(--orange)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:none}.dot.o{background:var(--orange-dot)}
+.time{font-size:11.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.time.fix{color:var(--ink);background:var(--accent-soft);border-radius:4px;padding:0 4px}
+.cmds{padding:2px 6px 6px}
+.cmd{display:flex;justify-content:space-between;align-items:center;height:26px;padding:0 10px;border-radius:6px}
+.cmd span:last-child{color:var(--muted)}
+.gap{height:6px}
+.fixmark{outline:1.5px dashed var(--accent);outline-offset:2px;border-radius:4px}
+/* notch */
+.desk{width:600px;max-width:100%;border-radius:12px 12px 0 0;overflow:hidden;position:relative;background:linear-gradient(160deg,#8aa0d8,#c9b8e8 60%,#f1d7c4)}
+.mbar{height:30px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:12.5px;font-weight:500;color:#111;background:rgba(255,255,255,.55);backdrop-filter:blur(8px);position:relative}
+.th-dark .desk{background:linear-gradient(160deg,#1c2347,#2b2350 60%,#3a2a3d)}
+.th-dark .mbar{color:#fff;background:rgba(20,18,30,.55)}
+.mbar .l,.mbar .r{display:flex;gap:14px;align-items:center}
+.notch{position:absolute;left:50%;top:0;transform:translateX(-50%);height:30px;background:#000;border-radius:0 0 12px 12px;display:flex;align-items:center;justify-content:flex-end;padding:0 10px 0 0;color:#fff}
+.notch .core{width:120px;height:30px}
+.notch .ear{width:30px;display:grid;place-items:center}
+.desk-body{height:120px}
+.desk.tall .desk-body{height:420px}
+.desk .dropmenu{position:absolute;top:34px;left:50%;transform:translateX(-50%)}
+/* settings window */
+.win{width:520px;background:var(--win);border:1px solid var(--menu-border);border-radius:11px;box-shadow:var(--shadow);overflow:hidden;color:var(--ink)}
+.tb{background:var(--titlebar);border-bottom:1px solid var(--hair);padding:8px 10px 6px}
+.tb-top{display:flex;align-items:center;height:16px;margin-bottom:6px}
+.lights{display:flex;gap:7px;width:60px}.lights i{width:12px;height:12px;border-radius:50%;background:var(--switch-off)}
+.tb-title{flex:1;text-align:center;font-weight:600;margin-right:60px}
+.tabs{display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.tab{padding:4px 8px 3px;border-radius:6px;font-size:11px;color:var(--muted)}
+.tab.on{background:var(--hover);color:var(--accent)}
+.form{padding:14px 20px 20px;display:flex;flex-direction:column;gap:14px}
+.grp-h{font-size:12px;font-weight:600;margin:0 0 6px 2px}
+.box{background:var(--group);border:1px solid var(--hair);border-radius:8px}
+.grp-f{font-size:11.5px;color:var(--muted);margin:6px 2px 0}
+.fr{display:flex;align-items:center;gap:12px;padding:9px 12px;min-height:38px}
+.fr+.fr{border-top:1px solid var(--hair)}
+.fr .tx{flex:1;min-width:0}
+.fr .s{font-size:11.5px;color:var(--muted)}
+.btn{border:1px solid var(--ctrl-border);background:var(--ctrl);border-radius:6px;padding:2px 10px;font-size:12px;line-height:18px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.ok{color:var(--green)}
+.steps{display:flex;flex-direction:column;gap:12px}
+.st{display:flex;gap:10px;align-items:flex-start}
+.st .n{width:20px;height:20px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11.5px;font-weight:600;display:grid;place-items:center;flex:none}
+.topic{font:600 17px/1.2 var(--mono);letter-spacing:.01em;background:var(--fill-soft);border:1px solid var(--hair);border-radius:7px;padding:8px 10px;margin-top:6px;display:inline-block;user-select:all}
+.android{display:flex;gap:12px;align-items:center;border-top:1px dashed var(--hair);padding-top:10px;margin-top:2px}
+.picks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px 12px 12px}
+.pk{border:1px solid var(--hair);border-radius:8px;padding:10px 0 7px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;background:none;color:var(--ink)}
+.pk.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--accent-soft)}
+.segc{display:inline-flex;border:1px solid var(--ctrl-border);border-radius:6px;overflow:hidden}
+.segc span{padding:2px 10px;font-size:12px;background:var(--ctrl)}
+.segc span.on{background:var(--accent);color:var(--accent-ink)}
+.segc span+span{border-left:1px solid var(--ctrl-border)}
+/* onboarding */
+.ob{width:640px;height:580px;border-radius:14px;overflow:hidden;position:relative;box-shadow:var(--shadow);background:var(--ob-bg);color:var(--ob-ink);display:flex;flex-direction:column;border:1px solid var(--menu-border)}
+.ob .tl{position:absolute;top:12px;left:12px;display:flex;gap:7px}.ob .tl i{width:12px;height:12px;border-radius:50%;background:var(--ob-line)}
+.ob .back{position:absolute;top:40px;left:18px;width:30px;height:30px;border-radius:50%;background:var(--ob-card);border:1px solid var(--ob-line);display:grid;place-items:center;color:var(--ob-mute)}
+.ob .hero{height:290px;display:grid;place-items:center;position:relative}
+.ob .body{padding:0 64px;text-align:center;flex:1}
+.ob h4{font-size:26px;line-height:1.12;margin:0 0 10px;font-weight:700;text-wrap:balance}
+.ob p{margin:0 auto;color:var(--ob-mute);font-size:14px;line-height:1.5;max-width:46ch}
+.ob .foot{padding:0 0 26px;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ob .cta{width:264px;height:40px;border-radius:20px;background:var(--ob-btn);color:var(--ob-btn-ink);display:grid;place-items:center;font-weight:600;font-size:14px;border:0}
+.ob .link{color:var(--ob-mute);font-size:12.5px;background:none;border:0}
+.dots{display:flex;gap:6px}.dots i{width:7px;height:7px;border-radius:4px;background:var(--ob-line)}.dots i.on{width:22px;background:var(--ob-ink)}
+.card{background:var(--ob-card);border:1px solid var(--ob-line);border-radius:12px;text-align:left}
+.cardrow{display:flex;align-items:center;gap:12px;padding:9px 14px}
+.cardrow+.cardrow{border-top:1px solid var(--ob-line)}
+.cardrow img{width:22px;height:22px;border-radius:5px}
+.cardrow .tx{flex:1}
+.cardrow .s{font-size:12px;color:var(--ob-mute)}
+.chk{width:18px;height:18px;border-radius:5px;background:var(--ob-btn);color:var(--ob-btn-ink);display:grid;place-items:center;font-size:12px;font-weight:700}
+.chk.off{background:none;border:1.5px solid var(--ob-line)}
+.obpick{display:flex;gap:10px;justify-content:center}
+.obpick .o{width:96px;padding:12px 0 8px;border-radius:14px;border:1.5px solid var(--ob-line);background:var(--ob-card);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px}
+.obpick .o.sel{border-color:var(--ob-ink);box-shadow:0 0 0 2px var(--ob-line)}
+.where{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.where .o{width:190px;border-radius:12px;border:1.5px solid var(--ob-line);background:var(--ob-card);padding:10px;font-size:12.5px;text-align:left}
+.where .o.sel{border-color:var(--ob-ink)}
+.mini{height:22px;border-radius:5px;background:var(--ob-line);display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:0 6px;margin-bottom:6px;position:relative}
+.mini .nt{position:absolute;left:50%;top:0;transform:translateX(-50%);width:54px;height:12px;background:#000;border-radius:0 0 5px 5px}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
+.status .d{width:8px;height:8px;border-radius:50%;background:#e0a100}
+.status.ok .d{background:#2fb35a}
+.obnote{font-size:12px;color:var(--ob-mute);margin-top:8px}
+/* app icon options */
+.iconopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.io{border:1px solid var(--hair);background:var(--group);border-radius:12px;padding:12px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;color:var(--ink);text-align:center}
+.io.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.io .sm{display:flex;gap:8px;align-items:center}
+.io b{font-size:12.5px}.io .d{font-size:11px;color:var(--muted);line-height:1.35}
+.renders{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.renders figure{margin:0;background:var(--group);border:1px solid var(--hair);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
+.renders img{width:100%;height:auto;border-radius:8px;display:block;margin-bottom:6px}
+.preview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+@media(max-width:700px){.preview{grid-template-columns:minmax(0,1fr)}}
+.site{border-radius:12px;overflow:hidden;border:1px solid var(--hair)}
+.site .nv{display:flex;align-items:center;gap:10px;padding:12px 18px;font-weight:700;font-size:15px}
+.site .nv span.sp{flex:1}.site .nv a{font-weight:500;font-size:12.5px;opacity:.75}
+.site .hs{padding:22px 18px 30px;display:flex;align-items:center;gap:22px}
+.site .hs h5{font-size:22px;line-height:1.15;margin:0 0 6px}.site .hs p{margin:0;font-size:13px;opacity:.75}
+.site.l{background:#fffdf8;color:#1b2350}.site.d{background:#0f1430;color:#f3f1ff}
+.dock{display:flex;gap:10px;align-items:flex-end;padding:8px 12px;border-radius:18px;background:var(--fill-soft);border:1px solid var(--hair);width:max-content;margin-top:16px}
+.dock i{width:48px;height:48px;border-radius:11px;display:block}
+/* dmg */
+.dmg{width:560px;border-radius:11px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--menu-border)}
+.dmg .tb2{height:28px;background:var(--titlebar);display:flex;align-items:center;padding:0 10px;font-size:12px;font-weight:600;color:var(--ink)}
+.dmg .tb2 .lights{width:auto}
+.dmg .tb2 span.t{flex:1;text-align:center;margin-right:50px}
+.dmg .art{height:330px;background:var(--ob-bg);color:var(--ob-ink);position:relative;display:flex;align-items:center;justify-content:space-around;padding:0 60px}
+.dmg .it{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12.5px;font-weight:500}
+.dmg .cap{position:absolute;bottom:26px;left:0;right:0;text-align:center;color:var(--ob-mute);font-size:13px}
+.dmg .cap b{display:block;color:var(--ob-ink);font-size:16px;margin-bottom:2px}
+.folder{width:84px;height:68px;border-radius:8px;background:linear-gradient(#7fb5f5,#4a8fe6);position:relative;box-shadow:0 4px 10px rgba(0,0,0,.15)}
+.folder::before{content:"";position:absolute;top:-8px;left:6px;width:32px;height:12px;border-radius:5px 5px 0 0;background:#6aa6f0}
+.folder::after{content:"A";position:absolute;inset:0;display:grid;place-items:center;color:rgba(255,255,255,.85);font:700 26px var(--ui)}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th,.tbl td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--phair);vertical-align:top}
+.tbl th{font-size:11.5px;color:var(--pmute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Snoozy 2.0 mockups</h1>
+<p class="lede">How Let It Brew becomes Snoozy, for your approval: the robot icon set, the menu, the notch view, onboarding for new and updating users, phone alert setup, the Appearance picker and the install window. Every surface is drawn at real size in light and dark, side by side. Everything else in Settings and the menu stays as it ships today; only the name and the icon change there.</p>
+<div class="bar"><div class="bar-in">
+<a href="#robots">Robots</a><a href="#appicon">App icon</a><a href="#menu">Menu</a><a href="#notch">Notch</a><a href="#onboarding">Onboarding</a><a href="#phone">Phone setup</a><a href="#picker">Appearance</a><a href="#install">Install</a><a href="#copy">Copy changes</a>
+<span style="flex:1"></span>
+<div class="seg" id="motion"><button data-v="on" aria-pressed="true">Animate</button><button data-v="off" aria-pressed="false">Reduce Motion</button></div>
+</div></div>
+
+<section id="robots">
+<h2>Robots</h2>
+<p class="note">Four designs, drawn in code on a 24-point grid, each in four states. Asleep: eyes shut, still. Awake: a slow bob and a blink. Needs you: wide eyes and the orange dot, still. Paused: screen off with a slash. In the menu bar each robot is a single-colour template, like today's icons; the colour versions are used in onboarding, the picker and the app icon. Nightcap is the default.</p>
+<div class="pair" id="robotPair"></div>
+</section>
+
+<section id="appicon">
+<h2>App icon options</h2>
+<p class="note">The icon is also the website's logo. First, six finished 3D cartoon candidates. Below them, flat code-drawn background options: click one to see it in the Dock and a website header, in light and dark.</p>
+<h3>Logo candidates: 3D cartoon renders</h3>
+<p class="note">Made with the Codex image tool from the Nightcap concept: a soft 3D cartoon look with a real knitted cap. One of these becomes both the app icon and the website logo. Each card also shows it at 64, 32 and 16 pt to check it still reads small.</p>
+<div class="renders" id="logos" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))"></div>
+<h3>Code-drawn background options</h3>
+<div class="ctrls"><div class="seg" id="iconFace"></div></div>
+<div class="iconopts" id="iconOpts"></div>
+<div class="pair" style="margin-top:20px" id="iconPair"></div>
+<h3>Rendered with Codex</h3>
+<p class="note">Image-tool renders of the same idea with more depth and lighting. A final icon would be redrawn from the chosen direction.</p>
+<div class="renders" id="renders"></div>
+</section>
+
+<section id="menu">
+<h2>Menu</h2>
+<p class="note">The menu stays as it is, with the robot in the menu bar and the new name. The dashed outlines mark the two menu fixes: a long second line now wraps onto two lines instead of being cut off, and sessions longer than a day show days only ("22d" instead of "22d 16h"). The third fix, "Finish closed-lid setup" showing for a few seconds after launch, has nothing to draw: the card simply no longer appears while the startup check is still running.</p>
+<div class="ctrls"><div class="seg" id="menuState"></div></div>
+<div class="pair" id="menuPair"></div>
+</section>
+
+<section id="notch">
+<h2>Notch</h2>
+<p class="note">Settings → General → Show Snoozy in: Menu bar or Notch, never both. On the notch, the robot sits in a small black extension on the notch's right side, in the same four states. Clicking it opens the same menu, hanging from the notch. It hides in full-screen apps. When the built-in screen is off or isn't the main display (lid closed with an external display), the robot moves to the menu bar until that screen is back. Macs without a notch only offer Menu bar.</p>
+<div class="ctrls"><div class="seg" id="notchState"></div></div>
+<div class="pair" id="notchPair"></div>
+</section>
+
+<section id="onboarding">
+<h2>Onboarding</h2>
+<p class="note">A 640 × 580 window like Renamable's: picture on top, a short title and sentence, one big button, step dots and a Back button. New users see it the first time they open Snoozy from Applications. People updating from Let It Brew see it once after the update: it opens with the rename, their choices are already filled in, and it asks them to reconnect agents and re-approve the closed-lid helper, because the app moved to a new place. Alerts and the terminal command stay in Settings.</p>
+<div class="ctrls"><div class="seg" id="obFlow"></div><div class="seg" id="obStep"></div></div>
+<div class="pair" id="obPair"></div>
+</section>
+
+<section id="phone">
+<h2>Phone alert setup</h2>
+<p class="note">Settings → Alerts → On your phone. Plain steps, a topic made of easy words that people type into ntfy, no Copy button and no App Store steps. The QR code is only offered for Android, where ntfy can scan it; it opens an ntfy:// link. Send Test stays. Existing users keep their current topic.</p>
+<div class="ctrls"><div class="seg" id="phoneState"></div></div>
+<div class="pair" id="phonePair"></div>
+</section>
+
+<section id="picker">
+<h2>Appearance</h2>
+<p class="note">Settings → General → Appearance replaces the five brew icons with the four robots, plus the choice of where Snoozy lives. Existing users who picked any brew icon get Nightcap. On a Mac without a notch the Notch option is greyed out with a short reason.</p>
+<div class="pair" id="pickPair"></div>
+</section>
+
+<section id="install">
+<h2>Install window</h2>
+<p class="note">The new Snoozy-2.0.0.dmg, used by people and Homebrew: drag Snoozy to Applications, then open it from there to start onboarding. The separate LetItBrew-2.0.0.dmg exists only for the 1.0.x updater and is never linked. Only the background is ours to design: Finder draws the two icons on top at fixed spots, and the same picture shows in light and dark mode. Every direction keeps the plain instruction and a clear arrow; only the playful background changes:</p>
+<div class="ctrls"><div class="seg" id="dmgStyle"></div></div>
+<div class="pair" id="dmgPair"></div>
+</section>
+
+<section id="copy">
+<h2>Copy changes</h2>
+<p class="note">Where the visible name changes. Everything not listed keeps its current wording.</p>
+<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Where</th><th>Today</th><th>2.0</th></tr></thead><tbody id="copyRows"></tbody></table></div>
+</section>
+</div>
+
+<script>
+{
+const S={menu:'working',notch:'asleep',flow:'new',step:0,phone:'setup',motion:'on',icon:'night',face:'asleep',dmg:'bed'};
+let uid=0;
+const PAL={
+  tv:{name:'TV-head',shell:'#efe7fb',acc:'#b79be6',line:'#3b2a5c',screen:'#3b2a5c',eye:'#ffffff'},
+  cap:{name:'Nightcap',shell:'#ffffff',acc:'#2f3b7a',acc2:'#f6d36b',line:'#1b2350',screen:'#1b2350',eye:'#f6d36b'},
+  cat:{name:'Cat-bot',shell:'#f6b48f',acc:'#e8946b',line:'#2b2b30',screen:'#2b2b30',eye:'#fff5e8'},
+  bear:{name:'Bear-bot',shell:'#dcd7e0',acc:'#b9a6e6',line:'#3a3540',screen:'#3a3540',eye:'#c9b6ff'}};
+const KINDS=['cap','tv','cat','bear'];
+const STATES=[['asleep','Asleep'],['awake','Awake'],['needs','Needs you'],['paused','Paused']];
+const HEAD='M7.5 7h9a3.5 3.5 0 0 1 3.5 3.5v4A3.5 3.5 0 0 1 16.5 18h-9A3.5 3.5 0 0 1 4 14.5v-4A3.5 3.5 0 0 1 7.5 7z';
+const SCREEN='<rect x="6" y="9" width="12" height="7" rx="2"/>';
+const BODY='<rect x="8" y="17.4" width="8" height="4.6" rx="1.6"/>';
+function deco(kind,mono,p){
+  const f=mono?'currentColor':p.shell,l=mono?'none':p.line,a=mono?'currentColor':p.acc,sw=mono?0:.8;
+  if(kind==='tv')return{back:`<rect x="2.6" y="10.4" width="1.9" height="4.2" rx=".95" fill="${a}" stroke="${l}" stroke-width="${sw}"/><rect x="19.5" y="10.4" width="1.9" height="4.2" rx=".95" fill="${a}" stroke="${l}" stroke-width="${sw}"/><path d="M12 7V4.2" stroke="${mono?'currentColor':p.line}" stroke-width="1.3" stroke-linecap="round"/><circle cx="12" cy="3.1" r="1.5" fill="${a}" stroke="${l}" stroke-width="${sw}"/>`,front:''};
+  if(kind==='cat')return{back:`<path d="M4.6 8.6 6 2.8l4.2 4.4z" fill="${f}" stroke="${l}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M19.4 8.6 18 2.8l-4.2 4.4z" fill="${f}" stroke="${l}" stroke-width="${sw}" stroke-linejoin="round"/>${mono?'':`<path d="M6.2 5 6.7 3.9l1.6 1.7z M17.8 5l-.5-1.1-1.6 1.7z" fill="${p.line}"/><path d="M16.4 20.6c2.6 0 3.6-1.2 3.4-2.6-.2-1-1.4-1-1.4 0" fill="none" stroke="${p.line}" stroke-width="1" stroke-linecap="round"/>`}`,front:''};
+  if(kind==='bear')return{back:`<circle cx="6.3" cy="7.3" r="2.6" fill="${a}" stroke="${l}" stroke-width="${sw}"/><circle cx="17.7" cy="7.3" r="2.6" fill="${a}" stroke="${l}" stroke-width="${sw}"/>`,front:mono?'':`<path d="M12 21.4c-.9-.6-1.5-1.1-1.5-1.7a.8.8 0 0 1 1.5-.4.8.8 0 0 1 1.5.4c0 .6-.6 1.1-1.5 1.7z" fill="${p.eye}"/>`};
+  const cap=`M3.9 8.6C4.2 4.2 8 2 12.4 2.2c3.9.2 6.9 2.1 8.4 5.3l-1.9 1.1z`;
+  return{back:'',front:mono?`<path d="${cap}" fill="currentColor"/><circle cx="21" cy="8.9" r="1.7" fill="currentColor"/>`:
+    `<clipPath id="cc${uid}"><path d="${cap}"/></clipPath><path d="${cap}" fill="${p.acc}" stroke="${p.line}" stroke-width=".8" stroke-linejoin="round"/><g clip-path="url(#cc${uid})" fill="${p.acc2}"><path d="M6 1 9.4 1 5.6 10 2.2 10z"/><path d="M12.6 1 16 1 12.2 10 8.8 10z"/><path d="M19.2 1 22.6 1 18.8 10 15.4 10z"/></g><rect x="3.6" y="7.1" width="16.4" height="2" rx="1" fill="${p.acc2}" stroke="${p.line}" stroke-width=".7"/><circle cx="21" cy="8.9" r="1.7" fill="${p.acc2}" stroke="${p.line}" stroke-width=".8"/>`};
+}
+function eyes(state,c){
+  if(state==='paused')return'';
+  if(state==='asleep')return`<g fill="none" stroke="${c}" stroke-width="1" stroke-linecap="round"><path d="M8.5 12.1q1.1 1.3 2.2 0"/><path d="M13.3 12.1q1.1 1.3 2.2 0"/></g>`;
+  if(state==='needs')return`<g fill="${c}"><circle cx="9.6" cy="12.4" r="1.35"/><circle cx="14.4" cy="12.4" r="1.35"/></g>`;
+  return`<g class="eyes" fill="${c}"><rect x="8.8" y="11.2" width="1.6" height="2.5" rx=".8"/><rect x="13.6" y="11.2" width="1.6" height="2.5" rx=".8"/><path d="M11.1 14.4q.9.7 1.8 0" fill="none" stroke="${c}" stroke-width=".8" stroke-linecap="round"/></g>`;
+}
+function robot(kind,state,size,mono){
+  uid++;const p=PAL[kind],d=deco(kind,mono,p),id='m'+uid;
+  const needs=state==='needs',paused=state==='paused',awake=state==='awake';
+  let cut='';
+  if(needs)cut+=`<circle cx="20" cy="4.4" r="4.2" fill="#000"/>`;
+  if(paused)cut+=`<path d="M3 2.6 21 21.6" stroke="#000" stroke-width="4.4" stroke-linecap="round"/>`;
+  let fig;
+  if(mono){
+    fig=`<mask id="${id}s"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/>${SCREEN.replace('/>',' fill="#000"/>')}</mask>
+    ${d.back}<path d="${HEAD}" fill="currentColor" mask="url(#${id}s)"/>${BODY.replace('/>',' fill="currentColor"/>')}${d.front}${eyes(state,'currentColor')}`;
+  }else{
+    fig=`${d.back}${BODY.replace('/>',` fill="${p.shell}" stroke="${p.line}" stroke-width=".8"/>`)}<path d="${HEAD}" fill="${p.shell}" stroke="${p.line}" stroke-width=".8"/>${SCREEN.replace('/>',` fill="${paused?'#0c0d14':p.screen}"/>`)}${d.front}${eyes(state,p.eye)}${state==='asleep'&&size>=40?`<text x="19.6" y="5.2" font-size="3.6" font-weight="700" fill="${p.line}" font-family="ui-rounded,system-ui">z</text><text x="21.8" y="3" font-size="2.6" font-weight="700" fill="${p.line}" font-family="ui-rounded,system-ui">z</text>`:''}`;
+  }
+  const body=`<g class="${awake?'bob':''}">${fig}</g>`;
+  const masked=cut?`<mask id="${id}c"><rect x="-2" y="-2" width="28" height="28" fill="#fff"/>${cut}</mask><g mask="url(#${id}c)">${body}</g>`:body;
+  const extra=(paused?`<path d="M3 2.6 21 21.6" stroke="${mono?'currentColor':p.line}" stroke-width="1.7" stroke-linecap="round"/>`:'')+(needs?`<circle cx="20" cy="4.4" r="2.9" fill="var(--orange-dot,#ff9500)"/>`:'');
+  return`<svg class="rb" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${p.name} robot, ${state}">${masked}${extra}</svg>`;
+}
+const both=(fn)=>['th-light','th-dark'].map(t=>`<div class="pane ${t}"><p class="lab">${t==='th-light'?'Light':'Dark'}</p>${fn(t)}</div>`).join('');
+const set=(id,html)=>{document.getElementById(id).innerHTML=html};
+function segs(id,key,opts){
+  const el=document.getElementById(id);
+  el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${S[key]===v}">${l}</button>`).join('');
+  el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S[key]=isNaN(+b.dataset.v)||key!=='step'?b.dataset.v:+b.dataset.v;if(key==='flow')S.step=0;render();};
+}
+const IMG={claude:'claude.png',codex:'codex.png',cursor:'cursor.png',gemini:'gemini.png'};
+const stripHTML=(st,kind='cap')=>`<div class="strip"><span>Thu 10 Dec</span><span class="grp">${robot(kind,st,18,true)}</span><span class="batt"></span><span>2:14 PM</span></div>`;
+
+function robotsPane(){
+  return`<div style="overflow-x:auto"><div class="mx"><span></span>${STATES.map(([,l])=>`<span class="hd">${l}</span>`).join('')}
+  ${KINDS.map(k=>`<span class="nm">${PAL[k].name}${k==='cap'?'<span class="pill">default</span>':''}</span>${STATES.map(([s])=>`<div class="tile">${robot(k,s,58,false)}</div>`).join('')}`).join('')}
+  </div></div>
+  <p class="lab" style="margin:18px 0 8px">Menu bar, true size (18 pt): asleep, awake, needs you, paused</p>
+  <div class="strip" style="justify-content:flex-start;gap:18px">${KINDS.map(k=>`<span class="grp">${STATES.map(([s])=>robot(k,s,18,true)).join('')}</span>`).join('')}</div>
+  <p class="lab" style="margin:14px 0 8px">Template at 2× for detail</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;color:var(--ink)">${KINDS.map(k=>`<span style="display:flex;gap:6px">${STATES.map(([s])=>robot(k,s,36,true)).join('')}</span>`).join('')}</div>`;
+}
+
+const MENUS={
+  idle:{l:'Idle',icon:'asleep',title:'Watching for agents',detail:'Your Mac can sleep normally'},
+  working:{l:'Agents working',icon:'awake',title:'Keeping your Mac awake',detail:'2 agents are working',items:[{logo:'claude',t:'letitbrew',s:'Claude Code · Working',time:'22d',fix:1},{logo:'codex',t:'api-server',s:'Codex · Working',time:'34m'}]},
+  busy:{l:'Many running (wrap fix)',icon:'awake',title:'Keeping your Mac awake',detail:'3 agents are working · 2 commands are holding · Awake until 3:56 PM',wrap:1,items:[{logo:'claude',t:'letitbrew',s:'Claude Code · Working',time:'1h 8m'},{logo:'codex',t:'api-server',s:'Codex · Working',time:'34m'},{logo:'cursor',t:'web',s:'Cursor · Working',time:'12m'},{hold:1,t:'Holding · npm run build',s:'Command',time:'3m'}]},
+  needs:{l:'Needs you',icon:'needs',title:'Agents are waiting for you',detail:'Your Mac can sleep normally',items:[{sec:'Needs You'},{logo:'claude',t:'letitbrew',s:'Claude Code · Needs your approval',time:'1m',wait:1}]},
+  paused:{l:'Paused',icon:'paused',title:'Snoozy is paused',detail:'Agents will not keep your Mac awake',off:1}};
+function menuHTML(m){
+  const rows=(m.items||[]).map(it=>it.sec?`<div class="sec-h">${it.sec}</div>`:`<div class="row">${it.hold?'<span class="term">&gt;_</span>':`<img src="${IMG[it.logo]}" alt="">`}<div class="tx"><div class="t1">${it.t}</div><div class="t2 ${it.wait?'wait':''}"><span class="dot ${it.wait?'o':''}"></span>${it.s}</div></div><span class="time ${it.fix?'fixmark':''}">${it.time}</span></div>`).join('');
+  return`<div class="menu"><div class="m-head"><div class="m-title"><strong>${m.title}</strong><span class="sw ${m.off?'':'on'}"></span></div><div class="m-sub ${m.wrap?'fixmark':''}" style="margin-top:2px">${m.detail}</div></div>
+  <div class="ka">Keep awake</div><div class="chips">${['30m','1h','2h','4h','Until…','Indefinitely'].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+  ${rows?`<div class="list">${rows}</div>`:''}<div class="gap"></div>
+  <div class="cmds"><div class="cmd"><span>Settings…</span><span>⌘,</span></div><div class="cmd"><span>Quit Snoozy</span><span>⌘Q</span></div></div></div>`;
+}
+function menuPane(){const m=MENUS[S.menu];return`<div style="width:344px">${stripHTML(m.icon)}<div style="height:6px"></div>${menuHTML(m)}</div>`;}
+
+const NOTCH={asleep:['Asleep','asleep'],awake:['Awake','awake'],needs:['Needs you','needs'],paused:['Paused','paused'],open:['Menu open','awake'],fallback:['Lid closed, external display','awake']};
+function notchPane(){
+  const [,st]=NOTCH[S.notch];
+  if(S.notch==='fallback')return`<div class="desk"><div class="mbar"><span class="l"><b></b><span>Finder</span><span>File</span><span>Edit</span></span><span class="r">${robot('cap',st,18,true)}<span class="batt"></span><span>2:14 PM</span></span></div><div class="desk-body"></div></div><p class="lab" style="margin-top:10px">No notch on this screen, so Snoozy sits in the menu bar until the built-in screen is back.</p>`;
+  const open=S.notch==='open';
+  return`<div class="desk ${open?'tall':''}"><div class="mbar"><span class="l"><b></b><span>Finder</span><span>File</span><span>Edit</span><span>View</span></span><span class="r"><span class="batt"></span><span>2:14 PM</span></span>
+  <div class="notch"><span class="core"></span><span class="ear" style="color:#fff">${robot('cap',st,18,true)}</span></div></div><div class="desk-body"></div>
+  ${open?`<div class="dropmenu">${menuHTML(MENUS.working)}</div>`:''}</div>`;
+}
+
+const AG=[['claude','Claude Code','Found',1],['codex','Codex','Found · approve hooks in Codex after this',1],['cursor','Cursor','Found',1],['gemini','Gemini CLI','Not installed',0]];
+function obStep(flow,step){
+  const upd=flow==='upd';
+  const steps=upd?['rename','pick','agents','lid','done']:['hello','pick','agents','lid','done'];
+  const k=steps[step];let hero='',h='',p='',cta='Continue',link='',extra='';
+  if(k==='hello'){hero=`<div style="position:relative">${robot('cap','awake',190,false)}</div>`;h='Meet Snoozy.';p='Snoozy stays awake while your coding agents work, and lets your Mac sleep the moment they’re done. Close the lid and they keep going.';cta='Get Started';}
+  if(k==='rename'){hero=`<div style="display:flex;align-items:center;gap:26px"><div style="opacity:.55;text-align:center;font-size:12px">${flaskSVG(96)}<div>Let It Brew</div></div><svg width="44" height="20" viewBox="0 0 44 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 10h38M32 3l8 7-8 7"/></svg><div style="text-align:center;font-size:12px;font-weight:600">${robot('cap','awake',150,false)}<div>Snoozy</div></div></div>`;h='Let It Brew is now Snoozy.';p='Same app, new name, and a little robot that naps when your agents do. Your settings, keep-awake sessions and phone alerts came with you.';cta='Continue';extra=`<p class="obnote">Snoozy now lives at /Applications/Snoozy.app. The next steps reconnect what the move reset.</p>`;}
+  if(k==='pick'){hero=`<div><div class="obpick">${KINDS.map((kk,i)=>`<div class="o ${i===0?'sel':''}">${robot(kk,i===0?'awake':'asleep',60,false)}${PAL[kk].name}</div>`).join('')}</div>
+    <div class="where"><div class="o sel"><div class="mini">${robot('cap','awake',14,true)}</div><b>Menu bar</b><div style="color:var(--ob-mute);font-size:12px">Next to the clock</div></div><div class="o"><div class="mini"><span class="nt"></span><span style="position:absolute;left:calc(50% + 30px);top:0;height:12px;width:14px;background:#000;border-radius:0 0 4px 0;display:grid;place-items:center;color:#fff">${robot('cap','awake',10,true)}</span></div><b>Notch</b><div style="color:var(--ob-mute);font-size:12px">Beside the camera</div></div></div></div>`;
+    h=upd?'Your Snoozy':'Pick your Snoozy';p=upd?'Your brew icon became Nightcap. Pick another if you like, and where it lives. You can change both in Settings.':'It sleeps when your agents are idle and wakes when they work. Choose one, and where it lives. You can change both in Settings.';}
+  if(k==='agents'){hero=`<div class="card" style="width:420px">${AG.map(([l,n,s,on])=>`<div class="cardrow"><img src="${IMG[l]}" alt=""><div class="tx"><div style="font-weight:600">${n}</div><div class="s">${upd&&on?(l==='codex'?'Reconnect · approve the new hooks in Codex':'Reconnect'):s}</div></div><span class="chk ${on?'':'off'}">${on?'✓':''}</span></div>`).join('')}</div>`;
+    h=upd?'Reconnect your agents':'Connect your agents';p=upd?'The old Let It Brew hooks have been removed. Snoozy adds new ones so it knows when your agents work. It never reads your prompts.':'Snoozy adds small hooks to each agent so it knows when they work. It never reads your prompts.';cta=upd?'Reconnect':'Connect';extra=`<p class="obnote">Codex asks you to trust new hooks. Next time you open Codex, choose Trust.</p>`;}
+  if(k==='lid'){hero=`<div style="display:flex;align-items:center;gap:30px">${laptopClosed()}<div class="card" style="width:270px;padding:14px"><div style="font-weight:600;margin-bottom:4px">Closed-lid helper</div><div class="status ${upd?'':'ok'}"><span class="d"></span>${upd?'Waiting for your approval':'Allowed'}</div><div class="obnote" style="margin-top:8px">${upd?'In System Settings → General → Login Items &amp; Extensions, turn on Snoozy.':'You’re all set.'}</div>${upd?'<button class="btn" style="margin-top:10px">Open System Settings</button>':''}<div class="cardrow" style="padding:10px 0 0;margin-top:10px;border-top:1px solid var(--ob-line)"><div class="tx" style="font-size:12.5px">Open Snoozy when you log in</div><span class="sw big on" style="--accent:var(--ob-btn)"></span></div></div></div>`;
+    h=upd?'Approve the closed-lid helper again':'Keep working with the lid closed';p=upd?'macOS asks again because Snoozy moved. It lets your agents keep running when you close your MacBook.':'A small helper keeps your agents running when you close your MacBook. macOS asks you to allow it once.';cta=upd?'Continue':'Continue';link='Skip for now';}
+  if(k==='done'){hero=`<div style="width:420px"><div class="mini" style="height:30px;background:var(--ob-card);border:1px solid var(--ob-line);justify-content:flex-end;padding:0 12px;gap:12px;font-size:12px;color:var(--ob-ink)"><span style="outline:2px solid var(--ob-ink);outline-offset:3px;border-radius:5px;display:grid;place-items:center;color:var(--ob-ink)">${robot('cap','asleep',18,true)}</span><span>Thu 10 Dec</span><span>2:14 PM</span></div><div style="display:flex;justify-content:center;margin-top:16px">${robot('cap','asleep',120,false)}</div></div>`;
+    h='Snoozy is in your menu bar.';p='It wakes up when an agent starts working and naps when they’re done. Click it to see your agents, or to keep your Mac awake on purpose.';cta='Done';extra=upd?`<p class="obnote">The terminal command is now <span class="mono">snoozy</span>. Install it again in Settings → General.</p>`:`<p class="obnote">Alerts and the <span class="mono">snoozy</span> terminal command are in Settings.</p>`;}
+  return`<div class="ob"><div class="tl"><i></i><i></i><i></i></div>${step>0?'<span class="back" aria-label="Back">‹</span>':''}<div class="hero">${hero}</div>
+  <div class="body"><h4>${h}</h4><p>${p}</p>${extra}</div>
+  <div class="foot"><button class="cta">${cta}</button>${link?`<button class="link">${link}</button>`:''}<div class="dots">${steps.map((_,i)=>`<i class="${i===step?'on':''}"></i>`).join('')}</div></div></div>`;
+}
+function flaskSVG(s){return`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h6M9.75 2.5v5.15L5.4 18a3 3 0 0 0 2.7 3h7.8a3 3 0 0 0 2.7-3l-4.35-10.35V2.5"/><path d="M7.4 13.5h9.2" opacity=".6"/></svg>`;}
+function laptopClosed(){return`<svg width="170" height="150" viewBox="0 0 170 150" aria-hidden="true"><rect x="15" y="110" width="140" height="10" rx="5" fill="var(--ob-line)"/><rect x="25" y="102" width="120" height="9" rx="3" fill="var(--ob-card)" stroke="var(--ob-line)"/><g transform="translate(50 18) scale(3)">${robot('cap','awake',24,false).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</g></svg>`;}
+function obPane(){return`<div style="overflow-x:auto">${obStep(S.flow,S.step)}</div>`;}
+
+const TOPIC='maple-otter-quiet-4821';
+function qr(size){
+  let s=11;const r=()=>(s=(s*16807)%2147483647)/2147483647,n=25,u=size/(n+2);let out='';
+  const inF=(x,y)=>(x<8&&y<8)||(x>n-9&&y<8)||(x<8&&y>n-9);
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(!inF(x,y)&&r()<.48)out+=`<rect x="${((x+1)*u).toFixed(2)}" y="${((y+1)*u).toFixed(2)}" width="${(u+.3).toFixed(2)}" height="${(u+.3).toFixed(2)}"/>`;
+  const f=(x,y)=>`<rect x="${(x+1)*u}" y="${(y+1)*u}" width="${7*u}" height="${7*u}"/><rect x="${(x+2)*u}" y="${(y+2)*u}" width="${5*u}" height="${5*u}" fill="#fff"/><rect x="${(x+3)*u}" y="${(y+3)*u}" width="${3*u}" height="${3*u}"/>`;
+  return`<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="Sample QR code for Android"><rect width="${size}" height="${size}" rx="6" fill="#fff"/><g fill="#000">${out}${f(0,0)}${f(n-7,0)}${f(0,n-7)}</g></svg>`;
+}
+const fr=(t,s,c)=>`<div class="fr"><div class="tx"><div>${t}</div>${s?`<div class="s">${s}</div>`:''}</div>${c||''}</div>`;
+const grp=(h,inner,f)=>`<div>${h?`<div class="grp-h">${h}</div>`:''}<div class="box">${inner}</div>${f?`<div class="grp-f">${f}</div>`:''}</div>`;
+const TABS=['General','Agents','Power','Alerts','Closed Lid','About'];
+const win=(pane,body)=>`<div class="win"><div class="tb"><div class="tb-top"><span class="lights"><i></i><i></i><i></i></span><span class="tb-title">${pane}</span></div><div class="tabs">${TABS.map(t=>`<span class="tab ${t===pane?'on':''}">${t}</span>`).join('')}</div></div><div class="form">${body}</div></div>`;
+function phonePane(){
+  let inner;
+  if(S.phone==='off')inner=fr('Phone alerts','Get alerts on your phone through the free ntfy app.','<button class="btn">Set Up</button>');
+  else if(S.phone==='setup')inner=fr('Phone alerts','Waiting for your test to arrive…','<button class="btn">Cancel</button>')+
+    `<div class="fr" style="display:block"><div class="steps">
+      <div class="st"><span class="n">1</span><div>Get the free <b>ntfy</b> app on your phone.</div></div>
+      <div class="st"><span class="n">2</span><div>In ntfy, tap <b>+</b> and type this topic exactly:<br><span class="topic">${TOPIC}</span><div class="s" style="margin-top:4px">Leave the server as ntfy.sh. Anyone with this topic can read your alerts, so keep it to yourself.</div></div></div>
+      <div class="st"><span class="n">3</span><div>Tap <b>Send Test</b> and check it arrives on your phone.<div style="margin-top:6px"><button class="btn pri">Send Test</button></div></div></div>
+      <div class="android">${qr(84)}<div class="s">On Android you can scan this in ntfy instead of typing.</div></div></div></div>`;
+  else inner=fr('Phone alerts','<span class="ok">●</span> Working · test received at 2:14 PM','<button class="btn">Turn Off</button>')+fr('Your topic',`<span class="mono" style="color:var(--ink)">${TOPIC}</span> · type it into ntfy on another phone`,'<button class="btn">Send Test</button>')+fr('Always send to phone','Otherwise only when the lid is closed, the screen is locked, or you’ve been away for 5 minutes.','<span class="sw big"></span>')+fr('Advanced','','<span class="s">ntfy.sh</span>');
+  return`<div style="overflow-x:auto">${win('Alerts',grp('On this Mac',fr('Desktop alerts','','<span class="sw big on"></span>'))+grp('On your phone',inner,S.phone==='off'?'Phone alerts go out only when you’re away from your Mac.':''))}</div>`;
+}
+function pickPane(){
+  return`<div style="overflow-x:auto">${win('General',grp('',fr('Launch Snoozy at login','','<span class="sw big on"></span>'))+
+  grp('Appearance',`<div class="fr" style="padding-bottom:0"><div class="tx">Robot<div class="s">Changes right away. It wakes up while your Mac is kept awake.</div></div></div><div class="picks">${KINDS.map((k,i)=>`<div class="pk ${i===0?'sel':''}">${robot(k,'awake',40,false)}${PAL[k].name}</div>`).join('')}</div>`+fr('Show Snoozy in','','<span class="segc"><span class="on">Menu bar</span><span>Notch</span></span>'))+
+  grp('Command-line tool',fr('<span class="mono">snoozy</span> command','Not installed','<button class="btn">Install…</button>'),'Lets you run <span class="mono">snoozy hold</span> in any terminal.')+
+  grp('Updates',fr('Snoozy 2.0.0','Checks for updates daily. Nothing installs until you choose.','<button class="btn">Check for Updates…</button>')))}</div>`;
+}
+const ICONS={
+  night:{n:'Night sky',d:'Navy with stars and a moon. Calm; matches the nightcap.',c:['#2f3b8f','#151b45'],deco:'stars'},
+  twilight:{n:'Twilight violet',d:'Indigo to violet. Carries over Let It Brew’s violet.',c:['#6a4fd8','#2a1d6e'],deco:'stars'},
+  sunrise:{n:'Sunrise',d:'Lavender to peach. Warm and friendly.',c:['#c9b6f2','#ffcfa8'],deco:'sparkle'},
+  butter:{n:'Night light',d:'Butter yellow with a glow, like a night light.',c:['#fdeeb8','#f2c94c'],deco:'glow'},
+  cream:{n:'Cream',d:'Plain warm white. The robot carries the colour.',c:['#fffaf0','#efe5d2'],deco:'glow'},
+  mint:{n:'Mint',d:'Fresh green. Stands out in a Dock full of blue.',c:['#d4f3e6','#86cdb3'],deco:'sparkle'},
+  sky:{n:'Day sky',d:'Light blue with a cloud. Bright and daytime.',c:['#d6ecff','#86bdf5'],deco:'cloud'},
+  graphite:{n:'Graphite',d:'Dark grey with a warm glow. Pro-tool look.',c:['#4a4950','#1c1b20'],deco:'rim'}};
+const inner=svg=>svg.replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
+function appIcon(size,key=S.icon,face=S.face){
+  uid++;const g='ai'+uid,o=ICONS[key];
+  let deco='';
+  if(o.deco==='stars')deco=`<circle cx="24" cy="24" r="1.4" fill="#f6d36b" opacity=".85"/><circle cx="30" cy="14" r=".9" fill="#fff" opacity=".7"/><circle cx="84" cy="46" r="1.3" fill="#f6d36b" opacity=".6"/><circle cx="16" cy="58" r="1" fill="#fff" opacity=".6"/><path d="M80 12a8 8 0 1 0 6 13 6.5 6.5 0 1 1-6-13z" fill="#f6d36b" opacity=".9"/>`;
+  if(o.deco==='sparkle')deco=`<path d="M22 20l1.4 3.6L27 25l-3.6 1.4L22 30l-1.4-3.6L17 25l3.6-1.4z" fill="#fff" opacity=".85"/><path d="M80 66l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#fff" opacity=".8"/>`;
+  if(o.deco==='glow')deco=`<circle cx="50" cy="48" r="34" fill="url(#${g}r)"/>`;
+  if(o.deco==='cloud')deco=`<path d="M14 86c0-8 7-12 13-10 2-8 13-11 19-4 6-5 17-2 17 7 6-1 12 3 12 9v4H14z" fill="#fff" opacity=".9"/>`;
+  if(o.deco==='rim')deco=`<circle cx="50" cy="48" r="32" fill="url(#${g}r)"/>`;
+  const glowCol=o.deco==='rim'?'#f6d36b':'#ffffff';
+  return`<svg width="${size}" height="${size}" viewBox="0 0 100 100" role="img" aria-label="Snoozy app icon, ${o.n}"><defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${o.c[0]}"/><stop offset="1" stop-color="${o.c[1]}"/></linearGradient><radialGradient id="${g}r"><stop offset="0" stop-color="${glowCol}" stop-opacity=".75"/><stop offset="1" stop-color="${glowCol}" stop-opacity="0"/></radialGradient><clipPath id="${g}c"><rect x="4" y="4" width="92" height="92" rx="22"/></clipPath></defs>
+  <rect x="4" y="4" width="92" height="92" rx="22" fill="url(#${g})"/><g clip-path="url(#${g}c)">${deco}</g>
+  <ellipse cx="50" cy="86" rx="24" ry="3.6" fill="#000" opacity=".18"/><g transform="translate(12 12) scale(3.1)">${inner(robot('cap',face,24,false))}</g></svg>`;
+}
+function iconPane(t){
+  const site=(cls)=>`<div class="site ${cls}"><div class="nv">${appIcon(28)}Snoozy<span class="sp"></span><a>Download</a><a>GitHub</a></div><div class="hs">${appIcon(96)}<div><h5>Close your MacBook.<br>Your agents keep working.</h5><p>Snoozy stays awake while they work and naps when they’re done.</p></div></div></div>`;
+  return`<div class="icons">${[128,64,32,16].map(s=>`<figure>${appIcon(s)}<div>${s} pt</div></figure>`).join('')}</div>
+  <div class="dock">${['#4a8fe6','#34c759','#ff9f0a'].map(c=>`<i style="background:${c}"></i>`).join('')}${appIcon(52)}<i style="background:#8e8e93"></i></div>
+  <p class="lab" style="margin:16px 0 8px">Website header</p>${site(t==='th-light'?'l':'d')}`;
+}
+const LOGOS=[['1-night','Night sky','Asleep, stars and moon'],['2-violet','Violet','Awake, content smile'],['3-sunrise','Sunrise','Sleepy wink'],['4-nightlight','Night light','Dozing, warm glow'],['5-cream','Cream','Awake, friendly'],['6-graphite','Graphite','Awake, rim light']];
+const RENDERS=[['a-night','Night sky, asleep'],['b-sunrise','Sunrise, awake'],['c-butter','Night light, dozing'],['d-graphite','Graphite, awake']];
+function dmgArt(style){
+  const W=560,H=330,ic=`<div class="it" style="position:absolute;left:92px;top:96px"><img src="logo-night.png" alt="" style="width:96px;height:96px"><span>Snoozy</span></div>`,fo=`<div class="it" style="position:absolute;left:376px;top:110px"><div class="folder"></div><span>Applications</span></div>`;
+  const stars=(n,col)=>{let s='',x=7;for(let i=0;i<n;i++){x=(x*37+13)%97;const y=(x*53+i*29)%60;s+=`<circle cx="${(x/97*W).toFixed(0)}" cy="${(y/60*170+10).toFixed(0)}" r="${(i%3)*.5+.8}" fill="${col}" opacity="${.4+(i%4)*.15}"/>`;}return s;};
+  const zs=(col)=>[[205,150,9],[240,118,11],[278,100,13],[318,104,11],[350,124,9]].map(([x,y,f])=>`<text x="${x}" y="${y}" font-size="${f*1.5}" font-weight="800" fill="${col}" font-family="ui-rounded,system-ui" opacity=".9">z</text>`).join('');
+  const mini=(k,x,y,r,o,s)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})" opacity="${o}" color="#1b2350">${inner(robot(k,'asleep',24,true))}</g>`;
+  let bg,ink,mute,img='';const cap='Drag Snoozy to Applications',sub='Then open it from Applications to get started.';
+  if(style==='bed'){ink='#f3f1ff';mute='#c4c8ec';img=`<img src="dmg-night.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`;
+    bg=`<defs><linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121a45"/><stop offset="1" stop-color="#2b2458"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#dbg)"/>${stars(26,'#f6d36b')}<path d="M500 30a16 16 0 1 0 12 26 13 13 0 1 1-12-26z" fill="#f6d36b"/>
+    `;}
+  if(style==='parade'){ink='#1b2350';mute='#535b86';
+    let p='';const ks=['cap','tv','cat','bear'];for(let i=0;i<22;i++){const x=(i*97)%560,y=((i*61)%300)+6,k=ks[i%4];if(y>70&&y<230&&(x<240&&x>60||x>340&&x<500))continue;p+=mini(k,x,y,(i%5-2)*9,.13,1.3);}
+    bg=`<rect width="${W}" height="${H}" fill="#fff6e6"/>${p}`;}
+  if(style==='path'){ink='#2a2350';mute='#5b5486';
+    const cloud=(x,y,s)=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 40c0-12 10-18 20-15 3-14 22-18 31-6 9-8 27-3 27 11 10-1 18 5 18 14v6H0z" fill="#fff"/>`;
+    bg=`<defs><linearGradient id="dpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d1ff"/><stop offset="1" stop-color="#ffe3cf"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#dpg)"/>${cloud(-14,262,1.3)}${cloud(446,262,1.3)}${cloud(250,26,.7)}${cloud(30,40,.5)}${cloud(470,60,.6)}`;}
+  if(style==='illustrated'){ink='#1b2350';mute='#3e4577';
+    bg=`<rect width="${W}" height="${H}" fill="#1b2350"/>`;img=`<img src="dmg-bedtime.jpg" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.remove()">`;}
+  const arrow=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0" aria-hidden="true"><path d="M226 150h118" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><path d="M332 138l14 12-14 12" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return`<div class="art" style="display:block;background:none;padding:0;color:${ink}"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0" aria-hidden="true">${bg}</svg>${img}${arrow}${ic}${fo}<div class="cap" style="color:${mute}"><b style="color:${ink}">${cap}</b>${sub}</div></div>`;
+}
+function dmgPane(){
+  return`<div style="overflow-x:auto"><div class="dmg"><div class="tb2"><span class="lights"><i></i><i></i><i></i></span><span class="t">Snoozy 2.0.0</span></div>${dmgArt(S.dmg)}</div></div>`;
+}
+const COPY=[['App name in Finder, Dock, menu, notifications','Let It Brew','Snoozy'],['Menu','Quit Let It Brew · Let It Brew is paused','Quit Snoozy · Snoozy is paused'],['Settings','Launch Let It Brew at login · Uninstall Let It Brew…','Launch Snoozy at login · Uninstall Snoozy…'],['Appearance','Menu bar icon: Flask, Beer mug, Coffee, Kettle, Cauldron','Robot: Nightcap, TV-head, Cat-bot, Bear-bot · Show Snoozy in: Menu bar / Notch'],['Terminal command','letitbrew hold -- npm test','snoozy hold -- npm test'],['Phone test alert title','Let It Brew test','Snoozy test'],['New phone topics','letitbrew-7f3k9q2m0a1b2c3d','maple-otter-quiet-4821 (existing topics kept)'],['Install path','/Applications/Let It Brew.app','/Applications/Snoozy.app'],['Download','LetItBrew.dmg','Snoozy.dmg (and Snoozy-2.0.0.dmg)'],['Homebrew','brew install ruban-24/tap/letitbrew','brew install ruban-24/tap/snoozy (old name still upgrades)'],['GitHub','github.com/ruban-24/letitbrew','github.com/ruban-24/snoozy (old links redirect)']];
+
+function render(){
+  set('robotPair',both(robotsPane));
+  segs('iconFace','face',[['asleep','Asleep'],['awake','Awake']]);
+  document.getElementById('iconOpts').innerHTML=Object.entries(ICONS).map(([k,o])=>`<button class="io ${S.icon===k?'sel':''}" data-k="${k}" aria-pressed="${S.icon===k}">${appIcon(96,k)}<span class="sm">${appIcon(32,k)}${appIcon(16,k)}</span><b>${o.n}</b><span class="d">${o.d}</span></button>`).join('');
+  set('iconPair',both(iconPane));
+  set('logos',LOGOS.map(([f,n,d])=>`<figure><img src="logo-${f}.jpg" alt="${n} logo candidate"><b style="color:var(--pink);display:block">${n}</b>${d}<div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:8px">${[64,32,16].map(z=>`<img src="logo-${f}.jpg" alt="" style="width:${z}px;height:${z}px;margin:0">`).join('')}</div></figure>`).join(''));
+  set('renders',RENDERS.map(([f,l])=>`<figure><img src="${f}.jpg" alt="${l} app icon render" onerror="this.closest('figure').remove()">${l}</figure>`).join(''));
+  segs('menuState','menu',Object.entries(MENUS).map(([k,v])=>[k,v.l]));set('menuPair',both(menuPane));
+  segs('notchState','notch',Object.entries(NOTCH).map(([k,v])=>[k,v[0]]));set('notchPair',both(notchPane));
+  segs('obFlow','flow',[['new','New user'],['upd','Updated from Let It Brew']]);
+  const names=S.flow==='upd'?['Renamed','Robot','Agents','Closed lid','Done']:['Hello','Robot','Agents','Closed lid','Done'];
+  segs('obStep','step',names.map((n,i)=>[String(i),`${i+1} · ${n}`]));
+  document.querySelectorAll('#obStep button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.step));
+  set('obPair',both(obPane));
+  segs('phoneState','phone',[['off','Not set up'],['setup','Setting up'],['on','Working']]);set('phonePair',both(phonePane));
+  set('pickPair',both(pickPane));segs('dmgStyle','dmg',[['bed','Night sky (chosen)'],['parade','Robot pattern'],['path','Clouds'],['illustrated','Illustrated (Codex)']]);set('dmgPair',both(dmgPane));
+  document.getElementById('copyRows').innerHTML=COPY.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+  document.body.classList.toggle('still',S.motion==='off');
+}
+document.getElementById('iconOpts').onclick=e=>{const b=e.target.closest('.io');if(!b)return;S.icon=b.dataset.k;render();};
+document.getElementById('motion').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.motion=b.dataset.v;document.querySelectorAll('#motion button').forEach(x=>x.setAttribute('aria-pressed',x===b));render();};
+render();
+}
+</script>
+</body>
+</html>
