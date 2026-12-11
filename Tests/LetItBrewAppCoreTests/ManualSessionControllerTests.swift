@@ -220,6 +220,26 @@ private func controller(
     #expect(sameMinute == at(18, 14, 5))
 }
 
+@Test func aPickedUntilTimeReadsTomorrowOnceThatTimeHasPassed() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "Australia/Sydney")!
+    func at(_ hour: Int, _ minute: Int) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: 11, day: 17,
+                                           hour: hour, minute: minute))!
+    }
+    let picked = at(14, 30)
+    func word(at now: Date) -> String {
+        ManualSessionUntil.dayWord(
+            for: ManualSessionUntil.deadline(for: picked, now: now, calendar: calendar),
+            now: now,
+            calendar: calendar
+        )
+    }
+
+    #expect(word(at: at(14, 29)) == "today")
+    #expect(word(at: at(14, 31)) == "tomorrow")
+}
+
 @Test func presetsAreTheApprovedDurations() {
     #expect(ManualSessionLength.presets.map(\.label) == ["30m", "1h", "2h", "4h"])
     #expect(ManualSessionLength.presets.map(\.length) == [

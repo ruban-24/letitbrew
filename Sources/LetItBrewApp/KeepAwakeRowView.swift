@@ -114,17 +114,20 @@ struct KeepAwakeRowView: View {
     }
 
     private var untilLine: some View {
-        let now = Date()
-        let deadline = ManualSessionUntil.deadline(for: untilTime, now: now)
-        return HStack(spacing: 8) {
+        HStack(spacing: 8) {
             Text("Until")
                 .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
             DatePicker("Keep awake until", selection: $untilTime, displayedComponents: .hourAndMinute)
                 .labelsHidden()
                 .datePickerStyle(.field)
                 .fixedSize()
-            Text(ManualSessionUntil.dayWord(for: deadline, now: now))
-                .foregroundStyle(mutedColor)
+            TimelineView(.everyMinute) { context in
+                Text(ManualSessionUntil.dayWord(
+                    for: ManualSessionUntil.deadline(for: untilTime, now: context.date),
+                    now: context.date
+                ))
+            }
+            .foregroundStyle(mutedColor)
             Spacer(minLength: 8)
             Button("Start") {
                 model.startManualSession(.until(
