@@ -6,12 +6,11 @@ struct LetItBrewSettingsView: View {
     @EnvironmentObject private var model: LetItBrewAppModel
     @State private var selectedPane: SettingsPane
     @State private var presentedRecovery: RecoveryGuidance?
-    @State private var uninstallHovered = false
-    @State private var settledHookMessage: String?
-    @State private var connectionCheckIsSlow = false
+    @State private var showsPhoneSetup: Bool
 
-    init(initialPane: SettingsPane = .general) {
+    init(initialPane: SettingsPane = .general, showsPhoneSetup: Bool = false) {
         _selectedPane = State(initialValue: initialPane)
+        _showsPhoneSetup = State(initialValue: showsPhoneSetup)
     }
 
     private func showRequestedPane() {
@@ -21,24 +20,27 @@ struct LetItBrewSettingsView: View {
     }
 
     var body: some View {
-        TabView(selection: $selectedPane) {
-            general
-                .settingsPane(.general)
-            agents
-                .settingsPane(.agents)
-            power
-                .settingsPane(.power)
-            alerts
-                .settingsPane(.alerts)
-            closedLid
-                .settingsPane(.closedLid)
-            about
-                .settingsPane(.about)
+        VStack(spacing: 0) {
+            SettingsTabBar(selection: $selectedPane)
+            pane(selectedPane)
+                .frame(width: SettingsStyle.width, height: paneHeight)
+                .accessibilityIdentifier("settings-pane-\(selectedPane.id)")
         }
+        .frame(width: SettingsStyle.width)
+        .background(SnoozyColors.settingsBackground.ignoresSafeArea())
+        .background(SettingsWindowChrome(title: selectedPane.title))
+        .modifier(HiddenWindowToolbarBackground())
+        .tint(SnoozyColors.navy)
         .onAppear(perform: showRequestedPane)
         .onChange(of: model.requestedSettingsPane) { showRequestedPane() }
         .sheet(isPresented: updateCompletionReportBinding) { updateCompletionReport }
         .sheet(isPresented: uninstallReportBinding) { uninstallReport }
+        .sheet(isPresented: uninstallConfirmationBinding) {
+            UninstallConfirmationSheet(
+                confirm: { model.confirmUninstall() },
+                cancel: { model.cancelUninstall() }
+            )
+        }
         .sheet(item: $presentedRecovery) { guidance in
             recoverySheet(guidance)
         }
@@ -52,482 +54,27 @@ struct LetItBrewSettingsView: View {
         } message: {
             Text(updateConfirmationMessage)
         }
-        .confirmationDialog(
-            "Uninstall Snoozy?",
-            isPresented: uninstallConfirmationBinding,
-            titleVisibility: .visible
-        ) {
-            Button("Uninstall", role: .destructive) { model.confirmUninstall() }
-            Button("Cancel", role: .cancel) { model.cancelUninstall() }
-        } message: {
-            Text("This disconnects all connected agent integrations, stops Snoozy's closed-lid service, removes its settings and session records, and moves Snoozy to the Trash.")
-        }
     }
 
-    private var general: some View {
-        Form {
-            LaunchAtLoginSettingsSection(
-                isOn: Binding(
-                    get: { model.launchAtLogin },
-                    set: { model.setLaunchAtLogin($0) }
-                ),
-                isUpdating: model.loginItemUpdateInProgress,
-                actionsBlocked: model.updateBlocksOtherActions,
-                errorMessage: model.loginItemMessage,
-                openLoginItems: { model.openLoginItemSettings() }
-            )
-
-            AppearanceSettingsSection(
-                selection: $model.look,
-                home: $model.snoozyHome,
-                notchAvailable: model.notchAvailable
-            )
-
-            CommandLineToolSettingsSection(
-                actionsBlocked: model.updateBlocksOtherActions || model.uninstallInProgress
-            )
-
-            Section("Updates") {
-                LabeledContent {
-                    updateAccessory
-                } label: {
-                    Text("Snoozy \(shortVersion)")
-                    Text(updateStatus)
-                }
-
-                if case .failed(let failure, _) = model.updateState {
-                    let guidance = OperationRecoveryCatalog.update(
-                        kind: failure.kind,
-                        diagnostic: model.updateDiagnostic(for: failure)
-                    )
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(guidance.title)
-                            .fontWeight(.medium)
-                        Text(guidance.summary)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: 8) {
-                            Spacer()
-                            Button("Dismiss") { model.dismissUpdateStatus() }
-                            Button("Recovery Steps…") { presentedRecovery = guidance }
-                            Button("Try Again") { model.retryUpdate() }
-                                .disabled(model.updateInProgress)
-                        }
-                    }
-                }
-            }
-        }
-        .formStyle(.grouped)
+    private var paneHeight: CGFloat {
+        selectedPane == .alerts && showsPhoneSetup ? SettingsPane.phoneSetupHeight : selectedPane.height
     }
 
     @ViewBuilder
-    private var updateAccessory: some View {
-        switch model.updateState {
-        case .idle, .failed:
-            checkForUpdatesButton("Check for Updates…")
-        case .upToDate:
-            checkForUpdatesButton("Check Again")
-        case .checking, .installing, .readyToQuit:
-            ProgressView()
-                .controlSize(.small)
-        case .available:
-            EmptyView()
-        }
-    }
-
-    private func checkForUpdatesButton(_ title: String) -> some View {
-        Button(title) { model.checkForUpdates() }
-            .disabled(model.updateBlocksOtherActions || model.uninstallInProgress)
-    }
-
-    private var updateStatus: String {
-        switch model.updateState {
-        case .idle: "Checks for updates daily. Nothing installs until you choose."
-        case .checking: "Checking for updates…"
-        case .upToDate: "Snoozy is up to date."
-        case .available(let release): "Version \(release.version.description) is available."
-        case .installing: "Downloading and verifying update…"
-        case .readyToQuit: "Update ready. Restarting Snoozy…"
-        case .failed: "The last update check didn’t finish."
-        }
-    }
-
-    private var agents: some View {
-        Form {
-            Section {
-                ForEach(model.agentHooks) { health in
-                    WatchedAgentRow(
-                        health: health,
-                        isWatched: model.isAgentWatched(health.id),
-                        isWorking: model.uninstallInProgress
-                            || model.updateBlocksOtherActions,
-                        setWatched: { model.setAgent(health.id, watched: $0) }
-                    )
-                }
-            } header: {
-                Text("Watched Agents")
-            } footer: {
-                VStack(alignment: .leading, spacing: 8) {
-                    if let message = settledHookMessage {
-                        Text(message)
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                            .contentTransition(.opacity)
-                    }
-
-                    HStack {
-                        Spacer()
-                        Button {
-                            model.refreshAgentConnections()
-                        } label: {
-                            Label("Refresh Connections", systemImage: "arrow.clockwise")
-                        }
-                        .controlSize(.small)
-                        .disabled(
-                            connectionCheckIsSlow
-                                || model.uninstallInProgress
-                                || model.updateBlocksOtherActions
-                                || !model.agentHooks.contains {
-                                    model.isAgentWatched($0.id) || $0.disposition == .disconnectFailed
-                                }
-                        )
-                        .help("Check watched agent connections again")
-                        .accessibilityHint("Retry failed cleanup and check watched agent connections again")
-                    }
-                }
-                .font(.callout)
-                .animation(.easeInOut(duration: 0.15), value: settledHookMessage)
-            }
-        }
-        .formStyle(.grouped)
-        .onAppear {
-            settledHookMessage = displayedHookMessage
-            model.refreshCodexTrustIfNeeded()
-        }
-        .onChange(of: displayedHookMessage) { _, message in
-            if !model.hookActionInProgress { settledHookMessage = message }
-        }
-        .onChange(of: model.hookActionInProgress) { _, inProgress in
-            if !inProgress { settledHookMessage = displayedHookMessage }
-        }
-        .task(id: model.hookActionInProgress) {
-            connectionCheckIsSlow = false
-            guard model.hookActionInProgress else { return }
-            try? await Task.sleep(for: slowConnectionCheckDelay)
-            if !Task.isCancelled { connectionCheckIsSlow = true }
-        }
-    }
-
-    private var power: some View {
-        Form {
-            Section("Battery") {
-                Toggle(isOn: $model.onlyWhileConnectedToPower) {
-                    Text("Only keep Mac awake while connected to power")
-                }
-
-                Picker("Stop keeping Mac awake below", selection: batteryFloorPercent) {
-                    ForEach(Self.batteryFloorChoices, id: \.self) { percent in
-                        Text("\(percent)%").tag(percent)
-                    }
-                }
-                .disabled(model.onlyWhileConnectedToPower)
-
-                Toggle(isOn: $model.respectLowPowerMode) {
-                    Text("Respect Low Power Mode")
-                    Text("Lets the Mac sleep when you turn on Low Power Mode. Snoozy’s own closed-lid switch doesn’t count.")
-                }
-            }
-
-            Section {
-                Toggle(isOn: $model.allowDisplaysToSleep) {
-                    Text("Allow displays to sleep while agents are working")
-                    Text(model.allowDisplaysToSleep
-                         ? "Displays may sleep while the system sleep hold remains active."
-                         : "Display idle sleep is held only while an agent keeps the Mac awake.")
-                }
-            } header: {
-                Text("Display")
-            } footer: {
-                Text("Snoozy always releases its sleep holds under serious or critical thermal pressure.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-    }
-
-    private static let batteryFloorChoices = Array(stride(from: 5, through: 50, by: 5))
-
-    private var batteryFloorPercent: Binding<Int> {
-        Binding(
-            get: { Int(model.batteryFloor) },
-            set: { model.batteryFloor = Double($0) }
-        )
-    }
-
-    private var alerts: some View {
-        Form {
-            Section {
-                Toggle(isOn: Binding(
-                    get: { model.desktopAlerts },
-                    set: { model.setDesktopAlerts($0) }
-                )) {
-                    Text("Desktop alerts")
-                    Text("Shows a notification on this Mac.")
-                }
-
-                if model.desktopAlerts, model.desktopAlertAuthorization == .denied {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange)
-                            .accessibilityHidden(true)
-                        Text("Notifications for Snoozy are turned off in System Settings.")
-                            .font(.callout)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
-                        Button("Open Settings…") { DesktopAlerts.openNotificationSettings() }
-                            .controlSize(.small)
-                    }
-                }
-            } header: {
-                Text("On this Mac")
-            }
-
-            PhoneAlertsSettingsSection(phone: model.phoneAlerts)
-
-            Section {
-                Toggle(isOn: $model.needsYouAlerts) {
-                    Text("An agent needs you")
-                    Text("After it has waited 30 seconds")
-                }
-                Toggle(isOn: $model.finishedAlerts) {
-                    Text("Work finishes")
-                    Text("Agents and held commands that ran 3 minutes or more")
-                }
-                Toggle("Keeping awake stops for battery or heat", isOn: $model.stoppedForPowerAlerts)
-                Toggle("Wi-Fi drops while the lid is closed", isOn: $model.wifiDroppedAlerts)
-            } header: {
-                Text("Alert me when")
-            } footer: {
-                if !model.hasAlertChannel {
-                    Text("Turn on desktop or phone alerts to choose what you hear about.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .disabled(!model.hasAlertChannel)
-
-            Section {
-                Toggle(isOn: $model.hideProjectNamesInAlerts) {
-                    Text("Hide project names")
-                    Text("Alerts name only the agent, not the project folder.")
-                }
-            } header: {
-                Text("Privacy")
-            } footer: {
-                Text("Alerts never include your prompts or questions.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            .disabled(!model.hasAlertChannel)
-        }
-        .formStyle(.grouped)
-        .onAppear { model.refreshDesktopAlertAuthorization() }
-    }
-
-    private var closedLid: some View {
-        let helper = BackgroundHelperPresentationPolicy.resolve(
-            closedLidEnabled: model.keepWorkingWithLidClosed,
-            recoveryState: model.daemonRecoveryState
-        )
-
-        return Form {
-            Section {
-                Toggle(isOn: Binding(
-                    get: { model.keepWorkingWithLidClosed },
-                    set: { model.setKeepWorkingWithLidClosed($0) }
-                )) {
-                    Text("Keep agents working when the lid is closed")
-                    Text("Uses the local closed-lid service only when enabled. Agent data stays on this Mac unless you turn on phone alerts.")
-                }
-
-                Toggle(isOn: $model.useLowPowerModeWithLidClosed) {
-                    Text("Use Low Power Mode while the lid is closed")
-                    Text("Switches to Low Power Mode while agents work with the lid shut and no external display, then restores your own setting when the lid opens or the work stops.")
-                }
-                .disabled(!model.keepWorkingWithLidClosed)
-
-                if let message = model.lowPowerModeMessage {
-                    Text(message)
-                        .font(.callout)
-                        .foregroundStyle(.orange)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-            }
-
-            Section {
-                LabeledContent("Closed-lid service") {
-                    HStack(spacing: 6) {
-                        if helper.showsProgress {
-                            ProgressView()
-                                .controlSize(.small)
-                                .accessibilityHidden(true)
-                        } else {
-                            Circle()
-                                .fill(helperStatusColor)
-                                .frame(width: 8, height: 8)
-                                .accessibilityHidden(true)
-                        }
-                        Text(helper.status)
-                            .foregroundStyle(.secondary)
-                    }
-                }
-
-                if helper.requiresAttention {
-                    Text(helper.detail)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .textSelection(.enabled)
-                }
-
-                if !helper.actions.isEmpty {
-                    HStack(spacing: 8) {
-                        Spacer()
-                        ForEach(Array(helper.actions.enumerated()), id: \.offset) { _, action in
-                            switch action {
-                            case .setUp:
-                                Button("Repair Service") { model.setUpDaemon() }
-                                    .buttonStyle(.borderedProminent)
-                            case .retry:
-                                Button("Repair Service") { model.retryDaemonConnection() }
-                            case .openBackgroundItems:
-                                Button("Open Background Items…") { model.openLoginItemSettings() }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                        }
-                    }
-                }
-
-                if model.lidCloseDisplaySleepInProgress {
-                    ProgressView("Turning off displays…")
-                        .controlSize(.small)
-                }
-                if let message = model.lidCloseDisplaySleepMessage {
-                    Text(message)
-                        .font(.callout)
-                        .foregroundStyle(.red)
-                        .textSelection(.enabled)
-                }
-            } footer: {
-                Text("Required for closed-lid operation. The service runs locally and releases its hold if communication with Snoozy stops.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .formStyle(.grouped)
-        .onAppear { model.refreshBackgroundHelper() }
-    }
-
-    private var helperStatusColor: Color {
-        guard model.keepWorkingWithLidClosed else { return .secondary }
-        return switch model.daemonRecoveryState {
-        case .ready:
-            .green
-        case .approvalRequired:
-            .orange
-        case .retryableFailure, .ineligible:
-            .red
-        case .checking, .finishingUpdate, .restartingSupport, .deferredUntilEnabled:
-            .secondary
-        }
-    }
-
-    private var about: some View {
-        ScrollView {
-            VStack(spacing: 0) {
-                VStack(spacing: 6) {
-                    Image(nsImage: NSApp.applicationIconImage)
-                        .resizable()
-                        .interpolation(.high)
-                        .frame(width: 72, height: 72)
-                        .accessibilityHidden(true)
-                    Text("Snoozy")
-                        .font(.title2.weight(.semibold))
-                    Text(versionDescription)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-
-                Text("Keeps your Mac awake while local agents work, then lets it sleep when they finish.")
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 340)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 14)
-
-                HStack(alignment: .firstTextBaseline, spacing: 16) {
-                    Link("GitHub", destination: ProductLinks.repository)
-                        .accessibilityHint("Open the Snoozy repository")
-                    Link("Release Notes", destination: ProductLinks.releases)
-                        .accessibilityHint("Open Snoozy releases")
-                    Link("Report Issue", destination: ProductLinks.reportIssue)
-                        .accessibilityHint("Open a new Snoozy issue")
-                    Link("Privacy", destination: ProductLinks.privacy)
-                        .accessibilityHint("Open the Snoozy privacy notice")
-                }
-                .foregroundStyle(Color.accentColor)
-                .padding(.top, 20)
-
-                Divider()
-                    .frame(maxWidth: 280)
-                    .padding(.vertical, 16)
-
-                uninstallControl
-            }
-            .frame(maxWidth: .infinity)
-            .padding(28)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-    }
-
-    private var uninstallControl: some View {
-        VStack(spacing: 8) {
-            Button("Uninstall Snoozy…") { model.beginUninstall() }
-                .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
-                .buttonStyle(.plain)
-                .foregroundStyle(uninstallHovered ? Color.red : Color.secondary)
-                .onHover { uninstallHovered = $0 }
-            if case .blocked(let failure, let offersDiagnostic) = model.uninstallState {
-                let guidance = OperationRecoveryCatalog.uninstall(
-                    step: failure.step,
-                    failureInstruction: failure.message,
-                    diagnostic: offersDiagnostic
-                        ? model.uninstallDiagnostic(for: [failure])
-                        : nil
-                )
-                Text(guidance.title)
-                    .font(.callout.weight(.medium))
-                Text(guidance.summary)
-                    .font(.callout)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 360)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 12) {
-                    Button("Try Again") { model.retryUninstall() }
-                        .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
-                    Button("Recovery Steps…") {
-                        presentedRecovery = guidance
-                    }
-                    if model.isPaused {
-                        Button("Resume Snoozy") {
-                            model.resumeAfterBlockedUninstall()
-                        }
-                    }
-                }
-            }
+    private func pane(_ pane: SettingsPane) -> some View {
+        switch pane {
+        case .general:
+            GeneralSettingsPane(presentedRecovery: $presentedRecovery)
+        case .agents:
+            AgentsSettingsPane()
+        case .power:
+            PowerSettingsPane()
+        case .alerts:
+            AlertsSettingsPane(showsPhoneSetup: $showsPhoneSetup)
+        case .closedLid:
+            ClosedLidSettingsPane(presentedRecovery: $presentedRecovery)
+        case .about:
+            AboutSettingsPane(presentedRecovery: $presentedRecovery)
         }
     }
 
@@ -542,12 +89,13 @@ struct LetItBrewSettingsView: View {
                         ? "Snoozy was removed, but one step needs attention"
                         : "Snoozy was removed, but some steps need attention")
                      : "Snoozy cleanup needs attention")
-                    .font(.headline)
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(SnoozyColors.ink)
                 Text(bundleWasRemoved
                      ? "The app bundle and closed-lid service are removed. This window remains open only to show you how to finish cleanup."
                      : "The closed-lid service is stopped. This window remains open only to show you how to finish cleanup.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 13))
+                    .foregroundStyle(SnoozyColors.secondaryText)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
                         ForEach(leftovers, id: \.step) { leftover in
@@ -558,16 +106,21 @@ struct LetItBrewSettingsView: View {
                             )
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(guidance.title)
-                                    .font(.callout.weight(.semibold))
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(SnoozyColors.ink)
                                 Text(guidance.summary)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(SnoozyColors.secondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Button("Recovery Steps…") {
                                     presentedRecovery = guidance
                                 }
+                                .buttonStyle(SnoozyButtonStyle())
+                                .padding(.top, 2)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(12)
+                            .settingsCard()
                         }
                     }
                 }
@@ -575,6 +128,7 @@ struct LetItBrewSettingsView: View {
                 HStack(spacing: 12) {
                     Spacer()
                     Button("Finish & Quit") { model.acknowledgeUninstallReport() }
+                        .buttonStyle(SnoozyButtonStyle(kind: .primary))
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -592,35 +146,41 @@ struct LetItBrewSettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if report.outcome == .success {
                     Text("Snoozy was updated")
-                        .font(.headline)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(SnoozyColors.secondaryText)
                     Text(versionDescription)
-                        .font(.callout.weight(.medium))
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(SnoozyColors.ink)
                 } else {
                     let guidance = OperationRecoveryCatalog.update(
                         kind: .relaunch,
                         diagnostic: report.diagnostic
                     )
                     Text(guidance.title)
-                        .font(.headline)
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(SnoozyColors.secondaryText)
                     Text(guidance.summary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(SnoozyColors.secondaryText)
                     Button("Recovery Steps…") {
                         presentedRecovery = guidance
                     }
+                    .buttonStyle(SnoozyButtonStyle())
                 }
                 HStack(spacing: 12) {
                     if report.logFile != nil {
                         Button("Reveal Log") { model.revealUpdateLog(report) }
+                            .buttonStyle(SnoozyButtonStyle())
                     }
                     Spacer()
                     Button("Done") { model.dismissUpdateCompletionReport() }
+                        .buttonStyle(SnoozyButtonStyle(kind: .primary))
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -720,27 +280,16 @@ struct LetItBrewSettingsView: View {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
-    private var displayedHookMessage: String? {
-        AgentConnectionMessagePolicy.displayedMessage(
-            operationMessage: model.hookMessage,
-            connections: model.agentHooks.map {
-                AgentConnectionMessageInput(
-                    name: $0.name,
-                    state: $0.state,
-                    disposition: $0.disposition
-                )
-            }
-        )
+    private var versionDescription: String {
+        "Version \(SnoozyVersion.short)"
     }
+}
 
-    private var shortVersion: String {
+enum SnoozyVersion {
+    static var short: String {
         Bundle.main.object(
             forInfoDictionaryKey: "CFBundleShortVersionString"
         ) as? String ?? "Development"
-    }
-
-    private var versionDescription: String {
-        "Version \(shortVersion)"
     }
 }
 
@@ -750,36 +299,48 @@ private struct RecoveryGuidanceSheet: View {
     let dismiss: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(guidance.title)
-                .font(.headline)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(SnoozyColors.ink)
+                .accessibilityAddTraits(.isHeader)
 
             Text(guidance.summary)
-                .font(.callout)
-                .foregroundStyle(.secondary)
+                .font(.system(size: 13))
+                .foregroundStyle(SnoozyColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
             VStack(alignment: .leading, spacing: 10) {
                 ForEach(Array(guidance.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("\(index + 1).")
-                            .font(.callout.weight(.semibold))
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text("\(index + 1)")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(SnoozyColors.buttonInk)
+                            .frame(width: 20, height: 20)
+                            .background(Circle().fill(SnoozyColors.button))
+                            .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
                         Text(step.text)
-                            .font(.callout)
+                            .font(.system(size: 13))
+                            .foregroundStyle(SnoozyColors.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     .accessibilityElement(children: .combine)
                 }
             }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .settingsCard()
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 ForEach(Array(guidance.actions.enumerated()), id: \.offset) { _, action in
                     Button(actionLabel(action)) { perform(action) }
+                        .buttonStyle(SnoozyButtonStyle())
                 }
 
                 Spacer()
 
                 Button("Done", action: dismiss)
+                    .buttonStyle(SnoozyButtonStyle(kind: .primary))
                     .keyboardShortcut(.defaultAction)
             }
         }
@@ -817,7 +378,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .general: "gearshape"
         case .agents: "terminal"
         case .power: "bolt"
-        case .alerts: "bell.badge"
+        case .alerts: "bell"
         case .closedLid: "laptopcomputer"
         case .about: "info.circle"
         }
@@ -825,148 +386,14 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 
     var height: CGFloat {
         switch self {
-        case .general: 576
-        case .agents: 430
-        case .power: 380
-        case .alerts: 590
-        case .closedLid: 360
-        case .about: 360
-        }
-    }
-}
-
-private extension View {
-    func settingsPane(_ pane: SettingsPane) -> some View {
-        frame(width: 520, height: pane.height)
-            .tabItem { Label(pane.title, systemImage: pane.systemImage) }
-            .tag(pane)
-            .accessibilityIdentifier("settings-pane-\(pane.id)")
-    }
-}
-
-private let slowConnectionCheckDelay: Duration = .milliseconds(500)
-
-private struct WatchedAgentRow: View {
-    let health: AgentHookHealth
-    let isWatched: Bool
-    let isWorking: Bool
-    let setWatched: (Bool) -> Void
-
-    @State private var settledStatus: Status?
-    @State private var checkIsSlow = false
-
-    var body: some View {
-        Toggle(isOn: Binding(
-            get: { isWatched },
-            set: { watched in setWatched(watched) }
-        )) {
-            HStack(spacing: 10) {
-                AgentLogo(toolID: health.id)
-                    .frame(width: 22, height: 22)
-                    .padding(4)
-                    .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 7))
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(health.name)
-                    status
-                }
-            }
-        }
-        .toggleStyle(.switch)
-        .disabled(isWorking)
-        .accessibilityLabel("Watch \(health.name)")
-        .accessibilityValue(displayedStatus.text)
-        .accessibilityHint(isWatched
-            ? "Stop watching \(health.name) sessions"
-            : "Watch \(health.name) sessions")
-        .onAppear {
-            if !isChecking { settledStatus = liveStatus }
-        }
-        .onChange(of: liveStatus) { _, status in
-            if !isChecking { settledStatus = status }
-        }
-        .task(id: isChecking) {
-            checkIsSlow = false
-            guard isChecking else { return }
-            try? await Task.sleep(for: slowConnectionCheckDelay)
-            if !Task.isCancelled { checkIsSlow = true }
+        case .general: 612
+        case .agents: 384
+        case .power: 384
+        case .alerts: 480
+        case .closedLid: 394
+        case .about: 354
         }
     }
 
-    private var status: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-            switch displayedStatus.tone {
-            case .progress:
-                ProgressView()
-                    .controlSize(.mini)
-                    .accessibilityHidden(true)
-            case .attention:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .accessibilityHidden(true)
-            case .connected:
-                Circle()
-                    .fill(.green)
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            case .off:
-                EmptyView()
-            }
-            Text(displayedStatus.text)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .textSelection(.enabled)
-                .contentTransition(.opacity)
-        }
-        .font(.callout)
-        .help(displayedStatus.text)
-        .animation(.easeInOut(duration: 0.15), value: displayedStatus)
-    }
-
-    private enum Tone { case progress, attention, connected, off }
-
-    private struct Status: Equatable {
-        let tone: Tone
-        let text: String
-    }
-
-    private var isChecking: Bool {
-        liveStatus.tone == .progress
-    }
-
-    private var displayedStatus: Status {
-        guard isChecking, !checkIsSlow, let settledStatus else { return liveStatus }
-        return settledStatus
-    }
-
-    private var liveStatus: Status {
-        Status(tone: tone, text: statusText)
-    }
-
-    private var tone: Tone {
-        if showsRecovery { return .attention }
-        guard isWatched else { return .off }
-        return switch health.state {
-        case .connecting: .progress
-        case .connected: .connected
-        case .actionNeeded, .couldNotConnect: .attention
-        }
-    }
-
-    private var statusText: String {
-        if showsRecovery, let detail = health.details.first {
-            return detail
-        }
-        guard isWatched else { return "Not watched" }
-        return switch health.state {
-        case .connecting: "Checking…"
-        case .connected: "Connected"
-        case .actionNeeded, .couldNotConnect: health.state.rawValue
-        }
-    }
-
-    private var showsRecovery: Bool {
-        health.disposition == .disconnectFailed
-            || (isWatched && health.requiresSetupAttention)
-    }
+    static let phoneSetupHeight: CGFloat = 610
 }

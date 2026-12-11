@@ -14,27 +14,36 @@ struct CommandLineToolSettingsSection: View {
 
     var body: some View {
         let presentation = CommandLineToolPresentation(state: state)
-        Section {
-            LabeledContent {
-                if isWorking {
-                    ProgressView()
-                        .controlSize(.small)
-                } else if let action = presentation.action {
-                    Button(action.title) { perform(action) }
-                        .disabled(actionsBlocked)
+        VStack(alignment: .leading, spacing: 6) {
+            SettingsGroup(title: "Command-line tool") {
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(Text("snoozy").monospaced()) command")
+                            .font(.system(size: 13))
+                            .foregroundStyle(SnoozyColors.ink)
+                        detail(presentation)
+                            .font(.system(size: 12))
+                            .foregroundStyle(SnoozyColors.secondaryText)
+                    }
+                    Spacer(minLength: 8)
+                    if isWorking {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else if let action = presentation.action {
+                        Button(action.title) { perform(action) }
+                            .buttonStyle(SnoozyButtonStyle())
+                            .disabled(actionsBlocked)
+                    }
                 }
-            } label: {
-                Text("\(Text("snoozy").monospaced()) command")
-                detail(presentation)
+                .settingsRowPadding()
+                .onAppear(perform: refresh)
             }
-            .onAppear(perform: refresh)
-        } header: {
-            Text("Command-line tool")
-        } footer: {
             if let footer = presentation.footer {
                 Text(LocalizedStringKey(footer))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SnoozyColors.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 2)
             }
         }
         .alert(
@@ -52,7 +61,7 @@ struct CommandLineToolSettingsSection: View {
 
     private func detail(_ presentation: CommandLineToolPresentation) -> Text {
         guard presentation.showsInstalledDot else { return Text(presentation.detail) }
-        return Text("\(Text("●").foregroundStyle(.green)) \(presentation.detail)")
+        return Text("\(Text("●").foregroundStyle(SettingsStyle.connected)) \(presentation.detail)")
             .accessibilityLabel(presentation.detail)
     }
 

@@ -87,7 +87,7 @@ private struct LetItBrewCommandApp: App {
 #if DEBUG
 private struct LetItBrewSettingsPreviewApp: App {
     @NSApplicationDelegateAdaptor(LetItBrewBootstrap.self) private var bootstrap
-    @StateObject private var model = LetItBrewAppModel.designPreview(menu: DesignPreviewMenuState.requested ?? .working)
+    @StateObject private var model = LetItBrewAppModel.designPreview(settings: DesignPreviewSettingsState.requested)
 
     var body: some Scene {
         Window("Snoozy Settings Preview", id: SettingsPreviewLauncher.id) {
@@ -95,9 +95,12 @@ private struct LetItBrewSettingsPreviewApp: App {
         }
 
         Settings {
-            LetItBrewSettingsView(initialPane: SettingsPane(
-                rawValue: ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_PANE"] ?? ""
-            ) ?? .general)
+            LetItBrewSettingsView(
+                initialPane: SettingsPane(
+                    rawValue: ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_PANE"] ?? ""
+                ) ?? .general,
+                showsPhoneSetup: DesignPreviewSettingsState.requested == .phone
+            )
             .environmentObject(model)
         }
     }

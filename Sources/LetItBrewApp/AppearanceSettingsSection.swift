@@ -7,11 +7,17 @@ struct AppearanceSettingsSection: View {
     let notchAvailable: Bool
 
     var body: some View {
-        Section("Appearance") {
+        SettingsGroup(title: "Appearance") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Avatar")
+                    .font(.system(size: 13))
+                    .foregroundStyle(SnoozyColors.ink)
                 SnoozyLookPicker(selection: $selection, variant: .settings)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+
+            SettingsRowDivider()
 
             SnoozyHomePicker(
                 home: $home,
@@ -19,6 +25,8 @@ struct AppearanceSettingsSection: View {
                 notchAvailable: notchAvailable,
                 variant: .settings
             )
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -49,7 +57,7 @@ struct SnoozyHomePicker: View {
     var body: some View {
         VStack(alignment: variant == .welcome ? .center : .leading, spacing: variant == .welcome ? 6 : 8) {
             Text("Show Snoozy in")
-                .font(variant == .welcome ? .system(size: 12.5, weight: .semibold) : .body)
+                .font(variant == .welcome ? .system(size: 12.5, weight: .semibold) : .system(size: 13))
                 .foregroundStyle(variant == .welcome ? SnoozyColors.secondaryText : SnoozyColors.ink)
             HStack(spacing: variant == .welcome ? 14 : 10) {
                 ForEach([SnoozyHome.notch, .menuBar], id: \.self) { option in
@@ -64,8 +72,8 @@ struct SnoozyHomePicker: View {
             .accessibilityLabel("Show Snoozy in")
             if !notchAvailable {
                 Text("Only on a Mac with a notch, while its built-in screen is on.")
-                    .font(variant == .welcome ? .system(size: 11) : .callout)
-                    .foregroundStyle(.secondary)
+                    .font(variant == .welcome ? .system(size: 11) : .system(size: 12))
+                    .foregroundStyle(variant == .welcome ? AnyShapeStyle(.secondary) : AnyShapeStyle(SnoozyColors.secondaryText))
             }
         }
     }

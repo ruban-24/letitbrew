@@ -9,16 +9,15 @@ struct LaunchAtLoginSettingsSection: View {
     @State private var showingError = false
 
     var body: some View {
-        Section("Startup") {
-            HStack(spacing: 8) {
-                Text("Launch Snoozy at login")
-                    .accessibilityHidden(true)
-                Spacer(minLength: 8)
-                status
-                Toggle("Launch Snoozy at login", isOn: $isOn)
-                    .labelsHidden()
-                    .disabled(isUpdating || actionsBlocked)
-            }
+        HStack(spacing: 8) {
+            Text("Launch Snoozy at login")
+                .accessibilityHidden(true)
+            Spacer(minLength: 8)
+            status
+            Toggle("Launch Snoozy at login", isOn: $isOn)
+                .labelsHidden()
+                .toggleStyle(.switch)
+                .disabled(isUpdating || actionsBlocked)
         }
         .onChange(of: errorMessage) { _, _ in showingError = false }
     }

@@ -279,6 +279,32 @@ public enum AlertPolicy {
         return alerts
     }
 
+    public static func preview(settings: AlertSettings) -> Alert? {
+        let sample = AlertSessionObservation(
+            id: "preview",
+            agent: AgentID.claude.rawValue,
+            project: "my-app",
+            wait: .approval,
+            stateChangedAt: Date(timeIntervalSince1970: 0),
+            agentPID: nil
+        )
+        if settings.needsYou {
+            return needsYou(sample, wait: .approval, since: sample.stateChangedAt,
+                            destinations: [.desktop], settings: settings)
+        }
+        if settings.finished {
+            return finished(sample, since: sample.stateChangedAt, worked: 12 * 60,
+                            destinations: [.desktop], settings: settings)
+        }
+        if settings.stoppedForPower {
+            return stopped(by: .batteryFloor(20), at: sample.stateChangedAt, destinations: [.desktop])
+        }
+        if settings.wifiDropped {
+            return wifiDropped(since: sample.stateChangedAt, destinations: [.desktop])
+        }
+        return nil
+    }
+
     private static func stoppedAlert(
         previous: AlertSnapshot,
         current: AlertSnapshot,
@@ -288,6 +314,14 @@ public enum AlertPolicy {
         guard previous.machine.held, !machine.held, machine.holdWanted,
               let rule = machine.releasedBy
         else { return nil }
+        return stopped(by: rule, at: current.observedAt, destinations: destinations)
+    }
+
+    private static func stopped(
+        by rule: PowerRule,
+        at observedAt: Date,
+        destinations: Set<AlertDestination>
+    ) -> Alert? {
         let body: String
         switch rule {
         case .unknownBattery: return nil
@@ -297,7 +331,7 @@ public enum AlertPolicy {
         case .thermal: body = "It got too warm."
         }
         return Alert(
-            id: "stopped.\(current.observedAt.timeIntervalSince1970)",
+            id: "stopped.\(observedAt.timeIntervalSince1970)",
             kind: .stoppedForPower,
             destinations: destinations,
             title: "Your Mac stopped keeping awake",
@@ -319,7 +353,14 @@ public enum AlertPolicy {
            previous.observedAt.timeIntervalSince(since) >= wifiDroppedDelay {
             return nil
         }
-        return Alert(
+        return wifiDropped(since: since, destinations: destinations)
+    }
+
+    private static func wifiDropped(
+        since: Date,
+        destinations: Set<AlertDestination>
+    ) -> Alert {
+        Alert(
             id: "wifi.\(since.timeIntervalSince1970)",
             kind: .wifiDropped,
             destinations: destinations,
@@ -394,21 +435,31 @@ public enum AlertPolicy {
             }
             let worked = end.timeIntervalSince(since)
             guard worked >= finishedMinimum else { return nil }
-            let session = before.observation
-            var body = "Worked for \(minutes(worked)) min"
-            if !settings.hideProjectNames, !session.project.isEmpty {
-                body = "\(session.project) · " + body
-            }
-            return Alert(
-                id: "finished.\(session.id).\(since.timeIntervalSince1970)",
-                kind: .finished,
-                destinations: destinations,
-                title: "\(agentName(session.agent)) finished",
-                body: body,
-                sessionID: session.id,
-                agentPID: session.agentPID
-            )
+            return finished(before.observation, since: since, worked: worked,
+                            destinations: destinations, settings: settings)
         }
+    }
+
+    private static func finished(
+        _ session: AlertSessionObservation,
+        since: Date,
+        worked: TimeInterval,
+        destinations: Set<AlertDestination>,
+        settings: AlertSettings
+    ) -> Alert {
+        var body = "Worked for \(minutes(worked)) min"
+        if !settings.hideProjectNames, !session.project.isEmpty {
+            body = "\(session.project) · " + body
+        }
+        return Alert(
+            id: "finished.\(session.id).\(since.timeIntervalSince1970)",
+            kind: .finished,
+            destinations: destinations,
+            title: "\(agentName(session.agent)) finished",
+            body: body,
+            sessionID: session.id,
+            agentPID: session.agentPID
+        )
     }
 
     private static func finishedHoldAlerts(
