@@ -155,7 +155,7 @@ public enum MenuSurface: Equatable, Sendable {
     case notch
 }
 
-public enum MenuSection: Equatable, Sendable {
+public enum MenuSection: Hashable, Sendable {
     case header
     case keepAwake
     case notices

@@ -15,6 +15,12 @@ enum DesignPreviewMenuState: String {
     }
 }
 
+enum DesignPreviewClosedLid {
+    static var requestsSetup: Bool {
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_CLOSED_LID"] == "setup"
+    }
+}
+
 enum DesignPreviewWelcomeStep: String {
     case move
     case hello
@@ -53,7 +59,10 @@ enum DesignPreviewNotchState: String {
 
 extension LetItBrewAppModel {
     @MainActor
-    static func designPreview(menu: DesignPreviewMenuState?) -> LetItBrewAppModel {
+    static func designPreview(
+        menu: DesignPreviewMenuState?,
+        closedLidSetup: Bool = DesignPreviewClosedLid.requestsSetup
+    ) -> LetItBrewAppModel {
         guard let menu else {
             let model = designPreview()
             model.configureDesignPreview(
@@ -91,6 +100,9 @@ extension LetItBrewAppModel {
             awakeSince: menu == .working || menu == .needsYou ? now.addingTimeInterval(-5_160) : nil,
             lastStretch: lastStretch,
             closedLidEnabled: true,
+            closedLidState: closedLidSetup
+                ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
+                : .ready,
             connectedAgents: [.claude, .codex]
         )
         return model
@@ -157,7 +169,7 @@ struct NotchDesignPreview: View {
             menuBarStrip
             island
         }
-        .frame(width: 720, height: 460)
+        .frame(width: 720, height: 540)
     }
 
     private var menuBarStrip: some View {
@@ -183,71 +195,71 @@ struct NotchDesignPreview: View {
     @ViewBuilder private var island: some View {
         switch state {
         case .closed:
-            NotchClosedIslandStub(look: model.look, mood: model.mood)
-        case .open:
-            NotchPanelStub(title: "Notch panel", look: model.look, mood: model.mood)
-        case .openSetup:
-            NotchPanelStub(title: "Notch panel with the closed-lid setup card", look: model.look, mood: model.mood)
+            NotchClosedDesignPreview(model: model)
+        case .open, .openSetup:
+            NotchIslandDesignPreview(model: model, mode: .open)
         case .peek:
-            NotchPeekStub(look: model.look)
+            NotchIslandDesignPreview(model: model, mode: .peek(NotchPeekPresentation(
+                sessionID: "preview-claude",
+                toolID: "claude",
+                title: "Claude Code needs you",
+                detail: "uatproj · Waiting for your approval",
+                agentPID: 1
+            )))
         }
     }
 }
 
-private struct NotchClosedIslandStub: View {
-    let look: SnoozyLook
-    let mood: SnoozyMood
+private struct NotchClosedDesignPreview: View {
+    @StateObject private var ear = NotchEarState()
+    @ObservedObject var model: LetItBrewAppModel
+
+    private static let geometry = SnoozyNotchEarGeometry.resolve(
+        screenFrame: CGRect(x: 0, y: 0, width: 720, height: 460),
+        topInset: 32,
+        auxiliaryTopLeftMaxX: 267.5,
+        auxiliaryTopRightMinX: 452.5
+    )
 
     var body: some View {
-        ZStack(alignment: .trailing) {
-            NotchIslandShape(shoulder: 7, cornerRadius: 10).fill(SnoozyColors.notchBlack)
-            SnoozyFace(look: look, mood: mood, size: 20, style: .onBlack, blinks: true)
-                .padding(.trailing, 7 + 12)
-        }
-        .frame(width: 254, height: 32)
-    }
-}
-
-private struct NotchPanelStub: View {
-    let title: String
-    let look: SnoozyLook
-    let mood: SnoozyMood
-
-    var body: some View {
-        VStack(spacing: 12) {
-            SnoozyFace(look: look, mood: mood, size: 34, style: .onBlack)
-            Text(title)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(.white)
-            Text("Stub: the notch lane builds the real content.")
-                .font(.system(size: 12))
-                .foregroundStyle(Color.white.opacity(0.6))
-        }
-        .frame(width: 420, height: 380)
-        .background(NotchIslandShape(shoulder: 10, cornerRadius: 28).fill(SnoozyColors.notchBlack))
-    }
-}
-
-private struct NotchPeekStub: View {
-    let look: SnoozyLook
-
-    var body: some View {
-        HStack(spacing: 12) {
-            SnoozyFace(look: look, mood: .needsYou, size: 34, style: .onBlack)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Claude Code needs you")
-                    .font(.system(size: 14, weight: .semibold))
-                Text("Stub: the notch lane builds the real peek.")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(Color.white.opacity(0.6))
+        if let geometry = Self.geometry {
+            ZStack(alignment: .topLeading) {
+                NotchMorphShape(shoulder: 0, cornerRadius: geometry.cornerRadius)
+                    .fill(SnoozyColors.notchBlack)
+                    .frame(width: geometry.notchRect.width, height: geometry.notchRect.height)
+                    .offset(x: geometry.notchRect.minX)
+                NotchEarView(state: ear, open: {})
+                    .frame(width: geometry.panelFrame.width, height: geometry.panelFrame.height)
+                    .offset(x: geometry.panelFrame.minX)
             }
-            .foregroundStyle(.white)
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .onAppear {
+                ear.look = model.look
+                ear.mood = model.mood
+                ear.toolTip = model.menuBarToolTip
+                ear.earRect = geometry.earRect
+                ear.shoulder = geometry.shoulder
+                ear.cornerRadius = geometry.cornerRadius
+            }
         }
-        .padding(.horizontal, 28)
-        .padding(.top, 32)
-        .frame(width: 460, height: 104)
-        .background(NotchIslandShape(shoulder: 10, cornerRadius: 26).fill(SnoozyColors.notchBlack))
+    }
+}
+
+private struct NotchIslandDesignPreview: View {
+    @StateObject private var island: NotchIslandState
+    let model: LetItBrewAppModel
+
+    init(model: LetItBrewAppModel, mode: NotchIslandState.Mode) {
+        self.model = model
+        let island = NotchIslandState()
+        island.mode = mode
+        island.expanded = true
+        island.look = model.look
+        _island = StateObject(wrappedValue: island)
+    }
+
+    var body: some View {
+        NotchIslandView(state: island, model: model)
     }
 }
 
