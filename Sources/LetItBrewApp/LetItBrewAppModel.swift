@@ -238,8 +238,11 @@ final class LetItBrewAppModel: ObservableObject {
         didSet { look.save(to: defaults) }
     }
     @Published var snoozyHome: SnoozyHome {
-        didSet { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
+        didSet {
+            if !applyingHomeDefault { defaults.set(snoozyHome.rawValue, forKey: Keys.snoozyHome) }
+        }
     }
+    private var applyingHomeDefault = false
     @Published private(set) var builtInDisplay = BuiltInDisplayReading.none
     @Published private var lastKnownBuiltInNotch: Bool?
     @Published private(set) var daemonAvailable = false
@@ -247,6 +250,8 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var daemonRecoveryState: DaemonRecoveryState = .checking
     @Published private(set) var daemonReconnectGrace = ClosedLidReconnectGrace()
     @Published private(set) var ownsHold = false
+    @Published private(set) var awakeSince: Date?
+    @Published private(set) var lastStretch: DateInterval?
     @Published private(set) var isPaused: Bool
     @Published private(set) var keepAwakeRow: MenuKeepAwakeRunningPresentation?
     @Published private(set) var manualSessionHeaderDetail: String?
@@ -414,6 +419,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var lowPowerOwnershipSettlesAt = Date.distantPast
     private var personalLowPowerSources: Set<PowerModeSource> = []
     private var requestedSystemHold = false
+    private var awakeStretch = AwakeStretch()
     private var phoneAlertHoldGrace = PhoneAlertHoldGrace()
     private var phoneAlertGraceSends: (generation: Int, tasks: [Task<Void, Never>]) = (0, [])
     private var lastDaemonAttempt = Date.distantPast
@@ -489,7 +495,10 @@ final class LetItBrewAppModel: ObservableObject {
             fallback: true
         )
         look = SnoozyLook(defaults: defaults)
-        snoozyHome = SnoozyHome(storedValue: defaults.string(forKey: Keys.snoozyHome))
+        snoozyHome = SnoozyHome(
+            storedValue: defaults.string(forKey: Keys.snoozyHome),
+            macHasNotch: BuiltInDisplayReading.current().hasNotch
+        )
         sessionTrackingSuppressions = Self.loadSessionTrackingSuppressions(
             from: defaults
         )
@@ -624,6 +633,18 @@ final class LetItBrewAppModel: ObservableObject {
         if reading.isActive, lastKnownBuiltInNotch != reading.hasNotch {
             lastKnownBuiltInNotch = reading.hasNotch
         }
+        if reading.isActive { applyHomeDefault(macHasNotch: reading.hasNotch) }
+    }
+
+    private func applyHomeDefault(macHasNotch: Bool) {
+        let home = SnoozyHome(
+            storedValue: defaults.string(forKey: Keys.snoozyHome),
+            macHasNotch: macHasNotch
+        )
+        guard home != snoozyHome else { return }
+        applyingHomeDefault = true
+        snoozyHome = home
+        applyingHomeDefault = false
     }
 
     var notchAvailable: Bool {
@@ -2372,7 +2393,7 @@ final class LetItBrewAppModel: ObservableObject {
             systemReleased: hold.system || systemSettled,
             displayReleased: intent.display || displaySettled
         )
-        updateHoldOwnership()
+        updateHoldOwnership(now: snapshot.now)
 
         if daemonAvailable,
            snapshot.now >= nextDaemonHealthCheck,
@@ -2749,9 +2770,12 @@ final class LetItBrewAppModel: ObservableObject {
         }
     }
 
-    private func updateHoldOwnership() {
+    private func updateHoldOwnership(now: Date = Date()) {
         ownsHold = requestedSystemHold
             || (requestedLidHold && daemonHoldRequestState.confirmedHold == true)
+        awakeStretch.record(holding: requestedSystemHold, at: now)
+        if awakeSince != awakeStretch.currentStart { awakeSince = awakeStretch.currentStart }
+        if lastStretch != awakeStretch.lastStretch { lastStretch = awakeStretch.lastStretch }
     }
 
     private func evaluateAlerts(

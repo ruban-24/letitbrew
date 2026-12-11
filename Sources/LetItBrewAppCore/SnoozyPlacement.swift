@@ -2,10 +2,8 @@ public enum SnoozyHome: String, Equatable, Sendable, CaseIterable {
     case menuBar
     case notch
 
-    public static let `default`: SnoozyHome = .menuBar
-
-    public init(storedValue: String?) {
-        self = storedValue.flatMap(Self.init(rawValue:)) ?? .default
+    public init(storedValue: String?, macHasNotch: Bool) {
+        self = storedValue.flatMap(Self.init(rawValue:)) ?? (macHasNotch ? .notch : .menuBar)
     }
 
     public var displayName: String {

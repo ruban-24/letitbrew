@@ -32,8 +32,17 @@ private func snoozySitsWhereTheSettingAndTheBuiltInDisplayAllow(_ row: Placement
     ) == row.expected)
 }
 
-@Test func snoozyLivesInTheMenuBarUntilTheNotchIsChosen() {
-    #expect(SnoozyHome(storedValue: nil) == .menuBar)
-    #expect(SnoozyHome(storedValue: "somewhere") == .menuBar)
-    #expect(SnoozyHome(storedValue: SnoozyHome.notch.rawValue) == .notch)
+@Test func withNoChoiceSnoozyLivesInTheNotchOnAMacThatHasOne() {
+    #expect(SnoozyHome(storedValue: nil, macHasNotch: true) == .notch)
+    #expect(SnoozyHome(storedValue: "somewhere", macHasNotch: true) == .notch)
+}
+
+@Test func withNoChoiceSnoozyLivesInTheMenuBarOnAMacWithoutANotch() {
+    #expect(SnoozyHome(storedValue: nil, macHasNotch: false) == .menuBar)
+    #expect(SnoozyHome(storedValue: "somewhere", macHasNotch: false) == .menuBar)
+}
+
+@Test func anExplicitChoiceAlwaysWins() {
+    #expect(SnoozyHome(storedValue: SnoozyHome.menuBar.rawValue, macHasNotch: true) == .menuBar)
+    #expect(SnoozyHome(storedValue: SnoozyHome.notch.rawValue, macHasNotch: false) == .notch)
 }
