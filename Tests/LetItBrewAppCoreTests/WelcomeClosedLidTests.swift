@@ -64,4 +64,21 @@ import Testing
             }
         }
     }
+
+    @Test func waitingForTheSwitchShowsTheLoginItemsGuide() {
+        #expect(resolve(.approvalRequired(message: "")).showsLoginItemsGuide(afterWaiting: false))
+    }
+
+    @Test func theGuideStaysToTickItselfOnceTheSwitchIsSeen() {
+        #expect(resolve(.ready).showsLoginItemsGuide(afterWaiting: true))
+    }
+
+    @Test func anAlreadyAllowedServiceSkipsTheGuide() {
+        #expect(!resolve(.ready).showsLoginItemsGuide(afterWaiting: false))
+    }
+
+    @Test func aFailureAfterWaitingLeavesTheGuideForTheStatusRow() {
+        #expect(!resolve(.retryableFailure(.handshakeTimedOut)).showsLoginItemsGuide(afterWaiting: true))
+        #expect(!resolve(.deferredUntilEnabled, enabled: false).showsLoginItemsGuide(afterWaiting: true))
+    }
 }
