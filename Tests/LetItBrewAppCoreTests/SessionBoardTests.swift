@@ -95,6 +95,17 @@ func aFolderWhereEveryoneWaitsHasNoRow(state: MenuSessionState) {
     #expect(folders(items).map(\.isQuiet) == [false, true, true])
 }
 
+@Test func quietFoldersKeepTheirOrderWhenOneOfThemIsUpdated() {
+    let inputs = [
+        input("work", folder: "/work/a"),
+        input("first", folder: "/work/b", state: .idle, age: 60),
+        input("second", folder: "/work/c", state: .idle, age: 5),
+    ]
+
+    #expect(folders(board(inputs, order: ["work", "first", "second"])).map(\.id) == ["/work/a", "/work/b", "/work/c"])
+    #expect(folders(board(inputs)).map(\.id) == ["/work/a", "/work/c", "/work/b"])
+}
+
 @Test func anIdleSessionStaysInAFolderThatIsStillWorking() {
     let items = board([
         input("idle", state: .idle),

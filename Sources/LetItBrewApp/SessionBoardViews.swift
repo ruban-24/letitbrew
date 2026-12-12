@@ -50,12 +50,14 @@ struct SessionFocus {
     let accessibility: AccessibilityFocusState<MenuFocus?>.Binding
 }
 
-private extension View {
+extension View {
     func menuFocus(_ focus: SessionFocus, _ value: MenuFocus) -> some View {
         focused(focus.keyboard, equals: value)
             .accessibilityFocused(focus.accessibility, equals: value)
     }
+}
 
+private extension View {
     func sessionContextMenu(_ session: MenuSessionPresentation, _ actions: SessionActions) -> some View {
         contextMenu {
             if session.agentPID != nil {
@@ -243,10 +245,10 @@ private struct SessionTimeButton: View {
                 switch phase {
                 case .active(let point):
                     isHovered = true
-                    card.pointerMoved(over: slot.id, at: point)
+                    card.update { $0.pointerMoved(over: slot.id, at: point) }
                 case .ended:
                     isHovered = false
-                    card.pointerLeft(slot.id)
+                    card.update { $0.pointerLeft(slot.id) }
                 }
             }
             .sessionContextMenu(session, actions)
@@ -613,6 +615,7 @@ struct SessionCardView: View {
     let actions: SessionActions
     let onHover: (Bool) -> Void
     @Environment(\.menuSurface) private var surface
+    @State private var pressed: MenuSessionPresentation?
 
     private var isNotch: Bool { surface == .notch }
 
@@ -636,10 +639,13 @@ struct SessionCardView: View {
             if session.agentPID == nil {
                 details
             } else {
-                Button { actions.open(session) } label: {
+                Button {
+                    actions.open(pressed ?? session)
+                    pressed = nil
+                } label: {
                     details.contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PressReportingStyle { pressed = session })
                 .focusable(false)
             }
             Button { actions.stopTracking(session) } label: {

@@ -89,9 +89,12 @@ struct MenuBarContentView: View {
         .onChange(of: model.hasLoadedSessionSnapshot) { surfaceOpened() }
         .onChange(of: boardContents) { boardContentsChanged() }
         .onChange(of: controlActiveState) { _, state in
-            if state == .inactive { card.dismiss() }
+            if state == .inactive { card.update { $0.dismiss() } }
         }
-        .onReceive(card.focusRequests) { focus = $0 }
+        .onReceive(card.focusRequests) { target in
+            focus = target
+            if accessibilityFocus != nil { accessibilityFocus = target }
+        }
         .task { model.refreshNow() }
         .confirmationDialog(
             updateConfirmationTitle,
@@ -355,8 +358,6 @@ struct MenuBarContentView: View {
             set: { model.setEnabled($0) }
         ))
         .toggleStyle(SnoozySwitchStyle(surface: surface))
-        .focused($focus, equals: .enabledSwitch)
-        .accessibilityFocused($accessibilityFocus, equals: .enabledSwitch)
         .accessibilityHint("Controls whether working agents may keep this Mac awake")
     }
 
@@ -608,8 +609,14 @@ struct MenuBarContentView: View {
             }
             .scrollBounceBehavior(.basedOnSize)
             .frame(height: plan.height)
-            .onChange(of: focus) { old, new in focusChanged(from: old, to: new, scroll: scroll) }
-            .onChange(of: accessibilityFocus) { old, new in focusChanged(from: old, to: new, scroll: scroll) }
+            .onChange(of: focus) { old, new in
+                focusChanged(to: new, scroll: scroll)
+                if new == nil, let target = focusTarget(afterRemoving: old?.sessionID) { focus = target }
+            }
+            .onChange(of: accessibilityFocus) { old, new in
+                focusChanged(to: new, scroll: scroll)
+                if new == nil, let target = focusTarget(afterRemoving: old?.sessionID) { accessibilityFocus = target }
+            }
         }
     }
 
@@ -672,10 +679,10 @@ struct MenuBarContentView: View {
                     placement: placement,
                     isStopFocused: focus == .stopTracking(id),
                     actions: sessionActions,
-                    onHover: { card.pointerOnCard($0) }
+                    onHover: { isOnCard in card.update { $0.pointerOnCard(isOnCard) } }
                 )
                 .offset(x: placement.frame.minX, y: placement.frame.minY)
-                .onChange(of: placement, initial: true) { card.cardFrame = placement.frame }
+                .onChange(of: placement, initial: true) { card.update { $0.cardFrame = placement.frame } }
             }
         }
     }
@@ -722,13 +729,13 @@ struct MenuBarContentView: View {
         let plan = makeBoardPlan()
         openPlan = plan
 #if DEBUG
-        if let id = DesignPreviewSession.selectedID(in: plan) { card.show(id, fromKeyboard: true) }
+        if let id = DesignPreviewSession.selectedID(in: plan) { card.update { $0.showDetails(id) } }
 #endif
     }
 
     private func surfaceClosed() {
         openPlan = nil
-        card.dismiss()
+        card.update { $0.dismiss() }
     }
 
     private var sessionFocus: SessionFocus {
@@ -738,47 +745,38 @@ struct MenuBarContentView: View {
     private var sessionActions: SessionActions {
         SessionActions(
             open: { open($0) },
-            showDetails: { card.showDetails($0.id) },
+            showDetails: { session in card.update { $0.showDetails(session.id) } },
             stopTracking: { stopTracking($0) }
         )
     }
 
-    private func focusChanged(from old: MenuFocus?, to new: MenuFocus?, scroll: ScrollViewProxy) {
-        if let id = new?.sessionID {
-            scroll.scrollTo(MenuFocus.open(id))
-            card.focusChanged(to: new, showsCard: boardPlan?.slot(id) != nil)
-        } else {
-            card.focusChanged(to: new, showsCard: false)
-            if new == nil, let id = old?.sessionID { restoreFocus(afterRemoving: id) }
-        }
+    private func focusChanged(to new: MenuFocus?, scroll: ScrollViewProxy) {
+        let slot = new?.sessionID.flatMap { boardPlan?.slot($0) }
+        if let id = new?.sessionID { scroll.scrollTo(MenuFocus.open(id)) }
+        card.update { $0.focusChanged(to: new, showsCard: slot != nil) }
     }
 
-    private func restoreFocus(afterRemoving id: String) {
-        let contents = boardContents
-        guard let plan = boardPlan, contents.session(id) == nil else { return }
-        let target = plan.focusSuccessor(of: id, in: contents).map(MenuFocus.open) ?? .enabledSwitch
-        if focus == nil || focus?.sessionID == id { focus = target }
-        if accessibilityFocus?.sessionID == id { accessibilityFocus = target }
+    private func focusTarget(afterRemoving id: String?) -> MenuFocus? {
+        id.flatMap { boardPlan?.focusTarget(afterRemoving: $0, in: boardContents) }
     }
 
     private func boardContentsChanged() {
         let contents = boardContents
-        if let id = card.selectedID, contents.session(id) == nil { card.dismiss() }
-        for id in [focus?.sessionID, accessibilityFocus?.sessionID].compactMap({ $0 }) {
-            restoreFocus(afterRemoving: id)
-        }
+        card.update { $0.sessionsChanged { contents.session($0) != nil } }
+        if let target = focusTarget(afterRemoving: focus?.sessionID) { focus = target }
+        if let target = focusTarget(afterRemoving: accessibilityFocus?.sessionID) { accessibilityFocus = target }
     }
 
     private func open(_ session: MenuSessionPresentation) {
         guard let pid = SessionActivationPolicy.agentPID(for: session, in: model.sessions + model.idleSessions)
         else { return }
-        card.dismiss()
+        card.update { $0.dismiss() }
         model.bringSessionForward(agentPID: pid)
         dismissSurface?()
     }
 
     private func stopTracking(_ session: MenuSessionPresentation) {
-        card.dismiss()
+        card.update { $0.dismiss() }
         model.stopTrackingSession(id: session.id, toolID: session.toolID)
     }
 
@@ -786,6 +784,7 @@ struct MenuBarContentView: View {
         VStack(spacing: 0) {
             menuCommand("Settings…", systemImage: "gearshape", shortcut: "⌘,") { showSettings() }
                 .keyboardShortcut(",")
+                .menuFocus(sessionFocus, .settings)
             menuCommand("Quit Snoozy", systemImage: "power", shortcut: "⌘Q") { model.cleanQuit() }
                 .keyboardShortcut("q")
         }
@@ -808,6 +807,7 @@ struct MenuBarContentView: View {
             Spacer(minLength: 0)
             notchCommand("Settings", systemImage: "gearshape") { showSettings() }
                 .keyboardShortcut(",")
+                .menuFocus(sessionFocus, .settings)
             notchCommand("Quit", systemImage: "power") { model.cleanQuit() }
                 .keyboardShortcut("q")
         }

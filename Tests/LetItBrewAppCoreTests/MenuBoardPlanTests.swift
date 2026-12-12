@@ -11,12 +11,13 @@ private func input(
     folder: String = "/work/app",
     state: MenuSessionState = .working,
     minutes: Double = 5,
-    waitingFor: TimeInterval = 120
+    waitingFor: TimeInterval = 120,
+    pid: Int32? = 1
 ) -> SessionMenuInput {
     SessionMenuInput(
         id: id, tool: tool, project: folder.split(separator: "/").last.map(String.init) ?? "",
         repositoryPath: folder, state: state, activeWorkingTime: minutes * 60, updatedAt: now,
-        waitingSince: state.isWaiting ? now.addingTimeInterval(-waitingFor) : nil
+        agentPID: pid, waitingSince: state.isWaiting ? now.addingTimeInterval(-waitingFor) : nil
     )
 }
 
@@ -31,7 +32,9 @@ private func contents(_ inputs: [SessionMenuInput], holds: [HoldRecord] = []) ->
     let order = inputs.map(\.id)
     return MenuBoardContents(
         sessions: MenuSessionPresentationPolicy.rows(from: inputs, now: now, previousIDs: order),
-        idle: MenuSessionPresentationPolicy.idleRows(from: inputs, now: now, previousIDs: order),
+        idle: MenuSessionPresentationPolicy.idleRows(
+            from: inputs, now: now, previousIDs: order, isAlive: { _ in true }
+        ),
         holds: MenuHoldPresentationPolicy.rows(from: holds, now: now)
     )
 }
@@ -251,10 +254,22 @@ func buttonWidthsComeInThreeSizes(minutes: Double, width: CGFloat) {
         + ["one", "two", "three"].map { input($0, folder: "/work/b") }
     let opened = plan(all)
 
-    #expect(opened.focusSuccessor(of: "wait", in: contents(Array(all.dropFirst()))) == "one")
-    #expect(opened.focusSuccessor(of: "one", in: contents([all[0], all[3]])) == "three")
-    #expect(opened.focusSuccessor(of: "three", in: contents([all[0], all[1]])) == "one")
-    #expect(opened.focusSuccessor(of: "one", in: contents([])) == nil)
+    #expect(opened.focusTarget(afterRemoving: "wait", in: contents(Array(all.dropFirst()))) == .open("one"))
+    #expect(opened.focusTarget(afterRemoving: "one", in: contents([all[0], all[3]])) == .open("three"))
+    #expect(opened.focusTarget(afterRemoving: "three", in: contents([all[0], all[1]])) == .open("one"))
+    #expect(opened.focusTarget(afterRemoving: "one", in: contents([])) == .settings)
+    #expect(opened.focusTarget(afterRemoving: "one", in: contents(all)) == nil)
+}
+
+@Test func focusLandsOnStopTrackingWhenAWaitHasNoProcessToOpen() {
+    let all = [
+        input("wait", folder: "/work/a", state: .waitingForApproval, pid: nil),
+        input("one", folder: "/work/b", pid: nil), input("two", folder: "/work/b"),
+    ]
+    let opened = plan(all)
+
+    #expect(opened.focusTarget(afterRemoving: "one", in: contents([all[0]])) == .stopTracking("wait"))
+    #expect(opened.focusTarget(afterRemoving: "two", in: contents([all[0], all[1]])) == .open("one"))
 }
 
 @Test func waitsFromTheSameAgentAndFolderShowTheirShortIDs() {

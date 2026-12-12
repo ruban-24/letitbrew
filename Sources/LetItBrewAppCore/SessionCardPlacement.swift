@@ -35,20 +35,3 @@ public struct SessionCardPlacement: Equatable, Sendable {
         pointerX = min(max(button.midX - x, Self.pointerInset), width - Self.pointerInset)
     }
 }
-
-public enum SessionHoverPolicy {
-    public static let openDelay: TimeInterval = 0.14
-    public static let exitDelay: TimeInterval = 0.15
-    private static let crossingDelay: TimeInterval = 0.25
-
-    public static func delay(from source: CGPoint?, to point: CGPoint, card: CGRect?) -> TimeInterval {
-        guard let source, let card else { return openDelay }
-        let edge = card.midY > source.y ? card.minY : card.maxY
-        guard edge != source.y else { return openDelay }
-        let progress = (point.y - source.y) / (edge - source.y)
-        guard progress > 0, progress <= 1 else { return openDelay }
-        let left = source.x + (card.minX - source.x) * progress
-        let right = source.x + (card.maxX - source.x) * progress
-        return left <= point.x && point.x <= right ? crossingDelay : openDelay
-    }
-}

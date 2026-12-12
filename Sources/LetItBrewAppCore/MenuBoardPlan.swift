@@ -257,10 +257,11 @@ public struct MenuBoardPlan: Equatable, Sendable {
         }
     }
 
-    public func focusSuccessor(of id: String, in contents: MenuBoardContents) -> String? {
-        guard let index = sessionIDs.firstIndex(of: id) else { return nil }
+    public func focusTarget(afterRemoving id: String, in contents: MenuBoardContents) -> MenuFocus? {
+        guard contents.session(id) == nil, let index = sessionIDs.firstIndex(of: id) else { return nil }
         let candidates = sessionIDs[(index + 1)...] + sessionIDs[..<index].reversed()
-        return candidates.first { contents.session($0) != nil }
+        guard let next = candidates.lazy.compactMap(contents.session).first else { return .settings }
+        return next.agentPID == nil && slot(next.id) == nil ? .stopTracking(next.id) : .open(next.id)
     }
 
     private func rows(under section: MenuBoardSection) -> ArraySlice<Row> {

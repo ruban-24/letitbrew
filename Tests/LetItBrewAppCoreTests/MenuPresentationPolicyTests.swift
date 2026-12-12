@@ -217,7 +217,6 @@ import LetItBrewCore
         let rows = MenuSessionPresentationPolicy.rows(from: [session], now: now)
         #expect(rows.map(\.id) == expectedIDs)
         #expect(rows.first?.stateText == expectedText)
-        #expect(rows.first?.accessibilityState == expectedText)
         #expect(rows.allSatisfy { $0.isWaiting == expectedWaiting })
     }
 }

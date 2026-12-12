@@ -69,8 +69,8 @@ The common lifecycle mapping is:
   Working. A parent in the monitoring sub-state keeps it.
 - Codex's `Interrupt` sets **Idle**. It is the only hook an Esc-cancelled Codex
   turn fires.
-- `Stop` and an `idle_prompt` `Notification` set **Idle**. Idle rows are hidden
-  and stop contributing to the hold on the next one-second app poll. A `Stop`
+- `Stop` and an `idle_prompt` `Notification` set **Idle**. Idle sessions
+  stop contributing to the hold on the next one-second app poll. A `Stop`
   that still reports work enters the **monitoring** sub-state of Working,
   shown as "Monitoring background tasks": agent-class work (a subagent,
   teammate, workflow, or unrecognized type) with detail `background-agent`,

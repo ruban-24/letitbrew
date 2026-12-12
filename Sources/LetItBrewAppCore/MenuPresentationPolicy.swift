@@ -148,10 +148,6 @@ public struct MenuSessionPresentation: Identifiable, Equatable, Sendable {
     public let waitingTime: MenuDurationText?
 
     public var activeTimeText: String { activeTime.text }
-
-    public var accessibilityState: String {
-        stateText
-    }
 }
 
 public struct MenuRepositorySessionPresentation: Identifiable, Equatable, Sendable {
@@ -399,7 +395,14 @@ public enum MenuBoardLayoutPolicy {
         let idleOnly = idleByFolder.map { id, sessions in
             folder(sessions, id: id, project: sessions[0].project, order: order, named: named)
         }
-        let quiet = (merged.filter(\.isQuiet) + idleOnly).sorted(by: MenuRepositoryPresentationPolicy.groupOrder)
+        let rank = Dictionary(order.enumerated().map { ($1, $0) }) { first, _ in first }
+        func rankOfFirst(_ folder: MenuRepositoryPresentation) -> Int {
+            folder.sessions.first.flatMap { rank[$0.id] } ?? .max
+        }
+        let quiet = (merged.filter(\.isQuiet) + idleOnly).sorted {
+            let (first, second) = (rankOfFirst($0), rankOfFirst($1))
+            return first == second ? MenuRepositoryPresentationPolicy.groupOrder($0, $1) : first < second
+        }
         let working = merged.filter { !$0.isQuiet }.map(MenuRepositoryLayoutItem.folder)
             + holds.map(MenuRepositoryLayoutItem.hold)
 
