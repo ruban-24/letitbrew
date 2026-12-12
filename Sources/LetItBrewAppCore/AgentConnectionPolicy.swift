@@ -72,11 +72,7 @@ public enum AgentConnectionMessagePolicy {
         operationMessage: String?,
         connections: [AgentConnectionMessageInput]
     ) -> String? {
-        guard let operationMessage else {
-            return connections.contains {
-                $0.disposition == .intentionallyDisconnected
-            } ? "Disconnected agents are hidden and do not keep this Mac awake." : nil
-        }
+        guard let operationMessage else { return nil }
         guard operationMessage.hasPrefix("Connected ") else { return operationMessage }
 
         let attention = connections.filter {

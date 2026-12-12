@@ -84,7 +84,7 @@ import Testing
     ) == "Disconnected Codex.")
 }
 
-@Test func disconnectedAgentsProduceOneSharedNotice() {
+@Test func disconnectedAgentsNeedNoNoticeBecauseTheShelfNoteExplainsThem() {
     let connections = ["Claude Code", "Codex", "OpenCode", "GitHub Copilot CLI"].map {
         AgentConnectionMessageInput(
             name: $0,
@@ -96,7 +96,7 @@ import Testing
     #expect(AgentConnectionMessagePolicy.displayedMessage(
         operationMessage: nil,
         connections: connections
-    ) == "Disconnected agents are hidden and do not keep this Mac awake.")
+    ) == nil)
 }
 
 @Test func successfulConnectionUsesOneSharedRestartNotice() {
