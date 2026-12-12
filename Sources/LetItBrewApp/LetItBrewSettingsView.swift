@@ -7,6 +7,7 @@ struct LetItBrewSettingsView: View {
     @State private var selectedPane: SettingsPane
     @State private var presentedRecovery: RecoveryGuidance?
     @State private var showsPhoneSetup: Bool
+    @State private var titleBarHeight: CGFloat = 32
 
     init(initialPane: SettingsPane = .general, showsPhoneSetup: Bool = false) {
         _selectedPane = State(initialValue: initialPane)
@@ -23,10 +24,11 @@ struct LetItBrewSettingsView: View {
         VStack(spacing: 0) {
             SettingsTabBar(selection: $selectedPane)
             pane(selectedPane)
-                .frame(width: SettingsStyle.width, height: paneHeight)
                 .accessibilityIdentifier("settings-pane-\(selectedPane.id)")
         }
         .frame(width: SettingsStyle.width)
+        .padding(.top, -titleBarHeight)
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { titleBarHeight = $0 }
         .background(SnoozyColors.window.ignoresSafeArea())
         .background(SettingsWindowChrome(title: selectedPane.title))
         .modifier(HiddenWindowToolbarBackground())
@@ -54,10 +56,6 @@ struct LetItBrewSettingsView: View {
         } message: {
             Text(updateConfirmationMessage)
         }
-    }
-
-    private var paneHeight: CGFloat {
-        selectedPane == .alerts && showsPhoneSetup ? SettingsPane.phoneSetupHeight : selectedPane.height
     }
 
     @ViewBuilder
@@ -89,12 +87,12 @@ struct LetItBrewSettingsView: View {
                         ? "Snoozy was removed, but one step needs attention"
                         : "Snoozy was removed, but some steps need attention")
                      : "Snoozy cleanup needs attention")
-                    .font(.system(size: 17, weight: .bold))
+                    .settingsType(17, .bold, leading: 2)
                     .foregroundStyle(SnoozyColors.ink)
                 Text(bundleWasRemoved
                      ? "The app bundle and closed-lid service are removed. This window remains open only to show you how to finish cleanup."
                      : "The closed-lid service is stopped. This window remains open only to show you how to finish cleanup.")
-                    .font(.system(size: 13))
+                    .settingsType(13)
                     .foregroundStyle(SnoozyColors.secondaryText)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
@@ -106,10 +104,10 @@ struct LetItBrewSettingsView: View {
                             )
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(guidance.title)
-                                    .font(.system(size: 13, weight: .semibold))
+                                    .settingsType(13, .semibold)
                                     .foregroundStyle(SnoozyColors.ink)
                                 Text(guidance.summary)
-                                    .font(.system(size: 12))
+                                    .settingsType(12)
                                     .foregroundStyle(SnoozyColors.secondaryText)
                                     .fixedSize(horizontal: false, vertical: true)
                                 Button("Recovery Steps…") {
@@ -146,13 +144,13 @@ struct LetItBrewSettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if report.outcome == .success {
                     Text("Snoozy was updated")
-                        .font(.system(size: 17, weight: .bold))
+                        .settingsType(17, .bold, leading: 2)
                         .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
-                        .font(.system(size: 13))
+                        .settingsType(13)
                         .foregroundStyle(SnoozyColors.secondaryText)
                     Text(versionDescription)
-                        .font(.system(size: 13, weight: .medium))
+                        .settingsType(13, .medium)
                         .foregroundStyle(SnoozyColors.ink)
                 } else {
                     let guidance = OperationRecoveryCatalog.update(
@@ -160,13 +158,13 @@ struct LetItBrewSettingsView: View {
                         diagnostic: report.diagnostic
                     )
                     Text(guidance.title)
-                        .font(.system(size: 17, weight: .bold))
+                        .settingsType(17, .bold, leading: 2)
                         .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
-                        .font(.system(size: 13))
+                        .settingsType(13)
                         .foregroundStyle(SnoozyColors.secondaryText)
                     Text(guidance.summary)
-                        .font(.system(size: 13))
+                        .settingsType(13)
                         .foregroundStyle(SnoozyColors.secondaryText)
                     Button("Recovery Steps…") {
                         presentedRecovery = guidance
@@ -301,12 +299,12 @@ private struct RecoveryGuidanceSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(guidance.title)
-                .font(.system(size: 17, weight: .bold))
+                .settingsType(17, .bold, leading: 2)
                 .foregroundStyle(SnoozyColors.ink)
                 .accessibilityAddTraits(.isHeader)
 
             Text(guidance.summary)
-                .font(.system(size: 13))
+                .settingsType(13)
                 .foregroundStyle(SnoozyColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -320,7 +318,7 @@ private struct RecoveryGuidanceSheet: View {
                             .background(Circle().fill(SnoozyColors.button))
                             .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
                         Text(step.text)
-                            .font(.system(size: 13))
+                            .settingsType(13)
                             .foregroundStyle(SnoozyColors.ink)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -329,7 +327,7 @@ private struct RecoveryGuidanceSheet: View {
             }
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .settingsCard()
+            .background(RoundedRectangle(cornerRadius: 13, style: .continuous).fill(SnoozyColors.inset))
 
             HStack(spacing: 8) {
                 ForEach(Array(guidance.actions.enumerated()), id: \.offset) { _, action in
@@ -389,17 +387,4 @@ enum SettingsPane: String, CaseIterable, Identifiable {
         case .about: "info.circle"
         }
     }
-
-    var height: CGFloat {
-        switch self {
-        case .general: 612
-        case .agents: 437
-        case .power: 384
-        case .alerts: 480
-        case .closedLid: 394
-        case .about: 354
-        }
-    }
-
-    static let phoneSetupHeight: CGFloat = 610
 }

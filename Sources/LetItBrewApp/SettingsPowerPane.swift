@@ -7,7 +7,8 @@ struct PowerSettingsPane: View {
         SettingsPaneScroll {
             SettingsGroup(title: "Battery") {
                 SettingsToggleRow(
-                    title: "Only keep Mac awake while connected to power",
+                    title: "Keep awake on power adapter",
+                    subtitle: "Only keep your Mac awake when it is plugged in.",
                     isOn: $model.onlyWhileConnectedToPower
                 )
                 SettingsRowDivider()
@@ -15,7 +16,7 @@ struct PowerSettingsPane: View {
                 SettingsRowDivider()
                 SettingsToggleRow(
                     title: "Respect Low Power Mode",
-                    subtitle: "Lets the Mac sleep when you turn on Low Power Mode. Snoozy’s own closed-lid switch doesn’t count.",
+                    subtitle: "Lets your Mac sleep when you enable Low Power Mode. Snoozy can still use it with the lid closed.",
                     isOn: $model.respectLowPowerMode
                 )
             }
@@ -24,53 +25,40 @@ struct PowerSettingsPane: View {
                 SettingsToggleRow(
                     title: "Let displays sleep while agents work",
                     subtitle: model.allowDisplaysToSleep
-                        ? "The system stays awake; only the screen turns off."
-                        : "Display idle sleep is held only while an agent keeps the Mac awake.",
+                        ? "Your Mac stays awake while the screen turns off."
+                        : "The screen stays on only while an agent keeps your Mac awake.",
                     isOn: $model.allowDisplaysToSleep
                 )
             }
 
-            SettingsNote(text: "Snoozy always lets go under serious or critical heat.")
+            SettingsHint(systemImage: "thermometer.medium", text: "Snoozy lets your Mac sleep if it gets too hot.")
         }
     }
 
     private var batteryFloor: some View {
         let percent = Int(model.batteryFloor)
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text("Stop keeping the Mac awake below")
-                    .font(.system(size: 13))
-                    .foregroundStyle(SnoozyColors.ink)
-                Spacer()
-                Text("\(percent)%")
-                    .font(.system(size: 13, weight: .bold))
-                    .monospacedDigit()
-                    .foregroundStyle(SnoozyColors.accent)
-            }
-            .accessibilityHidden(true)
+        return HStack(spacing: 16) {
+            Text("Stop keeping the Mac awake below")
+                .settingsType(13, .medium)
+                .foregroundStyle(SnoozyColors.ink)
+                .fixedSize()
+                .accessibilityHidden(true)
             Slider(value: $model.batteryFloor, in: 5...50, step: 5) {
                 Text("Stop keeping the Mac awake below")
-            } minimumValueLabel: {
-                EmptyView()
-            } maximumValueLabel: {
-                EmptyView()
             }
             .labelsHidden()
+            .frame(maxWidth: .infinity, minHeight: 32)
             .accessibilityLabel("Stop keeping the Mac awake below")
             .accessibilityValue("\(percent)%")
-            HStack {
-                Text("5%")
-                Spacer()
-                Text("50%")
-            }
-            .font(.system(size: 11))
-            .foregroundStyle(SnoozyColors.secondaryText)
-            .accessibilityHidden(true)
+            .help("5% to 50% in 5% steps")
+            .disabled(model.onlyWhileConnectedToPower)
+            Text("\(percent)%")
+                .font(.system(size: 13, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(model.onlyWhileConnectedToPower ? SnoozyColors.secondaryText : SnoozyColors.button)
+                .frame(width: 36, alignment: .trailing)
+                .accessibilityHidden(true)
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 10)
-        .disabled(model.onlyWhileConnectedToPower)
-        .opacity(model.onlyWhileConnectedToPower ? 0.5 : 1)
+        .settingsRowPadding()
     }
 }

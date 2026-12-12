@@ -243,6 +243,11 @@ public struct Alert: Equatable, Sendable, Identifiable {
     public let agentPID: Int32?
 }
 
+public struct AlertPreview: Equatable, Sendable {
+    public let title: String
+    public let body: String
+}
+
 public enum AlertPolicy {
     public static let needsYouDelay: TimeInterval = 30
     public static let finishedMinimum: TimeInterval = 3 * 60
@@ -279,30 +284,28 @@ public enum AlertPolicy {
         return alerts
     }
 
-    public static func preview(settings: AlertSettings) -> Alert? {
-        let sample = AlertSessionObservation(
-            id: "preview",
-            agent: AgentID.claude.rawValue,
-            project: "my-app",
-            wait: .approval,
-            stateChangedAt: Date(timeIntervalSince1970: 0),
-            agentPID: nil
-        )
+    public static func preview(settings: AlertSettings) -> AlertPreview {
+        guard settings.desktopAlerts || settings.phoneAlerts else {
+            return AlertPreview(title: "Alerts are off", body: "Turn on desktop or phone alerts.")
+        }
+        let agent = AgentID.claude.displayName
+        let project = settings.hideProjectNames ? "" : "snoozy · "
         if settings.needsYou {
-            return needsYou(sample, wait: .approval, since: sample.stateChangedAt,
-                            destinations: [.desktop], settings: settings)
+            return AlertPreview(title: "\(agent) needs you", body: "\(project)Waiting for your approval")
         }
         if settings.finished {
-            return finished(sample, since: sample.stateChangedAt, worked: 12 * 60,
-                            destinations: [.desktop], settings: settings)
+            return AlertPreview(title: "\(agent) finished", body: "\(project)Finished after 12 min")
         }
         if settings.stoppedForPower {
-            return stopped(by: .batteryFloor(20), at: sample.stateChangedAt, destinations: [.desktop])
+            return AlertPreview(title: "Your Mac can sleep", body: "Battery reached 20%")
         }
         if settings.wifiDropped {
-            return wifiDropped(since: sample.stateChangedAt, destinations: [.desktop])
+            return AlertPreview(
+                title: "Wi-Fi dropped while the lid was closed",
+                body: "Your agents can resume when Wi-Fi returns."
+            )
         }
-        return nil
+        return AlertPreview(title: "No alerts chosen", body: "Choose an alert below.")
     }
 
     private static func stoppedAlert(

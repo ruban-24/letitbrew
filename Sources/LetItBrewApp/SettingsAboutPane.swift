@@ -20,13 +20,21 @@ struct AboutSettingsPane: View {
 
             uninstallControl
                 .frame(maxWidth: .infinity)
-                .padding(.top, 4)
+                .padding(.top, -8)
         }
     }
 
     private func link(_ title: String, _ url: URL, hint: String) -> some View {
-        Button(title) { openURL(url) }
-            .buttonStyle(SnoozyButtonStyle())
+        Button { openURL(url) } label: {
+            HStack(spacing: 5) {
+                Text(title)
+                Image(systemName: "arrow.up.right")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(SnoozyColors.secondaryText)
+                    .accessibilityHidden(true)
+            }
+        }
+            .buttonStyle(AboutLinkStyle())
             .accessibilityAddTraits(.isLink)
             .accessibilityHint(hint)
             .help(url.absoluteString)
@@ -38,6 +46,7 @@ struct AboutSettingsPane: View {
                 .buttonStyle(.plain)
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(SnoozyColors.destructiveText)
+                .frame(height: 28)
                 .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
             if case .blocked(let failure, let offersDiagnostic) = model.uninstallState {
                 let guidance = OperationRecoveryCatalog.uninstall(
@@ -47,12 +56,16 @@ struct AboutSettingsPane: View {
                         ? model.uninstallDiagnostic(for: [failure])
                         : nil
                 )
-                VStack(spacing: 6) {
-                    Text(guidance.title)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(SnoozyColors.ink)
+                VStack(spacing: 4) {
+                    HStack(spacing: 6) {
+                        SettingsWarningSymbol()
+                        Text(guidance.title)
+                            .settingsType(13, .semibold)
+                            .foregroundStyle(SnoozyColors.ink)
+                    }
                     Text(guidance.summary)
-                        .font(.system(size: 12))
+                        .settingsType(12)
+                        .textSelection(.enabled)
                         .multilineTextAlignment(.center)
                         .foregroundStyle(SnoozyColors.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -71,77 +84,97 @@ struct AboutSettingsPane: View {
                             .buttonStyle(SnoozyButtonStyle())
                         }
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 8)
                 }
+                .frame(maxWidth: .infinity)
+                .padding(16)
                 .frame(maxWidth: 420)
-                .padding(14)
                 .settingsCard()
             }
         }
     }
 }
 
+private struct AboutLinkStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundStyle(SnoozyColors.ink)
+            .padding(.horizontal, 13)
+            .frame(height: 30)
+            .background(Capsule().fill(SnoozyColors.card).shadow(color: SnoozyColors.cardShadow, radius: 1, y: 1))
+            .overlay(Capsule().strokeBorder(SnoozyColors.edge, lineWidth: 0.5))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(SnoozyFocusRing(shape: Capsule()))
+            .contentShape(Capsule())
+    }
+}
+
 private struct AboutSkyCard: View {
     let look: SnoozyLook
 
-    private static let skyTop = SnoozyColors.dynamic(light: 0xD9DCF8, dark: 0x141A3D)
-    private static let skyMiddle = SnoozyColors.dynamic(light: 0xE9E3F7, dark: 0x1D2150)
-    private static let skyBottom = SnoozyColors.dynamic(light: 0xF8E7EF, dark: 0x2A2152)
-    private static let star = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xF6D36B, lightAlpha: 0.9, darkAlpha: 0.7)
-    private static let cloud = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.55, darkAlpha: 0.06)
+    private static let size = CGSize(width: 612, height: 274)
+    private static let ink = fixed(0x1B2350)
+    private static let versionInk = fixed(0x404C76)
+    private static let horizon = fixed(0xFFE7E3)
+    private static let glow = fixed(0xFFF9EE, alpha: 0xAD / 255)
+    private static let rim = fixed(0x1B2350, alpha: 0x25 / 255)
+    private static let avatarShadow = fixed(0x1E2850, alpha: 0x2E / 255)
 
-    private static let stars: [(x: CGFloat, y: CGFloat, size: CGFloat)] = [
-        (0.07, 0.14, 3), (0.2, 0.32, 2), (0.83, 0.1, 4), (0.9, 0.24, 6),
-        (0.76, 0.3, 2), (0.94, 0.46, 3), (0.12, 0.6, 2), (0.66, 0.06, 2),
-    ]
+    private static func fixed(_ hex: UInt32, alpha: CGFloat = 1) -> Color {
+        SnoozyColors.dynamic(light: hex, dark: hex, lightAlpha: alpha, darkAlpha: alpha)
+    }
 
     var body: some View {
-        ZStack(alignment: .top) {
-            LinearGradient(
-                colors: [Self.skyTop, Self.skyMiddle, Self.skyBottom],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            GeometryReader { proxy in
-                ForEach(Array(Self.stars.enumerated()), id: \.offset) { _, star in
-                    Image(systemName: star.size > 4 ? "sparkle" : "circle.fill")
-                        .font(.system(size: star.size * (star.size > 4 ? 2 : 1)))
-                        .foregroundStyle(Self.star)
-                        .position(x: proxy.size.width * star.x, y: proxy.size.height * star.y)
-                }
-                Ellipse()
-                    .fill(Self.cloud)
-                    .frame(width: 140, height: 46)
-                    .position(x: 40, y: proxy.size.height + 6)
-            }
-            .accessibilityHidden(true)
-            VStack(spacing: 0) {
-                SnoozyRenderImage(.avatar(look))
-                    .frame(width: 150, height: 150)
-                    .shadow(color: SnoozyColors.ink.opacity(0.2), radius: 7, y: 10)
-                    .padding(.top, 8)
-                Text("Snoozy")
-                    .font(.system(size: 22, weight: .heavy))
-                    .foregroundStyle(SnoozyColors.ink)
-                Text("Version \(SnoozyVersion.short)")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(SnoozyColors.secondaryText)
-                    .textSelection(.enabled)
-                Text("Keeps your Mac awake while your agents work, then lets it sleep.")
-                    .font(.system(size: 13))
-                    .foregroundStyle(SnoozyColors.ink)
-                    .multilineTextAlignment(.center)
-                    .padding(.top, 6)
-                    .padding(.horizontal, 24)
-            }
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        VStack(spacing: 0) {
+            SnoozyRenderImage(.avatar(look))
+                .frame(width: 155, height: 155)
+                .shadow(color: Self.avatarShadow, radius: 3.5, y: 8)
+                .padding(.top, 10)
+            Text("Snoozy")
+                .settingsType(24, .bold)
+                .tracking(-0.55)
+                .foregroundStyle(Self.ink)
+            Text("Version \(SnoozyVersion.short)")
+                .settingsType(12.5, leading: 2)
+                .foregroundStyle(Self.versionInk)
+                .textSelection(.enabled)
+                .padding(.top, 2)
+            Text("Keeps your Mac awake while your agents work, then lets it sleep.")
+                .settingsType(13, .medium, leading: 2)
+                .foregroundStyle(Self.ink)
+                .padding(.top, 12)
         }
-        .frame(height: 250)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(SnoozyColors.edge, lineWidth: 0.5)
-        )
+        .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+        .background(sky)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Self.rim, lineWidth: 0.5))
         .accessibilityElement(children: .combine)
+    }
+
+    private var sky: some View {
+        ZStack {
+            Self.horizon
+            skyImage(alignment: .top)
+            skyImage(alignment: .bottom)
+                .mask(LinearGradient(
+                    stops: [.init(color: .clear, location: 0.3), .init(color: .black, location: 0.89)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ))
+            RadialGradient(colors: [Self.glow, Self.glow.opacity(0)], center: .center, startRadius: 0, endRadius: 140)
+                .frame(width: 280, height: 280)
+                .scaleEffect(x: 1.5)
+                .position(x: Self.size.width * 0.5, y: Self.size.height * 0.37)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func skyImage(alignment: Alignment) -> some View {
+        SnoozyRenderImage(.welcomeSky)
+            .frame(width: Self.size.width, height: Self.size.width * 933 / 1400)
+            .frame(width: Self.size.width, height: Self.size.height, alignment: alignment)
     }
 }
 
@@ -149,8 +182,11 @@ struct UninstallConfirmationSheet: View {
     let confirm: () -> Void
     let cancel: () -> Void
 
+    private static let surface = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0x2A2A2E)
+    private static let avatarShadow = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0x22 / 255, darkAlpha: 0x1A / 255)
+
     private static let points = [
-        "Disconnects your agents (removes Snoozy’s hooks)",
+        "Disconnects agents by removing its hooks",
         "Stops and removes the closed-lid service",
         "Deletes settings and session records",
         "Moves Snoozy to the Trash",
@@ -159,39 +195,57 @@ struct UninstallConfirmationSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             SnoozyRenderImage(.avatar(.nightcap, .asleep))
-                .frame(width: 96, height: 96)
-                .shadow(color: SnoozyColors.ink.opacity(0.25), radius: 6, y: 8)
+                .frame(width: 64, height: 64)
+                .shadow(color: Self.avatarShadow, radius: 2.5, y: 3)
             Text("Uninstall Snoozy?")
-                .font(.system(size: 17, weight: .bold))
+                .settingsType(17, .bold, leading: 2)
                 .foregroundStyle(SnoozyColors.ink)
-                .padding(.top, 4)
+                .padding(.top, 5)
                 .padding(.bottom, 10)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 ForEach(Self.points, id: \.self) { point in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text("•")
-                            .fontWeight(.bold)
-                            .foregroundStyle(SnoozyColors.accent)
+                    HStack(spacing: 9) {
+                        Circle()
+                            .fill(SnoozyColors.secondaryText)
+                            .frame(width: 4, height: 4)
                             .accessibilityHidden(true)
                         Text(point)
+                            .settingsType(12.5, leading: 3)
                             .foregroundStyle(SnoozyColors.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    .font(.system(size: 12.5))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 10) {
                 Button("Cancel", action: cancel)
-                    .buttonStyle(SnoozyButtonStyle(fillsWidth: true))
+                    .buttonStyle(UninstallSheetButtonStyle(fill: SnoozyColors.neutralButton, ink: SnoozyColors.ink))
                     .keyboardShortcut(.cancelAction)
                 Button("Uninstall", action: confirm)
-                    .buttonStyle(SnoozyButtonStyle(kind: .destructive, fillsWidth: true))
+                    .buttonStyle(UninstallSheetButtonStyle(fill: SnoozyColors.destructive, ink: .white))
             }
             .padding(.top, 16)
         }
-        .padding(20)
+        .padding(.top, 12)
+        .padding([.horizontal, .bottom], 20)
         .frame(width: 330)
+        .presentationBackground(Self.surface)
+    }
+}
+
+private struct UninstallSheetButtonStyle: ButtonStyle {
+    let fill: Color
+    let ink: Color
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: 32)
+            .background(Capsule().fill(fill))
+            .opacity(configuration.isPressed ? 0.75 : 1)
+            .modifier(SnoozyFocusRing(shape: Capsule()))
+            .contentShape(Capsule())
     }
 }

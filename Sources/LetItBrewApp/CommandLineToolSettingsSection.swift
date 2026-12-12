@@ -14,18 +14,19 @@ struct CommandLineToolSettingsSection: View {
 
     var body: some View {
         let presentation = CommandLineToolPresentation(state: state)
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 7) {
             SettingsGroup(title: "Command-line tool") {
-                HStack(spacing: 12) {
+                HStack(spacing: 14) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("\(Text("snoozy").monospaced()) command")
-                            .font(.system(size: 13))
+                        Text("\(Text("snoozy").font(.system(size: 12, design: .monospaced))) command")
+                            .settingsType(13, .medium)
                             .foregroundStyle(SnoozyColors.ink)
                         detail(presentation)
-                            .font(.system(size: 12))
+                            .settingsType(12)
                             .foregroundStyle(SnoozyColors.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: 0)
                     if isWorking {
                         ProgressView()
                             .controlSize(.small)
@@ -39,8 +40,8 @@ struct CommandLineToolSettingsSection: View {
                 .onAppear(perform: refresh)
             }
             if let footer = presentation.footer {
-                Text(LocalizedStringKey(footer))
-                    .font(.system(size: 12))
+                note(footer)
+                    .settingsType(12)
                     .foregroundStyle(SnoozyColors.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 2)
@@ -63,6 +64,14 @@ struct CommandLineToolSettingsSection: View {
         guard presentation.showsInstalledDot else { return Text(presentation.detail) }
         return Text("\(Text("●").foregroundStyle(SnoozyColors.connected)) \(presentation.detail)")
             .accessibilityLabel(presentation.detail)
+    }
+
+    private func note(_ markdown: String) -> Text {
+        var note = (try? AttributedString(markdown: markdown)) ?? AttributedString(markdown)
+        for run in note.runs where run.inlinePresentationIntent == .code {
+            note[run.range].font = .system(size: 11.5, design: .monospaced)
+        }
+        return Text(note)
     }
 
     private func refresh() {
