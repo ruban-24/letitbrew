@@ -10,12 +10,12 @@ struct AppearanceSettingsSection: View {
         SettingsGroup(title: "Appearance") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Avatar")
-                    .font(.system(size: 13))
+                    .settingsType(12.5, .semibold, lineSpacing: 2)
                     .foregroundStyle(SnoozyColors.ink)
                 SnoozyLookPicker(selection: $selection, variant: .settings)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
 
             SettingsRowDivider()
 
@@ -25,8 +25,8 @@ struct AppearanceSettingsSection: View {
                 notchAvailable: notchAvailable,
                 variant: .settings
             )
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
         }
     }
 }
@@ -57,7 +57,8 @@ struct SnoozyHomePicker: View {
     var body: some View {
         VStack(alignment: variant == .welcome ? .center : .leading, spacing: variant == .welcome ? 6 : 8) {
             Text("Show Snoozy in")
-                .font(variant == .welcome ? .system(size: 12.5, weight: .semibold) : .system(size: 13))
+                .font(.system(size: 12.5, weight: .semibold))
+                .padding(.vertical, variant == .welcome ? 0 : 1)
                 .foregroundStyle(variant == .welcome ? SnoozyColors.secondaryText : SnoozyColors.ink)
             HStack(spacing: variant == .welcome ? 14 : 10) {
                 ForEach([SnoozyHome.notch, .menuBar], id: \.self) { option in

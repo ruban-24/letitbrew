@@ -26,40 +26,29 @@ struct AlertsSettingsPane: View {
 
     private var overview: some View {
         SettingsPaneScroll {
-            AlertNotificationPreview(
-                alert: AlertPolicy.preview(settings: previewSettings),
-                look: model.look
-            )
-            .opacity(model.hasAlertChannel ? 1 : 0.55)
+            AlertNotificationPreview(preview: AlertPolicy.preview(settings: previewSettings))
 
-            VStack(alignment: .leading, spacing: 6) {
-                SettingsGroup(title: "Tell me when") {
-                    HStack(spacing: 8) {
-                        Toggle("Needs you", isOn: $model.needsYouAlerts)
-                            .help("After an agent has waited 30 seconds")
-                        Toggle("Finished", isOn: $model.finishedAlerts)
-                            .help("Agents and held commands that ran 3 minutes or more")
-                        Toggle("Battery or heat", isOn: $model.stoppedForPowerAlerts)
-                            .help("Keeping awake stops for battery or heat")
-                        Toggle("Wi-Fi drops", isOn: $model.wifiDroppedAlerts)
-                            .help("Wi-Fi drops while the lid is closed")
-                    }
-                    .toggleStyle(SettingsChipToggleStyle())
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
+            SettingsGroup(title: "Tell me when") {
+                HStack(spacing: 8) {
+                    Toggle("Needs you", isOn: $model.needsYouAlerts)
+                        .help("After an agent waits for 30 seconds")
+                    Toggle("Finished", isOn: $model.finishedAlerts)
+                        .help("Agents and held commands that ran for at least 3 minutes")
+                    Toggle("Battery or heat", isOn: $model.stoppedForPowerAlerts)
+                        .help("Battery or heat lets your Mac sleep")
+                    Toggle("Wi-Fi drops", isOn: $model.wifiDroppedAlerts)
+                        .help("Wi-Fi drops while the lid is closed")
                 }
-                .disabled(!model.hasAlertChannel)
-
-                if !model.hasAlertChannel {
-                    SettingsNote(text: "Turn on desktop or phone alerts to choose what you hear about.")
-                        .padding(.horizontal, 2)
-                }
+                .toggleStyle(SettingsChipToggleStyle())
+                .settingsRowPadding()
             }
+            .disabled(!model.hasAlertChannel)
 
             SettingsGroup {
                 SettingsToggleRow(
+                    systemImage: "bell",
                     title: "Desktop alerts",
-                    subtitle: "Shown on this Mac.",
+                    subtitle: "Show alerts on this Mac.",
                     isOn: Binding(
                         get: { model.desktopAlerts },
                         set: { model.setDesktopAlerts($0) }
@@ -67,20 +56,14 @@ struct AlertsSettingsPane: View {
                 )
 
                 if model.desktopAlerts, model.desktopAlertAuthorization == .denied {
-                    HStack(alignment: .center, spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(SnoozyColors.orange)
-                            .accessibilityHidden(true)
-                        Text("Notifications for Snoozy are turned off in System Settings.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(SnoozyColors.ink)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer(minLength: 8)
+                    HStack(spacing: 14) {
+                        SettingsWarning(text: "Notifications for Snoozy are turned off in System Settings.")
+                        Spacer(minLength: 0)
                         Button("Open Settings…") { DesktopAlerts.openNotificationSettings() }
                             .buttonStyle(SnoozyButtonStyle())
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 10)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
                 }
 
                 SettingsRowDivider()
@@ -90,18 +73,16 @@ struct AlertsSettingsPane: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                SettingsGroup(title: "Privacy") {
-                    SettingsToggleRow(
-                        title: "Hide project names",
-                        subtitle: "Alerts name only the agent, not the project folder.",
-                        isOn: $model.hideProjectNamesInAlerts
-                    )
-                }
-                SettingsNote(text: "Alerts never include your prompts or questions.")
-                    .padding(.horizontal, 2)
+            SettingsGroup(title: "Privacy") {
+                SettingsToggleRow(
+                    title: "Hide project names",
+                    subtitle: "Show only the agent name in alerts.",
+                    isOn: $model.hideProjectNamesInAlerts
+                )
             }
             .disabled(!model.hasAlertChannel)
+
+            SettingsHint(systemImage: "checkmark.shield", text: "Alerts never include your prompts or questions.")
         }
     }
 
@@ -112,61 +93,51 @@ struct AlertsSettingsPane: View {
             finished: model.finishedAlerts,
             stoppedForPower: model.stoppedForPowerAlerts,
             wifiDropped: model.wifiDroppedAlerts,
-            hideProjectNames: model.hideProjectNamesInAlerts
+            hideProjectNames: model.hideProjectNamesInAlerts,
+            phoneAlerts: model.phoneAlerts.isWorking
         )
     }
 }
 
 private struct AlertNotificationPreview: View {
-    let alert: LetItBrewAppCore.Alert?
-    let look: SnoozyLook
+    let preview: AlertPreview
 
-    private static let backdropStart = SnoozyColors.dynamic(light: 0xDCE6F8, dark: 0x1D2547)
-    private static let backdropEnd = SnoozyColors.dynamic(light: 0xEFE6F7, dark: 0x2A2350)
-    private static let bubble = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0x2C2F48, lightAlpha: 0.9, darkAlpha: 0.95)
-    private static let avatarFill = SnoozyColors.dynamic(light: 0xEEF0FF, dark: 0xFFFFFF, darkAlpha: 0.1)
+    private static let window = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0x252932, lightAlpha: 0xEE / 255, darkAlpha: 0xF5 / 255)
+    private static let windowRim = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.6, darkAlpha: 0x21 / 255)
+    private static let windowShadow = SnoozyColors.dynamic(light: 0x1D2A56, dark: 0x000000, lightAlpha: 0x21 / 255, darkAlpha: 0x44 / 255)
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
         HStack(spacing: 10) {
-            SnoozyRenderImage(.avatar(look, alert?.kind == .needsYou ? .needsYou : .awake))
-                .frame(width: 34, height: 34)
-                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Self.avatarFill))
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(alert?.title ?? "No alerts chosen")
-                        .font(.system(size: 12.5, weight: .bold))
+                    Text(preview.title)
+                        .settingsType(13, .semibold)
                         .foregroundStyle(SnoozyColors.ink)
-                        .lineLimit(1)
                     Spacer(minLength: 6)
                     Text("now")
                         .font(.system(size: 11))
-                        .foregroundStyle(SnoozyColors.secondaryText)
+                        .foregroundStyle(SnoozyColors.tertiaryText)
                 }
-                Text(alert?.body ?? "Pick what to hear about below.")
-                    .font(.system(size: 12))
+                Text(preview.body)
+                    .settingsType(12)
                     .foregroundStyle(SnoozyColors.secondaryText)
-                    .lineLimit(1)
             }
+            .lineLimit(1)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(width: 340)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Self.bubble)
-                .shadow(color: SnoozyColors.ink.opacity(0.15), radius: 7, y: 4)
-        )
+        .padding(10)
+        .padding(.trailing, 4)
+        .frame(width: 350)
+        .background(shape.fill(Self.window).shadow(color: Self.windowShadow, radius: 7.5, y: 5))
+        .overlay(shape.strokeBorder(Self.windowRim, lineWidth: 0.5))
         .frame(maxWidth: .infinity)
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(LinearGradient(
-                    colors: [Self.backdropStart, Self.backdropEnd],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                ))
-        )
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(alert.map { "Alert preview: \($0.title). \($0.body)" } ?? "No alerts chosen")
+        .frame(height: 102)
+        .background(SettingsScenery(scene: .alerts))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Alert preview: \(preview.title). \(preview.body)")
     }
 }

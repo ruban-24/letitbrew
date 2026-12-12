@@ -28,7 +28,7 @@ struct AgentsSettingsPane: View {
             .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
 
             footer
-                .padding(.top, 5)
+                .padding(.top, 1)
         }
         .onAppear {
             settledHookMessage = displayedHookMessage
@@ -52,22 +52,13 @@ struct AgentsSettingsPane: View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(shelf.filter(\.needsAttention)) { item in
                 if let detail = item.recoveryDetail {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(SnoozyColors.orange)
-                            .accessibilityHidden(true)
-                        Text("\(item.agent.displayName): \(detail)")
-                            .foregroundStyle(SnoozyColors.ink)
-                            .textSelection(.enabled)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .font(.system(size: 12))
+                    SettingsWarning(text: "\(item.agent.displayName): \(detail)")
                 }
             }
 
             if let message = settledHookMessage {
                 Text(message)
-                    .font(.system(size: 12))
+                    .settingsType(12)
                     .foregroundStyle(SnoozyColors.ink)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
@@ -75,7 +66,7 @@ struct AgentsSettingsPane: View {
             }
 
             HStack(alignment: .center, spacing: 16) {
-                SettingsNote(text: "Click an agent to connect or disconnect. Disconnected agents stay hidden and cannot keep your Mac awake. Snoozy changes only its own hooks and never reads prompts.")
+                SettingsNote(text: "Click an agent to connect or disconnect. Disconnected agents stay hidden and cannot keep your Mac awake. Snoozy changes only its own hooks and never reads prompts.", lineSpacing: 2)
                 Button {
                     model.refreshAgentConnections()
                 } label: {
@@ -95,6 +86,7 @@ struct AgentsSettingsPane: View {
                 .accessibilityHint("Retry failed cleanup and check watched agent connections again")
             }
         }
+        .padding(.horizontal, 2)
         .animation(.easeInOut(duration: 0.15), value: settledHookMessage)
     }
 

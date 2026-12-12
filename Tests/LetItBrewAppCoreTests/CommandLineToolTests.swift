@@ -305,7 +305,7 @@ private struct FakeMac {
     #expect(!notInstalled.showsInstalledDot)
     #expect(notInstalled.action == .install)
     #expect(notInstalled.action?.title == "Install…")
-    #expect(notInstalled.footer == "Lets you run `snoozy hold` in any terminal. Adds a link in /usr/local/bin and asks for your password.")
+    #expect(notInstalled.footer == "Run `snoozy hold` in any terminal. Installation adds a link in /usr/local/bin and asks for your password.")
 
     let installed = CommandLineToolPresentation(state: .installed)
     #expect(installed.detail == "Installed in /usr/local/bin")

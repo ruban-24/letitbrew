@@ -26,7 +26,7 @@ extension LetItBrewAppModel {
                 lastStretch: model.lastStretch,
                 closedLidEnabled: state == .lidAttention,
                 closedLidState: state == .lidAttention
-                    ? .retryableFailure(.unexpectedDaemonBuild(expected: "46", received: "45"))
+                    ? .retryableFailure(.automaticRefreshAlreadyAttempted(message: "The service update stopped partway."))
                     : .deferredUntilEnabled,
                 connectedAgents: [.claude, .codex]
             )

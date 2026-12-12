@@ -135,7 +135,7 @@ public struct CommandLineToolPresentation: Equatable, Sendable {
             detail = "Not installed"
             showsInstalledDot = false
             action = .install
-            footer = "Lets you run `snoozy hold` in any terminal. Adds a link in /usr/local/bin and asks for your password."
+            footer = "Run `snoozy hold` in any terminal. Installation adds a link in /usr/local/bin and asks for your password."
         case .installed:
             detail = "Installed in /usr/local/bin"
             showsInstalledDot = true

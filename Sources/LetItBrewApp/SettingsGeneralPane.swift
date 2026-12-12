@@ -6,7 +6,7 @@ struct GeneralSettingsPane: View {
     @Binding var presentedRecovery: RecoveryGuidance?
 
     var body: some View {
-        SettingsPaneScroll {
+        SettingsPaneScroll(topInset: 18, bottomInset: 18, spacing: 14) {
             AppearanceSettingsSection(
                 selection: $model.look,
                 home: $model.snoozyHome,
@@ -26,7 +26,7 @@ struct GeneralSettingsPane: View {
                     openLoginItemsHint: LoginItemsWording.current.openAtLoginHint
                 )
                 .toggleStyle(SnoozySwitchStyle())
-                .font(.system(size: 13))
+                .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(SnoozyColors.ink)
                 .settingsRowPadding()
             }
@@ -37,6 +37,7 @@ struct GeneralSettingsPane: View {
 
             updates
         }
+        .environment(\.settingsRowInset, 10)
     }
 
     private var updates: some View {
@@ -51,19 +52,15 @@ struct GeneralSettingsPane: View {
                     diagnostic: model.updateDiagnostic(for: failure)
                 )
                 SettingsRowDivider()
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(SnoozyColors.orange)
-                            .accessibilityHidden(true)
+                        SettingsWarningSymbol()
                         Text(guidance.title)
-                            .font(.system(size: 13, weight: .semibold))
+                            .settingsType(13, .semibold)
                             .foregroundStyle(SnoozyColors.ink)
                     }
-                    Text(guidance.summary)
-                        .font(.system(size: 12))
-                        .foregroundStyle(SnoozyColors.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
+                    SettingsNote(text: guidance.summary)
+                        .textSelection(.enabled)
                     HStack(spacing: 8) {
                         Spacer()
                         Button("Dismiss") { model.dismissUpdateStatus() }
@@ -117,7 +114,7 @@ struct GeneralSettingsPane: View {
 
     private var updateStatus: String {
         switch model.updateState {
-        case .idle, .upToDate: "Checks daily. Nothing installs until you choose."
+        case .idle, .upToDate: "Snoozy checks daily. You choose when to install updates."
         case .checking: "Checking for updates…"
         case .available(let release): "Version \(release.version.description) is available."
         case .installing: "Downloading and verifying update…"
