@@ -16,8 +16,8 @@ struct MenuSkyBand: View {
         let angle: Double
         let gradient: Gradient
         let glow: SkyGlow
-        let cloud: Color
-        let glint: Color
+        let cloudColor: Color
+        let glintColor: Color
 
         static let light = Sky(
             angle: 24,
@@ -31,8 +31,8 @@ struct MenuSkyBand: View {
                 radii: CGSize(width: 150, height: 66),
                 stops: [(0xFFF1CA, 1, 0), (0xFFF1CA, 0, 0.96)]
             ),
-            cloud: Color(skyHex: 0xFFFFFF),
-            glint: Color(skyHex: 0x819DD2)
+            cloudColor: Color(skyHex: 0xFFFFFF),
+            glintColor: Color(skyHex: 0x819DD2)
         )
 
         static let dark = Sky(
@@ -47,8 +47,8 @@ struct MenuSkyBand: View {
                 radii: CGSize(width: 120, height: 80),
                 stops: [(0x364E85, 1, 0), (0x364E85, 0, 0.94)]
             ),
-            cloud: Color(skyHex: 0x324362),
-            glint: Color(skyHex: 0xF9EDC3)
+            cloudColor: Color(skyHex: 0x324362),
+            glintColor: Color(skyHex: 0xF9EDC3)
         )
 
         private static let glints: [SkySparkle] = [
@@ -103,12 +103,12 @@ struct MenuSkyBand: View {
                 with: .linearGradient(gradient, startPoint: ends.start, endPoint: ends.end)
             )
             glow.draw(in: context)
-            for glint in Self.glints { glint.drawStar(in: context, color: self.glint) }
-            for point in Self.points { point.drawPoint(in: context, color: glint) }
+            for glint in Self.glints { glint.drawStar(in: context, color: glintColor) }
+            for point in Self.points { point.drawPoint(in: context, color: glintColor) }
             var clouds = context
             clouds.translateBy(x: 0, y: size.height - MenuSkyBand.height)
-            clouds.fill(Self.farCloud, with: .color(cloud.opacity(0.54)))
-            clouds.fill(Self.nearCloud, with: .color(cloud.opacity(0.86)))
+            clouds.fill(Self.farCloud, with: .color(cloudColor.opacity(0.54)))
+            clouds.fill(Self.nearCloud, with: .color(cloudColor.opacity(0.86)))
         }
 
         private func gradientEnds(in size: CGSize) -> (start: CGPoint, end: CGPoint) {

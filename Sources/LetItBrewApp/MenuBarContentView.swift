@@ -164,10 +164,6 @@ struct MenuBarContentView: View {
         }
     }
 
-    private func hairline(_ color: Color) -> some View {
-        color.frame(height: 0.5)
-    }
-
     private var uninstallRecovery: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
@@ -330,8 +326,7 @@ struct MenuBarContentView: View {
                     StatusDot(color: SnoozyColors.orange)
                 }
                 Text(header.batteryPercent == nil ? detail : "\(detail) ·")
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.85)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(detail)
                 if let percent = header.batteryPercent {
                     batteryLevel(percent)
@@ -522,8 +517,7 @@ struct MenuBarContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
                 notNowButton
-                Button("Turn On") { model.setDesktopAlerts(true) }
-                    .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: .menu))
+                turnOnButton(.primary)
             }
         }
         .padding(.horizontal, 10)
@@ -540,11 +534,7 @@ struct MenuBarContentView: View {
             Spacer(minLength: 0)
             HStack(spacing: 3) {
                 notNowButton
-                Button("Turn On") { model.setDesktopAlerts(true) }
-                    .buttonStyle(SnoozyButtonStyle(
-                        kind: setupAttention == nil ? .primary : .ghost,
-                        surface: .notch
-                    ))
+                turnOnButton(setupAttention == nil ? .primary : .ghost)
             }
         }
         .padding(.horizontal, 12)
@@ -581,6 +571,11 @@ struct MenuBarContentView: View {
     private var notNowButton: some View {
         Button("Not Now") { model.dismissAlertsTip() }
             .buttonStyle(QuietButtonStyle(surface: surface))
+    }
+
+    private func turnOnButton(_ kind: SnoozyButtonStyle.Kind) -> some View {
+        Button("Turn On") { model.setDesktopAlerts(true) }
+            .buttonStyle(SnoozyButtonStyle(kind: kind, surface: surface))
     }
 
     private var sessionBoard: some View {
@@ -889,6 +884,10 @@ struct MenuBarContentView: View {
     }
 }
 
+private func hairline(_ color: Color) -> some View {
+    color.frame(height: 0.5)
+}
+
 private struct NoticeRowChrome: ViewModifier {
     let surface: MenuSurface
     var isSetup = false
@@ -908,9 +907,7 @@ private struct NoticeRowChrome: ViewModifier {
         } else {
             content
                 .frame(minHeight: 36)
-                .overlay(alignment: .top) {
-                    SnoozyColors.edge.frame(height: 0.5)
-                }
+                .overlay(alignment: .top) { hairline(SnoozyColors.edge) }
                 .padding(.horizontal, 16)
         }
     }

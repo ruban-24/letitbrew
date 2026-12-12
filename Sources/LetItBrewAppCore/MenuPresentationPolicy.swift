@@ -766,7 +766,7 @@ public enum MenuSetupAttentionPolicy {
                 title: "Review update result",
                 detail: "See what changed",
                 actionTitle: "Review",
-                tone: .attention
+                tone: .setup
             )
         }
         if input.closedLidNeedsAttention, input.closedLidNeedsRepair {
@@ -794,7 +794,7 @@ public enum MenuSetupAttentionPolicy {
                 title: "Connect an agent",
                 detail: "Connect your agent in Settings",
                 actionTitle: "Connect",
-                tone: .attention
+                tone: .setup
             )
         }
         return nil

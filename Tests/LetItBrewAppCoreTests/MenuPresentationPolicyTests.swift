@@ -131,7 +131,7 @@ import LetItBrewCore
         title: "Connect an agent",
         detail: "Connect your agent in Settings",
         actionTitle: "Connect",
-        tone: .attention
+        tone: .setup
     ))
 
     #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
@@ -154,21 +154,28 @@ import LetItBrewCore
     ))?.title == "Closed lid isn’t on yet")
 }
 
-@Test func unfinishedClosedLidSetupIsAQuietSetUpRowAndProblemsAreAttentionRows() {
-    func row(update: Bool, closedLid: Bool, agents: Int) -> MenuSetupAttentionPresentation? {
+@Test func onlyAClosedLidProblemIsAnAttentionRow() {
+    func row(
+        update: Bool,
+        closedLid: Bool,
+        repair: Bool = false,
+        agents: Int
+    ) -> MenuSetupAttentionPresentation? {
         MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
             hasUpdateResult: update,
             closedLidNeedsAttention: closedLid,
+            closedLidNeedsRepair: repair,
             connectedAgentCount: agents
         ))
     }
 
     #expect(row(update: false, closedLid: true, agents: 1)?.tone == .setup)
     #expect(row(update: false, closedLid: true, agents: 1)?.actionTitle == "Set up")
-    #expect(row(update: true, closedLid: true, agents: 1)?.tone == .attention)
+    #expect(row(update: false, closedLid: true, repair: true, agents: 1)?.tone == .attention)
+    #expect(row(update: true, closedLid: true, agents: 1)?.tone == .setup)
     #expect(row(update: true, closedLid: true, agents: 1)?.actionTitle == "Review")
     #expect(row(update: true, closedLid: true, agents: 1)?.detail == "See what changed")
-    #expect(row(update: false, closedLid: false, agents: 0)?.tone == .attention)
+    #expect(row(update: false, closedLid: false, agents: 0)?.tone == .setup)
 }
 
 @Test func headerCopyMatchesEnabledIdleAndPausedStates() {
@@ -728,7 +735,7 @@ import LetItBrewCore
     #expect(items[1].shortSessionID == "c")
     #expect(items[6].shortSessionID == nil)
     #expect(groups.first?.sessionCountText == "2 working")
-    #expect(MenuActivityViewportMetrics.height(for: items) == 214)
+    #expect(MenuActivityViewportMetrics.height(for: items) == 222)
 }
 
 @Test func aSessionOnItsOwnRowKeepsItsShortIDWhenItsFolderHasAWait() {

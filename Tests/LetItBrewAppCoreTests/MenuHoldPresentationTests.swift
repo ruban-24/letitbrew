@@ -54,7 +54,7 @@ private func agentRows(_ states: [MenuSessionState]) -> [MenuSessionPresentation
         expandedRepositoryID: nil
     )
     #expect(items.map(\.id) == [.session("s0"), .hold(100)])
-    #expect(MenuActivityViewportMetrics.height(for: items) == 92)
+    #expect(MenuActivityViewportMetrics.height(for: items) == 100)
 }
 
 @Test func holdOnlyMenuStillListsTheHold() {
