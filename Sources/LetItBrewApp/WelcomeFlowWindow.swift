@@ -336,19 +336,16 @@ private struct WelcomeInstructions: View {
 }
 
 private struct WelcomeNotice: View {
-    var symbol: String?
+    let symbol: String
     let text: String
-    var style = WelcomeTextStyle.alert
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            if let symbol {
-                Image(systemName: symbol)
-                    .font(.system(size: style.size, weight: .medium))
-                    .accessibilityHidden(true)
-            }
+            Image(systemName: symbol)
+                .font(.system(size: 12.5, weight: .medium))
+                .accessibilityHidden(true)
             Text(text)
-                .welcomeText(style)
+                .welcomeText(.note)
         }
         .foregroundStyle(WelcomeStyle.note)
         .padding(.horizontal, WelcomeStyle.sideInset)
@@ -615,9 +612,10 @@ struct WelcomeFlowView: View {
     }
 
     private func turnOnClosedLid(_ status: WelcomeClosedLidStatus) -> some View {
-        WelcomePage(
+        let heroHeight: CGFloat = model.loginItemMessage == nil ? 208 : 160
+        return WelcomePage(
             step: step,
-            titleTop: 248,
+            titleTop: heroHeight + 40,
             title: "Keep working with the lid closed",
             sentence: status.lead,
             primary: status.primaryTitle,
@@ -628,21 +626,9 @@ struct WelcomeFlowView: View {
             primaryAction: { performPrimary(status) },
             linkAction: { go(to: step.next) }
         ) {
-            WelcomeHero(render: .closedLidScene, size: CGSize(width: 312, height: 208), top: 28)
+            WelcomeHero(render: .closedLidScene, size: CGSize(width: heroHeight * 1.5, height: heroHeight), top: 28)
         } extra: {
             closedLidPanel(status)
-            if status.state == .problem {
-                WelcomeNotice(text: status.detail)
-                    .padding(.top, 8)
-            }
-            loginItemNotice
-        }
-    }
-
-    @ViewBuilder private var loginItemNotice: some View {
-        if let message = model.loginItemMessage {
-            WelcomeNotice(symbol: "exclamationmark.triangle", text: message)
-                .padding(.top, 8)
         }
     }
 
@@ -660,6 +646,9 @@ struct WelcomeFlowView: View {
             .frame(height: 36)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Closed-lid service: \(status.label)")
+            if status.state == .problem {
+                panelExplanation(status.detail)
+            }
             SnoozyColors.edge
                 .frame(height: 0.5)
                 .accessibilityHidden(true)
@@ -676,13 +665,25 @@ struct WelcomeFlowView: View {
                 .disabled(model.loginItemUpdateInProgress)
             }
             .frame(height: 36)
+            if let message = model.loginItemMessage {
+                panelExplanation(message)
+            }
         }
         .font(.system(size: 13))
-        .lineLimit(1)
         .padding(.horizontal, 14)
         .frame(width: 440)
         .tileBackground(isSelected: false, variant: .welcome)
         .padding(.top, 16)
+    }
+
+    private func panelExplanation(_ text: String) -> some View {
+        Text(text)
+            .welcomeText(.alert)
+            .foregroundStyle(SnoozyColors.secondaryText)
+            .multilineTextAlignment(.leading)
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.bottom, 8)
     }
 
     @ViewBuilder private func statusMark(_ state: WelcomeClosedLidStatus.State) -> some View {
@@ -700,9 +701,10 @@ struct WelcomeFlowView: View {
     private func loginItemsGuide(_ status: WelcomeClosedLidStatus) -> some View {
         let allowed = status.state == .allowed
         let wording = LoginItemsWording.current
+        let drawingTop: CGFloat = allowed && model.loginItemMessage != nil ? 44 : 61
         return WelcomePage(
             step: step,
-            titleTop: 205,
+            titleTop: drawingTop + 144,
             title: "Allow Snoozy in System Settings",
             primary: allowed ? "Continue" : (openedLoginItems ? "Open Login Items again" : "Open Login Items"),
             primaryHelp: allowed ? "" : wording.openingHint,
@@ -719,14 +721,13 @@ struct WelcomeFlowView: View {
             linkAction: { go(to: step.next) }
         ) {
             LoginItemsDrawing(isOn: allowed, wording: wording)
-                .padding(.top, 61)
+                .padding(.top, drawingTop)
         } extra: {
             WelcomeInstructions(steps: wording.welcomeSteps(opened: openedLoginItems), style: .guide, rowSpacing: 10)
                 .frame(width: 414, alignment: .leading)
                 .padding(.top, 18)
             if allowed {
                 closedLidPanel(status)
-                loginItemNotice
             } else {
                 HStack(spacing: 8) {
                     WelcomeDot.waiting
@@ -964,11 +965,10 @@ struct MoveToApplicationsView: View {
         case .working(let stage):
             WelcomeNotice(
                 symbol: "hourglass",
-                text: stage == .copying ? "Copying Snoozy to Applications…" : "Opening Snoozy from Applications…",
-                style: .note
+                text: stage == .copying ? "Copying Snoozy to Applications…" : "Opening Snoozy from Applications…"
             )
         case .failed(let message, _):
-            WelcomeNotice(symbol: "exclamationmark.triangle", text: message, style: .note)
+            WelcomeNotice(symbol: "exclamationmark.triangle", text: message)
         }
     }
 
