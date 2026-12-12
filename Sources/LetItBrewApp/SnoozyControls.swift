@@ -30,6 +30,7 @@ struct SnoozySwitchStyle: ToggleStyle {
         .accessibilityRepresentation {
             Toggle(isOn: configuration.$isOn) { configuration.label }
                 .toggleStyle(.switch)
+                .labelsHidden()
         }
     }
 
