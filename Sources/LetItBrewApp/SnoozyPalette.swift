@@ -57,9 +57,9 @@ enum SnoozyColors {
     static let glowTop = dynamic(light: 0xF4F5FA, dark: 0x161B3A)
     static let glowBottom = dynamic(light: 0xECEEF6, dark: 0x0F1330)
 
-    static let tile = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0.6, darkAlpha: 0.05)
-    static let tileSelected = dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.1)
-    static let settingsTileSelected = dynamic(light: 0xF4F5FC, dark: 0xFFFFFF, darkAlpha: 0.1)
+    static let tile = dynamic(light: 0xFFFFFF, dark: 0x152346, lightAlpha: 0xD9 / 255, darkAlpha: 0xE8 / 255)
+    static let tileSelected = dynamic(light: 0xFFFFFF, dark: 0x1F3157)
+    static let settingsTileSelected = dynamic(light: 0xF0F5FF, dark: 0x283752)
     static let placementStripStart = dynamic(light: 0xBFD9F2, dark: 0x1B2140)
     static let placementStripEnd = dynamic(light: 0xE7D9F3, dark: 0x2A2350)
 
