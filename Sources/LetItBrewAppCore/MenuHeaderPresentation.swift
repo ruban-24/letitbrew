@@ -142,7 +142,7 @@ public enum MenuHeaderPresentationPolicy {
         let active = waiting + rows.count(where: \.isWorking)
         var parts: [String] = []
         if active > 0 { parts.append(agents(active)) }
-        if waiting > 0 { parts.append("\(waiting) needs you") }
+        if waiting > 0 { parts.append(waiting == 1 ? "1 needs you" : "\(waiting) need you") }
         if holdCount > 0 { parts.append(commands(holdCount)) }
         return parts.isEmpty ? "No agents working" : parts.joined(separator: " · ")
     }

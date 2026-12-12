@@ -66,6 +66,7 @@ private func header(
 
     let two = header(.awake, rows: rows([.waitingForAnswer, .waitingForApproval, .working, .working]))
     #expect(two.detail == "2 agents need you · 2 working")
+    #expect(two.notchDetail == "4 agents · 2 need you")
 }
 
 @Test func idleHeaderSaysTheMacCanSleepAndRecallsTheLastStretch() {
