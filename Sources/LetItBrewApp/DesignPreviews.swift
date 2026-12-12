@@ -139,7 +139,7 @@ extension LetItBrewAppModel {
             lastStretch: lastStretch,
             closedLidEnabled: true,
             closedLidState: closedLidSetup
-                ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
+                ? .approvalRequired(message: LoginItemsWording.current.approvalInstructions)
                 : .ready,
             connectedAgents: [.claude, .codex]
         )
@@ -154,7 +154,7 @@ extension LetItBrewAppModel {
             lastStretch: nil,
             closedLidEnabled: step == .closedLidWaiting || step == .done,
             closedLidState: step == .closedLidWaiting
-                ? .approvalRequired(message: "Turn on Snoozy in Login Items.")
+                ? .approvalRequired(message: LoginItemsWording.current.approvalInstructions)
                 : .ready,
             connectedAgents: step == .agents ? [.claude] : []
         )

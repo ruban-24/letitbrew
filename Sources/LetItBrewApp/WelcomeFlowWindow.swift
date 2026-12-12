@@ -158,6 +158,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
     var sentenceIsNote = false
     let primary: String
     var primaryEnabled = true
+    var primaryHelp = ""
     var link: String?
     var back: (() -> Void)?
     let primaryAction: () -> Void
@@ -203,6 +204,7 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
                 .buttonStyle(.plain)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!primaryEnabled)
+                .help(primaryHelp)
 
                 if let link, let linkAction {
                     Button(link, action: linkAction)
@@ -497,6 +499,7 @@ struct WelcomeFlowView: View {
             sentence: "Close your MacBook and your agents keep going. Turn it on and Snoozy opens the one switch macOS needs.",
             primary: primaryTitle(status),
             primaryEnabled: status.state != .checking,
+            primaryHelp: status.action == .openSystemSettings ? LoginItemsWording.current.openingHint : "",
             link: status.state == .allowed ? nil : "Skip for now",
             back: { go(to: step.previous) },
             primaryAction: { performPrimary(status) },
@@ -562,6 +565,7 @@ struct WelcomeFlowView: View {
 
     private func loginItemsGuide(_ status: WelcomeClosedLidStatus) -> some View {
         let allowed = status.state == .allowed
+        let wording = LoginItemsWording.current
         return WelcomePage(
             step: step,
             titleTop: 252,
@@ -570,6 +574,7 @@ struct WelcomeFlowView: View {
             sentence: "macOS lets only you approve background services, so Snoozy shows you exactly where.",
             sentenceIsNote: true,
             primary: allowed ? "Continue" : (openedLoginItems ? "Open Login Items again" : "Open Login Items"),
+            primaryHelp: allowed ? "" : wording.openingHint,
             link: allowed ? nil : "Skip for now",
             back: { go(to: step.previous) },
             primaryAction: {
@@ -582,7 +587,7 @@ struct WelcomeFlowView: View {
             },
             linkAction: { go(to: step.next) }
         ) {
-            LoginItemsDrawing(isOn: allowed)
+            LoginItemsDrawing(isOn: allowed, wording: wording)
                 .overlay(alignment: .bottomTrailing) {
                     if !allowed {
                         Text("Turn this on")
@@ -598,8 +603,8 @@ struct WelcomeFlowView: View {
                 .padding(.top, 60)
         } extra: {
             VStack(alignment: .leading, spacing: 7) {
-                guideStep(1, openedLoginItems ? "We opened Login Items for you." : "Click Open Login Items below.")
-                guideStep(2, "Under Allow in the Background, turn on Snoozy. macOS may ask for Touch ID.")
+                guideStep(1, openedLoginItems ? wording.openedPane : "Click Open Login Items below.")
+                guideStep(2, "\(wording.turnOnStep) \(wording.authenticationHint)")
                 guideStep(3, "Come back. This page ticks itself when it sees the switch.")
                 if allowed {
                     closedLidRow(status)
@@ -683,6 +688,7 @@ struct WelcomeFlowView: View {
 
 private struct LoginItemsDrawing: View {
     let isOn: Bool
+    let wording: LoginItemsWording
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -692,7 +698,7 @@ private struct LoginItemsDrawing: View {
                         .fill(SnoozyColors.dynamic(light: colour, dark: colour))
                         .frame(width: 9, height: 9)
                 }
-                Text("Login Items & Extensions")
+                Text(wording.pane)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(WelcomeStyle.drawingTitle)
                     .padding(.leading, 6)
@@ -701,11 +707,15 @@ private struct LoginItemsDrawing: View {
             .frame(maxWidth: .infinity, minHeight: 28, maxHeight: 28, alignment: .leading)
             .background(WelcomeStyle.drawingBar)
 
-            Text("Allow in the Background")
-                .font(.system(size: 11.5, weight: .semibold))
-                .foregroundStyle(WelcomeStyle.drawingLabel)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 10)
+            if let section = wording.section {
+                Text(section)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundStyle(WelcomeStyle.drawingLabel)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+            } else {
+                Spacer(minLength: 0)
+            }
 
             HStack(spacing: 8) {
                 Image(nsImage: NSApp.applicationIconImage)
@@ -744,7 +754,7 @@ private struct LoginItemsDrawing: View {
         )
         .shadow(color: WelcomeStyle.heroShadow.opacity(0.8), radius: 10, y: 8)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("In Login Items & Extensions, under Allow in the Background, turn on the switch next to Snoozy.")
+        .accessibilityLabel(wording.spokenGuide)
     }
 }
 

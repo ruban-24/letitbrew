@@ -335,6 +335,7 @@ private struct RecoveryGuidanceSheet: View {
                 ForEach(Array(guidance.actions.enumerated()), id: \.offset) { _, action in
                     Button(actionLabel(action)) { perform(action) }
                         .buttonStyle(SnoozyButtonStyle())
+                        .help(action == .openLoginItems ? loginItemsHelp : "")
                 }
 
                 Spacer()
@@ -346,6 +347,11 @@ private struct RecoveryGuidanceSheet: View {
         }
         .padding(24)
         .frame(width: 480)
+    }
+
+    private var loginItemsHelp: String {
+        let wording = LoginItemsWording.current
+        return guidance.id == "uninstall-login-item" ? wording.openAtLoginHint : wording.directions
     }
 
     private func actionLabel(_ action: RecoveryAction) -> String {

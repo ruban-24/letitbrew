@@ -140,6 +140,7 @@ struct ClosedLidSettingsPane: View {
                         case .openBackgroundItems:
                             Button("Open Background Items…") { model.openLoginItemSettings() }
                                 .buttonStyle(SnoozyButtonStyle(kind: .primary))
+                                .help(LoginItemsWording.current.directions)
                         }
                     }
                     Button("What happened?") { presentedRecovery = guidance }

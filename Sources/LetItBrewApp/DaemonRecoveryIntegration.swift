@@ -224,11 +224,7 @@ final class LiveDaemonHandshakeChecker: DaemonHandshakeChecking, @unchecked Send
 }
 
 struct LiveDaemonServiceController: DaemonServiceControlling {
-    private static let approvalInstructions =
-        "Open System Settings → General → Login Items & Extensions. "
-        + "Under App Background Activity, turn on Snoozy. "
-        + "macOS may ask for an administrator password or Touch ID. "
-        + "Return to Snoozy when you’re done; it will check automatically."
+    private static let approvalInstructions = LoginItemsWording.current.approvalInstructions
 
     func stopServiceForRefresh() async -> DaemonServiceOperationResult {
         do {

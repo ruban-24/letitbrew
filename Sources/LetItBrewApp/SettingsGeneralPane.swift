@@ -22,7 +22,8 @@ struct GeneralSettingsPane: View {
                     isUpdating: model.loginItemUpdateInProgress,
                     actionsBlocked: model.updateBlocksOtherActions,
                     errorMessage: model.loginItemMessage,
-                    openLoginItems: { model.openLoginItemSettings() }
+                    openLoginItems: { model.openLoginItemSettings() },
+                    openLoginItemsHint: LoginItemsWording.current.openAtLoginHint
                 )
                 .font(.system(size: 13))
                 .foregroundStyle(SnoozyColors.ink)

@@ -77,3 +77,11 @@ import Testing
     #expect(copy.contains("Move only Snoozy.app to the Trash."))
     #expect(guidance.actions.contains(.revealApplication))
 }
+
+@Test func leftoverHooksAreRemovedByDisconnectingTheAgentInSettings() {
+    let gemini = OperationRecoveryCatalog.uninstall(step: .removeGeminiHooks, diagnostic: "detail")
+    #expect(gemini.steps.map(\.text).contains("In Settings → Agents, disconnect Gemini CLI."))
+
+    let retained = OperationRecoveryCatalog.uninstall(step: .retainBundleForHookRetry, diagnostic: "detail")
+    #expect(retained.steps.map(\.text).contains("Open Settings → Agents and disconnect each affected agent."))
+}

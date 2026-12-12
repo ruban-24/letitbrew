@@ -101,7 +101,8 @@ public enum OperationRecoveryCatalog {
     public static func uninstall(
         step: UninstallStep,
         failureInstruction: String? = nil,
-        diagnostic: String?
+        diagnostic: String?,
+        wording: LoginItemsWording = .current
     ) -> RecoveryGuidance {
         switch step {
         case .releaseHolds:
@@ -168,7 +169,7 @@ public enum OperationRecoveryCatalog {
                 summary: "Snoozy and one or more agent hooks may remain.",
                 steps: [
                     "Keep Snoozy installed in Applications.",
-                    "Open Snoozy and turn off each affected watched-agent switch.",
+                    "Open Settings → Agents and disconnect each affected agent.",
                     "Try uninstalling again.",
                 ],
                 actions: [],
@@ -180,8 +181,8 @@ public enum OperationRecoveryCatalog {
                 title: "Could not turn off Launch at Login",
                 summary: "The Snoozy login item may still be enabled.",
                 steps: [
-                    "Open Login Items & Extensions in System Settings.",
-                    "Remove Snoozy from Open at Login and turn off its App Background Activity entry if it appears.",
+                    wording.openPane,
+                    "Remove Snoozy from Open at Login. \(wording.turnOffStep)",
                 ],
                 actions: [.openLoginItems],
                 diagnostic: diagnostic
@@ -227,7 +228,10 @@ public enum OperationRecoveryCatalog {
         }
     }
 
-    public static func closedLid(state: DaemonRecoveryState) -> RecoveryGuidance? {
+    public static func closedLid(
+        state: DaemonRecoveryState,
+        wording: LoginItemsWording = .current
+    ) -> RecoveryGuidance? {
         switch state {
         case .checking, .finishingUpdate, .restartingSupport, .ready, .deferredUntilEnabled:
             nil
@@ -238,7 +242,7 @@ public enum OperationRecoveryCatalog {
                 summary: "macOS needs your OK before the service can run",
                 steps: [
                     "Click Open Background Items…",
-                    "Under App Background Activity, turn on Snoozy. macOS may ask for your password or Touch ID.",
+                    "\(wording.turnOnStep) \(wording.authenticationHint)",
                     "Come back to Snoozy. It checks again by itself.",
                 ],
                 actions: [.openLoginItems],
@@ -258,11 +262,14 @@ public enum OperationRecoveryCatalog {
                 diagnostic: message
             )
         case .retryableFailure(let failure):
-            closedLid(failure: failure)
+            closedLid(failure: failure, wording: wording)
         }
     }
 
-    private static func closedLid(failure: DaemonRecoveryFailure) -> RecoveryGuidance {
+    private static func closedLid(
+        failure: DaemonRecoveryFailure,
+        wording: LoginItemsWording
+    ) -> RecoveryGuidance {
         let repair = "Click Repair. Snoozy restarts the closed-lid service."
         let restart = "If it still needs attention, restart your Mac and open Snoozy again."
         let lidOpen = "Until then, Snoozy keeps the Mac awake only while the lid is open."
@@ -274,7 +281,7 @@ public enum OperationRecoveryCatalog {
                 "The service isn't set up on this Mac yet",
                 [
                     "Click Repair to set up the closed-lid service.",
-                    "If macOS asks, turn on Snoozy in Login Items.",
+                    "\(wording.openPaneIfAsked) \(wording.turnOnStep)",
                     lidOpen,
                 ]
             )
@@ -328,7 +335,7 @@ public enum OperationRecoveryCatalog {
                 "The service didn't start, so it can't hold the Mac awake",
                 [
                     repair,
-                    "If macOS asks, turn on Snoozy in Login Items.",
+                    "\(wording.openPaneIfAsked) \(wording.turnOnStep)",
                     restart,
                 ]
             )
@@ -365,7 +372,7 @@ public enum OperationRecoveryCatalog {
             summary: "The Snoozy-owned \(agent) hook may remain.",
             steps: [
                 "Restore Snoozy from the Trash if needed, then open it.",
-                "Turn off the \(agent) watched-agent switch.",
+                "In Settings → Agents, disconnect \(agent).",
                 "Try uninstalling again. Snoozy leaves foreign hooks and project settings alone.",
             ],
             actions: [],

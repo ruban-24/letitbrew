@@ -133,14 +133,14 @@ extension LetItBrewAppModel: UninstallEnvironment {
         guard let result = results.first else {
             return failure(
                 step,
-                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
+                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, disconnect \(agentName) in Settings → Agents, then try uninstalling again. Until then, the hooks are inert.",
                 "no result"
             )
         }
         guard result.succeeded else {
             return failure(
                 step,
-                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, turn off the \(agentName) watched-agent switch, then try uninstalling again. Until then, the hooks are inert.",
+                "To remove Snoozy's \(agentName) hooks, restore Snoozy from the Trash if needed, open it, disconnect \(agentName) in Settings → Agents, then try uninstalling again. Until then, the hooks are inert.",
                 result.timedOut ? "timed out" : "status \(result.status): \(result.output)"
             )
         }
@@ -158,7 +158,7 @@ extension LetItBrewAppModel: UninstallEnvironment {
         case .failed(let launchAtLoginFailure):
             return failure(
                 .disableLaunchAtLogin,
-                "Open System Settings → General → Login Items & Extensions. Under Open at Login, select Snoozy and click Remove (–). If Snoozy appears under App Background Activity, turn it off.",
+                LoginItemsWording.current.removalInstructions,
                 launchAtLoginFailure.diagnostic
             )
         }

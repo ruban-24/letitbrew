@@ -20,7 +20,8 @@ public struct WelcomeClosedLidStatus: Equatable, Sendable {
 
     public static func resolve(
         closedLidEnabled: Bool,
-        recoveryState: DaemonRecoveryState
+        recoveryState: DaemonRecoveryState,
+        wording: LoginItemsWording = .current
     ) -> WelcomeClosedLidStatus {
         guard closedLidEnabled else { return notSetUp }
         switch recoveryState {
@@ -37,7 +38,7 @@ public struct WelcomeClosedLidStatus: Equatable, Sendable {
             return .init(
                 state: .waitingForApproval,
                 label: "Waiting for your approval",
-                detail: "In System Settings → General → Login Items & Extensions, turn on Snoozy.",
+                detail: wording.directions,
                 action: .openSystemSettings
             )
         case .ready:

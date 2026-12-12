@@ -6,6 +6,7 @@ struct LaunchAtLoginSettingsSection: View {
     var actionsBlocked: Bool
     var errorMessage: String?
     var openLoginItems: () -> Void
+    var openLoginItemsHint = ""
     @State private var showingError = false
 
     var body: some View {
@@ -16,7 +17,6 @@ struct LaunchAtLoginSettingsSection: View {
             status
             Toggle("Launch Snoozy at login", isOn: $isOn)
                 .labelsHidden()
-                .toggleStyle(.switch)
                 .disabled(isUpdating || actionsBlocked)
         }
         .onChange(of: errorMessage) { _, _ in showingError = false }
@@ -53,6 +53,7 @@ struct LaunchAtLoginSettingsSection: View {
                             showingError = false
                             openLoginItems()
                         }
+                        .help(openLoginItemsHint)
                     }
                     .padding()
                     .frame(width: 320)
