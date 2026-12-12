@@ -117,6 +117,7 @@ private struct AlertNotificationPreview: View {
                     Text(preview.title)
                         .settingsType(13, .semibold)
                         .foregroundStyle(SnoozyColors.ink)
+                        .minimumScaleFactor(0.85)
                     Spacer(minLength: 6)
                     Text("now")
                         .font(.system(size: 11))
