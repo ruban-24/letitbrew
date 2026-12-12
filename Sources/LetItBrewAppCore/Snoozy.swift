@@ -35,9 +35,9 @@ public struct SnoozyStyle: Sendable {
     public let ink: CGColor
     public let dot: CGColor
 
-    public init(ink: CGColor, dot: CGColor) {
+    public init(ink: CGColor, dot: CGColor? = nil) {
         self.ink = ink
-        self.dot = dot
+        self.dot = dot ?? ink
     }
 }
 
@@ -83,6 +83,8 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         context.saveGState()
         defer { context.restoreGState() }
         context.scaleBy(x: scale, y: scale)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        defer { context.endTransparencyLayer() }
         if self == .nightcap { context.translateBy(x: -0.4, y: 0) }
         context.setLineCap(.round)
         context.setLineJoin(.round)
@@ -92,55 +94,46 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         drawTop(in: context)
         context.addPath(SnoozyShapes.roundedRect(2, 8.4, 20, 14, 5.6))
         context.fillPath()
-        clear(SnoozyShapes.roundedRect(3.8, 10.2, 16.4, 10.4, 4), in: context)
+        erase(in: context) {
+            context.addPath(SnoozyShapes.roundedRect(3.8, 10.2, 16.4, 10.4, 4))
+            context.fillPath()
+        }
+        if self == .nightcap {
+            erase(in: context) {
+                stroke(SnoozyShapes.line(7, 9.2, 17, 9.2), width: 0.9, in: context)
+            }
+        }
 
         switch mood {
         case .awake where blinking:
-            for x in Self.eyeCentres {
-                context.addPath(SnoozyShapes.roundedRect(x - 3, Self.eyeY - 0.6, 6, 1.2, 0.6))
-            }
-            context.fillPath()
+            drawDashes(in: context)
         case .awake:
-            for x in Self.eyeCentres {
-                context.fillEllipse(in: SnoozyShapes.circle(x, Self.eyeY, 3.05))
-                clear(CGPath(ellipseIn: SnoozyShapes.circle(x - 1, Self.eyeY - 1.1, 0.95), transform: nil), in: context)
-            }
+            drawEyes(radius: 3.05, in: context)
         case .needsYou:
-            for x in Self.eyeCentres {
-                context.fillEllipse(in: SnoozyShapes.circle(x, Self.eyeY, 3.4))
-                clear(CGPath(ellipseIn: SnoozyShapes.circle(x - 1.1, Self.eyeY - 1.2, 1.05), transform: nil), in: context)
-            }
-            clear(CGPath(ellipseIn: SnoozyShapes.circle(21.2, 9.2, 3.1), transform: nil), in: context)
+            drawEyes(radius: 3.34, in: context)
+            erase(in: context) { context.fillEllipse(in: SnoozyShapes.circle(21, 9.2, 3.35)) }
             context.setFillColor(style.dot)
-            context.fillEllipse(in: SnoozyShapes.circle(21.2, 9.2, 2.25))
+            context.fillEllipse(in: SnoozyShapes.circle(21, 9.2, 2.2))
         case .paused:
-            for x in Self.eyeCentres {
-                context.addPath(SnoozyShapes.roundedRect(x - 2.3, Self.eyeY - 0.6, 4.6, 1.2, 0.6))
-            }
-            context.fillPath()
-            let slash = CGMutablePath()
-            slash.move(to: CGPoint(x: 3, y: 22.6))
-            slash.addLine(to: CGPoint(x: 21.6, y: 4.4))
-            context.saveGState()
-            context.setBlendMode(.clear)
-            context.setLineWidth(3.2)
-            context.addPath(slash)
-            context.strokePath()
-            context.restoreGState()
-            context.setLineWidth(1.5)
-            context.addPath(slash)
-            context.strokePath()
+            drawDashes(in: context)
+            let slash = SnoozyShapes.line(3, 22.6, 21.6, 4.4)
+            erase(in: context) { stroke(slash, width: 3.4, in: context) }
+            stroke(slash, width: 1.6, in: context)
         case .asleep:
-            for x in Self.eyeCentres {
-                context.move(to: CGPoint(x: x - 2.4, y: Self.eyeY - 0.5))
-                context.addQuadCurve(
-                    to: CGPoint(x: x + 2.4, y: Self.eyeY - 0.5),
-                    control: CGPoint(x: x, y: Self.eyeY + 1.9)
-                )
-            }
-            context.setLineWidth(1.25)
-            context.strokePath()
+            stroke(SnoozyShapes.closedEyes, width: 1.45, in: context)
         }
+    }
+
+    private func drawEyes(radius: CGFloat, in context: CGContext) {
+        for x: CGFloat in [8.85, 15.15] {
+            context.fillEllipse(in: SnoozyShapes.circle(x, 15.3, radius))
+            erase(in: context) { context.fillEllipse(in: SnoozyShapes.circle(x - 1, 14.2, 1)) }
+        }
+    }
+
+    private func drawDashes(in context: CGContext) {
+        stroke(SnoozyShapes.line(6.55, 15.3, 11.15, 15.3), width: 1.35, in: context)
+        stroke(SnoozyShapes.line(12.85, 15.3, 17.45, 15.3), width: 1.35, in: context)
     }
 
     private func drawTop(in context: CGContext) {
@@ -149,25 +142,8 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
             context.addPath(SnoozyShapes.nightcap)
             context.fillPath()
             context.fillEllipse(in: SnoozyShapes.circle(22.5, 5.4, 1.9))
-            let band = CGMutablePath()
-            band.move(to: CGPoint(x: 5, y: 9.2))
-            band.addLine(to: CGPoint(x: 19, y: 9.2))
-            context.saveGState()
-            context.setBlendMode(.clear)
-            context.setLineCap(.butt)
-            context.setLineWidth(0.9)
-            context.addPath(band)
-            context.strokePath()
-            context.restoreGState()
         case .tvHead:
-            let antennas = CGMutablePath()
-            antennas.move(to: CGPoint(x: 12, y: 8.4))
-            antennas.addLine(to: CGPoint(x: 8.2, y: 3.2))
-            antennas.move(to: CGPoint(x: 12, y: 8.4))
-            antennas.addLine(to: CGPoint(x: 15.8, y: 3.2))
-            context.setLineWidth(1.5)
-            context.addPath(antennas)
-            context.strokePath()
+            stroke(SnoozyShapes.antennas, width: 1.5, in: context)
             context.fillEllipse(in: SnoozyShapes.circle(8, 2.8, 1.6))
             context.fillEllipse(in: SnoozyShapes.circle(16, 2.8, 1.6))
         case .catBot:
@@ -180,14 +156,16 @@ public enum SnoozyLook: String, Equatable, Sendable, CaseIterable {
         }
     }
 
-    private static let eyeCentres: [CGFloat] = [8.85, 15.15]
-    private static let eyeY: CGFloat = 15.3
-
-    private func clear(_ path: CGPath, in context: CGContext) {
-        context.saveGState()
-        context.setBlendMode(.clear)
+    private func stroke(_ path: CGPath, width: CGFloat, in context: CGContext) {
+        context.setLineWidth(width)
         context.addPath(path)
-        context.fillPath()
+        context.strokePath()
+    }
+
+    private func erase(in context: CGContext, _ draw: () -> Void) {
+        context.saveGState()
+        context.setBlendMode(.destinationOut)
+        draw()
         context.restoreGState()
     }
 }
@@ -205,6 +183,27 @@ public enum SnoozyHex {
 private enum SnoozyShapes {
     static func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> CGRect {
         CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)
+    }
+
+    static func line(_ x1: CGFloat, _ y1: CGFloat, _ x2: CGFloat, _ y2: CGFloat) -> CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [CGPoint(x: x1, y: y1), CGPoint(x: x2, y: y2)])
+        return path
+    }
+
+    static var antennas: CGPath {
+        let path = CGMutablePath()
+        path.addLines(between: [CGPoint(x: 8.2, y: 3.2), CGPoint(x: 12, y: 8.6), CGPoint(x: 15.8, y: 3.2)])
+        return path
+    }
+
+    static var closedEyes: CGPath {
+        let path = CGMutablePath()
+        for x: CGFloat in [6.45, 12.75] {
+            path.move(to: CGPoint(x: x, y: 14.8))
+            path.addQuadCurve(to: CGPoint(x: x + 4.8, y: 14.8), control: CGPoint(x: x + 2.4, y: 17.5))
+        }
+        return path
     }
 
     static var nightcap: CGPath {

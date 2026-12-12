@@ -32,15 +32,17 @@ private func nightcapShift(_ look: SnoozyLook) -> CGFloat {
 private func render(
     _ look: SnoozyLook,
     _ mood: SnoozyMood,
-    blinking: Bool = false
+    blinking: Bool = false,
+    style: SnoozyStyle = SnoozyStyle(ink: ink)
 ) -> Face {
-    Face(pixels: render(look, mood, blinking: blinking, margin: 0), dx: nightcapShift(look))
+    Face(pixels: render(look, mood, blinking: blinking, style: style, margin: 0), dx: nightcapShift(look))
 }
 
 private func render(
     _ look: SnoozyLook,
     _ mood: SnoozyMood,
     blinking: Bool = false,
+    style: SnoozyStyle = SnoozyStyle(ink: ink),
     margin: Int
 ) -> [UInt8] {
     let bitmap = side + margin * 2
@@ -62,7 +64,7 @@ private func render(
             mood: mood,
             blinking: blinking,
             scale: unit,
-            style: SnoozyStyle(ink: ink, dot: orange)
+            style: style
         )
     }
     return pixels
@@ -163,33 +165,47 @@ private func hasOrange(_ face: Face) -> Bool {
     stride(from: 0, to: face.pixels.count, by: 4).contains { isOrange(face.pixels, at: $0) }
 }
 
-@Test(arguments: SnoozyLook.allCases)
-func needsYouWidensTheEyesAndShowsAnOrangeDotInACutOutRing(look: SnoozyLook) {
-    let face = render(look, .needsYou)
-    #expect(isOrange(face, 21.2, 9.2))
-    #expect(isClear(face, 18.5, 9.2), "ring")
-    #expect(isInked(render(look, .awake), 18.5, 9.2))
-    #expect(isInked(face, 5.7, 15.3))
-    #expect(!isInked(render(look, .awake), 5.7, 15.3))
-    #expect(isClear(face, 8.85 - 1.1, 15.3 - 1.2), "highlight")
+@Test func theNightcapBrimIsAShortSlotWithBothEndsInsideTheRim() {
+    let face = render(.nightcap, .awake)
+    #expect(isClear(face, 12, 9.2))
+    #expect(isClear(face, 7.2, 9.2))
+    #expect(isClear(face, 16.6, 9.2))
+    #expect(isInked(face, 5.8, 9.2))
+    #expect(isInked(face, 18.2, 9.2))
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func onlyNeedsYouShowsOrange(look: SnoozyLook) {
-    #expect(hasOrange(render(look, .needsYou)))
-    for mood in [SnoozyMood.awake, .asleep, .paused] { #expect(!hasOrange(render(look, mood)), "\(mood)") }
-    #expect(!hasOrange(render(look, .awake, blinking: true)))
+func needsYouWidensTheEyesAndFillsADotInACutOutRing(look: SnoozyLook) {
+    let face = render(look, .needsYou)
+    #expect(isInked(face, 21, 9.2), "dot")
+    #expect(isClear(face, 18.5, 9.2), "ring")
+    #expect(isClear(face, 21, 11.9), "ring")
+    #expect(isInked(render(look, .awake), 18.5, 9.2))
+    #expect(isInked(face, 5.76, 15.3))
+    #expect(!isInked(render(look, .awake), 5.76, 15.3))
+    #expect(isClear(face, 8.85 - 1, 14.2), "highlight")
+}
+
+@Test(arguments: SnoozyLook.allCases)
+func everyMoodIsOneInkUnlessTheStyleAsksForAColouredDot(look: SnoozyLook) {
+    for (mood, blinking) in expressions {
+        #expect(!hasOrange(render(look, mood, blinking: blinking)), "\(mood)")
+    }
+    let alert = SnoozyStyle(ink: ink, dot: orange)
+    #expect(isOrange(render(look, .needsYou, style: alert), 21, 9.2))
+    for mood in [SnoozyMood.awake, .asleep, .paused] {
+        #expect(!hasOrange(render(look, mood, style: alert)), "\(mood)")
+    }
 }
 
 @Test(arguments: SnoozyLook.allCases)
 func pausedSnoozyHasFlatEyesAndASlashCutThroughItsHead(look: SnoozyLook) {
     let face = render(look, .paused)
     let awake = render(look, .awake)
-    #expect(isInked(face, 15.15, 15.3), "right eye bar")
-    #expect(isInked(face, 7.2, 15.3), "left eye bar")
-    #expect(isClear(face, 15.15, 14.2), "above the right bar")
-    #expect(isClear(face, 17.8, 15.3), "past the right bar")
-    #expect(isInked(awake, 17.8, 15.3))
+    #expect(isInked(face, 15.15, 15.3), "right eye dash")
+    #expect(isInked(face, 7.2, 15.3), "left eye dash")
+    #expect(isClear(face, 15.15, 14.2), "above the right dash")
+    #expect(isClear(face, 18.3, 15.3), "past the right dash")
     #expect(isInked(face, 6, 19.66), "slash")
     #expect(isInked(face, 12.3, 13.5), "slash")
     #expect(isClear(face, 17.3, 10.1), "gap beside the slash")
@@ -201,6 +217,7 @@ func asleepSnoozyHasClosedEyesDrawnAsArcs(look: SnoozyLook) {
     let face = render(look, .asleep)
     for centre in [CGFloat(8.85), 15.15] {
         #expect(isInked(face, centre, 16.0), "bottom of the arc")
+        #expect(isInked(face, centre, 16.6), "bottom edge of the arc")
         #expect(isInked(face, centre - 2.3, 14.8), "end of the arc")
         #expect(isClear(face, centre, 14.3), "above the arc")
         #expect(isClear(face, centre, 17.3), "below the arc")
@@ -208,16 +225,31 @@ func asleepSnoozyHasClosedEyesDrawnAsArcs(look: SnoozyLook) {
 }
 
 @Test(arguments: SnoozyLook.allCases)
-func aBlinkShutsTheAwakeEyesIntoBars(look: SnoozyLook) {
+func aBlinkIsThePausedFaceWithoutItsSlash(look: SnoozyLook) {
     let blink = render(look, .awake, blinking: true)
+    let paused = render(look, .paused)
     for centre in [CGFloat(8.85), 15.15] {
-        #expect(isInked(blink, centre - 2.7, 15.3), "bar end")
-        #expect(isInked(blink, centre + 2.6, 15.3), "bar end")
-        #expect(isClear(blink, centre + 0.8, 16.2), "below the bar")
-        #expect(isClear(blink, centre, 14.3), "above the bar")
+        #expect(isInked(blink, centre - 2.7, 15.3), "dash end")
+        #expect(isInked(blink, centre + 2.6, 15.3), "dash end")
+        #expect(isClear(blink, centre + 0.8, 16.2), "below the dash")
+        #expect(isClear(blink, centre, 14.3), "above the dash")
     }
-    #expect(blink != render(look, .paused))
-    #expect(blink != render(look, .asleep))
+    var differences = 0
+    for row in 0..<side {
+        for column in 0..<side where distanceFromSlash(column: column, row: row, dx: blink.dx) > 2 {
+            let pixel = (row * side + column) * 4 + 3
+            if blink.pixels[pixel] != paused.pixels[pixel] { differences += 1 }
+        }
+    }
+    #expect(differences == 0)
+    #expect(blink != paused)
+}
+
+private func distanceFromSlash(column: Int, row: Int, dx: CGFloat) -> CGFloat {
+    let x = (CGFloat(column) + 0.5) / unit - dx
+    let y = (CGFloat(row) + 0.5) / unit
+    let along = CGVector(dx: 21.6 - 3, dy: 4.4 - 22.6)
+    return abs((x - 3) * along.dy - (y - 22.6) * along.dx) / hypot(along.dx, along.dy)
 }
 
 @Test(arguments: SnoozyLook.allCases)
