@@ -49,6 +49,9 @@ jobs:
       - name: Test native login settings layout
         run: sh scripts/tests/login-settings-layout-tests.sh
 
+      - name: Test the notch island panel's resizing
+        run: sh scripts/tests/notch-panel-hosting-tests.sh
+
       - name: Test installed-app release scripts with isolated fixtures
         run: scripts/tests/upgrade-transaction-tests.sh
 

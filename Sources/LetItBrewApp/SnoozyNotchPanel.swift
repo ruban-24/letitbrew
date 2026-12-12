@@ -191,7 +191,7 @@ final class SnoozyNotchPanel {
         )
         let hostingView = NSHostingView(rootView: NotchIslandView(state: island, model: model, actions: actions))
         hostingView.sizingOptions = []
-        panel.contentView = hostingView
+        panel.setHostedContent(hostingView)
         NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification, object: panel)
             .sink { [weak self] _ in self?.islandResignedKey() }
             .store(in: &subscriptions)
