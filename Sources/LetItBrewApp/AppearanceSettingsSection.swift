@@ -12,7 +12,7 @@ struct AppearanceSettingsSection: View {
                 Text("Avatar")
                     .settingsType(12.5, .semibold, lineSpacing: 2)
                     .foregroundStyle(SnoozyColors.ink)
-                SnoozyLookPicker(selection: $selection, variant: .settings)
+                SnoozyLookPicker(selection: $selection)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
@@ -22,8 +22,7 @@ struct AppearanceSettingsSection: View {
             SnoozyHomePicker(
                 home: $home,
                 look: selection,
-                notchAvailable: notchAvailable,
-                variant: .settings
+                notchAvailable: notchAvailable
             )
             .padding(.horizontal, 16)
             .padding(.vertical, 11)
@@ -33,12 +32,11 @@ struct AppearanceSettingsSection: View {
 
 struct SnoozyLookPicker: View {
     @Binding var selection: SnoozyLook
-    var variant = TileVariant.welcome
 
     var body: some View {
-        HStack(spacing: variant == .welcome ? 12 : 10) {
+        HStack(spacing: 10) {
             ForEach(SnoozyLook.allCases, id: \.self) { look in
-                AvatarTile(look: look, isSelected: look == selection, variant: variant) {
+                AvatarTile(look: look, isSelected: look == selection, variant: .settings) {
                     selection = look
                 }
             }
@@ -52,17 +50,16 @@ struct SnoozyHomePicker: View {
     @Binding var home: SnoozyHome
     let look: SnoozyLook
     let notchAvailable: Bool
-    var variant = TileVariant.welcome
 
     var body: some View {
-        VStack(alignment: variant == .welcome ? .center : .leading, spacing: variant == .welcome ? 6 : 8) {
+        VStack(alignment: .leading, spacing: 8) {
             Text("Show Snoozy in")
                 .font(.system(size: 12.5, weight: .semibold))
-                .padding(.vertical, variant == .welcome ? 0 : 1)
-                .foregroundStyle(variant == .welcome ? SnoozyColors.secondaryText : SnoozyColors.ink)
-            HStack(spacing: variant == .welcome ? 14 : 10) {
+                .padding(.vertical, 1)
+                .foregroundStyle(SnoozyColors.ink)
+            HStack(spacing: 10) {
                 ForEach([SnoozyHome.notch, .menuBar], id: \.self) { option in
-                    PlacementTile(home: option, look: look, isSelected: option == home, variant: variant) {
+                    PlacementTile(home: option, look: look, isSelected: option == home, variant: .settings) {
                         home = option
                     }
                     .disabled(option == .notch && !notchAvailable && home == .menuBar)
@@ -73,8 +70,8 @@ struct SnoozyHomePicker: View {
             .accessibilityLabel("Show Snoozy in")
             if !notchAvailable {
                 Text("Only on a Mac with a notch, while its built-in screen is on.")
-                    .font(variant == .welcome ? .system(size: 11) : .system(size: 12))
-                    .foregroundStyle(variant == .welcome ? AnyShapeStyle(.secondary) : AnyShapeStyle(SnoozyColors.secondaryText))
+                    .font(.system(size: 12))
+                    .foregroundStyle(SnoozyColors.secondaryText)
             }
         }
     }
