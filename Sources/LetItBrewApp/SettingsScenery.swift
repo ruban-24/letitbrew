@@ -36,26 +36,22 @@ struct SettingsScenery: View {
         let opacity: Double
     }
 
-    private static let starlight = color(0xFFF9DA)
-
-    private static func color(_ hex: UInt32) -> Color {
-        SnoozyColors.dynamic(light: hex, dark: hex)
-    }
+    private static let starlight = SettingsStyle.fixed(0xFFF9DA)
 
     private static func fill(_ scene: Scene, isDark: Bool, in context: inout GraphicsContext, size: CGSize) {
         let (angle, stops): (Double, [Gradient.Stop]) = switch (scene, isDark) {
         case (.alerts, false):
-            (130, [.init(color: color(0xBCD9F8), location: 0), .init(color: color(0xE4EEF9), location: 0.55), .init(color: color(0xFFEAC8), location: 1)])
+            (130, [.init(color: SettingsStyle.fixed(0xBCD9F8), location: 0), .init(color: SettingsStyle.fixed(0xE4EEF9), location: 0.55), .init(color: SettingsStyle.fixed(0xFFEAC8), location: 1)])
         case (.alerts, true):
-            (140, [.init(color: color(0x101828), location: 0), .init(color: color(0x193758), location: 0.66), .init(color: color(0x6F5949), location: 1)])
+            (140, [.init(color: SettingsStyle.fixed(0x101828), location: 0), .init(color: SettingsStyle.fixed(0x193758), location: 0.66), .init(color: SettingsStyle.fixed(0x6F5949), location: 1)])
         case (.closedLid, false):
-            (115, [.init(color: color(0xDEEAFB), location: 0), .init(color: color(0xF5F9FF), location: 0.64), .init(color: color(0xFFF7E6), location: 1)])
+            (115, [.init(color: SettingsStyle.fixed(0xDEEAFB), location: 0), .init(color: SettingsStyle.fixed(0xF5F9FF), location: 0.64), .init(color: SettingsStyle.fixed(0xFFF7E6), location: 1)])
         case (.closedLid, true):
-            (120, [.init(color: color(0x172A4B), location: 0), .init(color: color(0x212D42), location: 0.68), .init(color: color(0x37362F), location: 1)])
+            (120, [.init(color: SettingsStyle.fixed(0x172A4B), location: 0), .init(color: SettingsStyle.fixed(0x212D42), location: 0.68), .init(color: SettingsStyle.fixed(0x37362F), location: 1)])
         case (.closedLidAttention, false):
-            (110, [.init(color: color(0xFFEDCA), location: 0), .init(color: color(0xFFFAEF), location: 1)])
+            (110, [.init(color: SettingsStyle.fixed(0xFFEDCA), location: 0), .init(color: SettingsStyle.fixed(0xFFFAEF), location: 1)])
         case (.closedLidAttention, true):
-            (108, [.init(color: color(0x403520), location: 0), .init(color: color(0x2F2D29), location: 1)])
+            (108, [.init(color: SettingsStyle.fixed(0x403520), location: 0), .init(color: SettingsStyle.fixed(0x2F2D29), location: 1)])
         }
         let radians = angle * .pi / 180
         let reach = (abs(size.width * sin(radians)) + abs(size.height * cos(radians))) / 2

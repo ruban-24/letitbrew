@@ -12,8 +12,12 @@ enum SettingsStyle {
     static let selectedTabHighlight = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, lightAlpha: 0x20 / 255, darkAlpha: 0)
     static let selectedTabShadow = SnoozyColors.dynamic(light: 0x131E46, dark: 0x000000, lightAlpha: 0x24 / 255, darkAlpha: 0x22 / 255)
     static let warning = SnoozyColors.dynamic(light: 0x794606, dark: 0xFFDC8B)
-    static let waitingRim = SnoozyColors.dynamic(light: 0xAF8613, dark: 0xAF8613, lightAlpha: 0x4D / 255, darkAlpha: 0x4D / 255)
-    static let inactive = SnoozyColors.dynamic(light: 0x8993A8, dark: 0x8993A8)
+    static let waitingRim = fixed(0xAF8613, alpha: 0x4D / 255)
+    static let inactive = fixed(0x8993A8)
+
+    static func fixed(_ hex: UInt32, alpha: CGFloat = 1) -> Color {
+        SnoozyColors.dynamic(light: hex, dark: hex, lightAlpha: alpha, darkAlpha: alpha)
+    }
 }
 
 struct SettingsTabBar: View {
@@ -22,7 +26,7 @@ struct SettingsTabBar: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(selection.title)
-                .settingsType(13, .semibold, leading: 2)
+                .settingsType(13, .semibold, lineSpacing: 2)
                 .foregroundStyle(SnoozyColors.ink)
                 .accessibilityHidden(true)
             HStack(spacing: 4) {
@@ -176,10 +180,10 @@ private struct SettingsRowPadding: ViewModifier {
 }
 
 extension View {
-    func settingsType(_ size: CGFloat, _ weight: Font.Weight = .regular, leading: CGFloat = 1) -> some View {
+    func settingsType(_ size: CGFloat, _ weight: Font.Weight = .regular, lineSpacing: CGFloat = 1) -> some View {
         font(.system(size: size, weight: weight))
-            .lineSpacing(leading)
-            .padding(.vertical, leading / 2)
+            .lineSpacing(lineSpacing)
+            .padding(.vertical, lineSpacing / 2)
     }
 
     func settingsCard() -> some View {
@@ -276,11 +280,11 @@ struct SettingsToggleRow: View {
 
 struct SettingsNote: View {
     let text: String
-    var leading: CGFloat = 1
+    var lineSpacing: CGFloat = 1
 
     var body: some View {
         Text(text)
-            .settingsType(12, leading: leading)
+            .settingsType(12, lineSpacing: lineSpacing)
             .foregroundStyle(SnoozyColors.secondaryText)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)

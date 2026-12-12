@@ -114,16 +114,12 @@ private struct AboutSkyCard: View {
     let look: SnoozyLook
 
     private static let size = CGSize(width: 612, height: 274)
-    private static let ink = fixed(0x1B2350)
-    private static let versionInk = fixed(0x404C76)
-    private static let horizon = fixed(0xFFE7E3)
-    private static let glow = fixed(0xFFF9EE, alpha: 0xAD / 255)
-    private static let rim = fixed(0x1B2350, alpha: 0x25 / 255)
-    private static let avatarShadow = fixed(0x1E2850, alpha: 0x2E / 255)
-
-    private static func fixed(_ hex: UInt32, alpha: CGFloat = 1) -> Color {
-        SnoozyColors.dynamic(light: hex, dark: hex, lightAlpha: alpha, darkAlpha: alpha)
-    }
+    private static let ink = SettingsStyle.fixed(0x1B2350)
+    private static let versionInk = SettingsStyle.fixed(0x404C76)
+    private static let horizon = SettingsStyle.fixed(0xFFE7E3)
+    private static let glow = SettingsStyle.fixed(0xFFF9EE, alpha: 0xAD / 255)
+    private static let rim = SettingsStyle.fixed(0x1B2350, alpha: 0x25 / 255)
+    private static let avatarShadow = SettingsStyle.fixed(0x1E2850, alpha: 0x2E / 255)
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
@@ -137,12 +133,12 @@ private struct AboutSkyCard: View {
                 .tracking(-0.55)
                 .foregroundStyle(Self.ink)
             Text("Version \(SnoozyVersion.short)")
-                .settingsType(12.5, leading: 2)
+                .settingsType(12.5, lineSpacing: 2)
                 .foregroundStyle(Self.versionInk)
                 .textSelection(.enabled)
                 .padding(.top, 2)
             Text("Keeps your Mac awake while your agents work, then lets it sleep.")
-                .settingsType(13, .medium, leading: 2)
+                .settingsType(13, .medium, lineSpacing: 2)
                 .foregroundStyle(Self.ink)
                 .padding(.top, 12)
         }
@@ -198,7 +194,7 @@ struct UninstallConfirmationSheet: View {
                 .frame(width: 64, height: 64)
                 .shadow(color: Self.avatarShadow, radius: 2.5, y: 3)
             Text("Uninstall Snoozy?")
-                .settingsType(17, .bold, leading: 2)
+                .settingsType(17, .bold, lineSpacing: 2)
                 .foregroundStyle(SnoozyColors.ink)
                 .padding(.top, 5)
                 .padding(.bottom, 10)
@@ -211,7 +207,7 @@ struct UninstallConfirmationSheet: View {
                             .frame(width: 4, height: 4)
                             .accessibilityHidden(true)
                         Text(point)
-                            .settingsType(12.5, leading: 3)
+                            .settingsType(12.5, lineSpacing: 3)
                             .foregroundStyle(SnoozyColors.secondaryText)
                     }
                 }

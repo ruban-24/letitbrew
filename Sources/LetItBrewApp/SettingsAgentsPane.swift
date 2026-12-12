@@ -66,7 +66,7 @@ struct AgentsSettingsPane: View {
             }
 
             HStack(alignment: .center, spacing: 16) {
-                SettingsNote(text: "Click an agent to connect or disconnect. Disconnected agents stay hidden and cannot keep your Mac awake. Snoozy changes only its own hooks and never reads prompts.", leading: 2)
+                SettingsNote(text: "Click an agent to connect or disconnect. Disconnected agents stay hidden and cannot keep your Mac awake. Snoozy changes only its own hooks and never reads prompts.", lineSpacing: 2)
                 Button {
                     model.refreshAgentConnections()
                 } label: {

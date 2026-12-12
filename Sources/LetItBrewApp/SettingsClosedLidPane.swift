@@ -76,7 +76,7 @@ struct ClosedLidSettingsPane: View {
                         : SettingsStyle.inactive)
                 }
                 Text(card.status)
-                    .settingsType(13, .medium, leading: 2)
+                    .settingsType(13, .medium, lineSpacing: 2)
                     .foregroundStyle(SnoozyColors.ink)
             }
             .padding(.top, 6)
@@ -100,7 +100,7 @@ struct ClosedLidSettingsPane: View {
             HStack(alignment: .firstTextBaseline, spacing: 7) {
                 SettingsWarningSymbol()
                 Text(card.status)
-                    .settingsType(13, .medium, leading: 2)
+                    .settingsType(13, .medium, lineSpacing: 2)
                     .foregroundStyle(SettingsStyle.warning)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)

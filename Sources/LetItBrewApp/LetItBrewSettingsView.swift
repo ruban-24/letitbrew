@@ -87,7 +87,7 @@ struct LetItBrewSettingsView: View {
                         ? "Snoozy was removed, but one step needs attention"
                         : "Snoozy was removed, but some steps need attention")
                      : "Snoozy cleanup needs attention")
-                    .settingsType(17, .bold, leading: 2)
+                    .settingsType(17, .bold, lineSpacing: 2)
                     .foregroundStyle(SnoozyColors.ink)
                 Text(bundleWasRemoved
                      ? "The app bundle and closed-lid service are removed. This window remains open only to show you how to finish cleanup."
@@ -144,7 +144,7 @@ struct LetItBrewSettingsView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if report.outcome == .success {
                     Text("Snoozy was updated")
-                        .settingsType(17, .bold, leading: 2)
+                        .settingsType(17, .bold, lineSpacing: 2)
                         .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
                         .settingsType(13)
@@ -158,7 +158,7 @@ struct LetItBrewSettingsView: View {
                         diagnostic: report.diagnostic
                     )
                     Text(guidance.title)
-                        .settingsType(17, .bold, leading: 2)
+                        .settingsType(17, .bold, lineSpacing: 2)
                         .foregroundStyle(SnoozyColors.ink)
                     Text(report.message)
                         .settingsType(13)
@@ -299,7 +299,7 @@ private struct RecoveryGuidanceSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(guidance.title)
-                .settingsType(17, .bold, leading: 2)
+                .settingsType(17, .bold, lineSpacing: 2)
                 .foregroundStyle(SnoozyColors.ink)
                 .accessibilityAddTraits(.isHeader)
 

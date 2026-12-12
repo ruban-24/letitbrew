@@ -10,7 +10,7 @@ struct AppearanceSettingsSection: View {
         SettingsGroup(title: "Appearance") {
             VStack(alignment: .leading, spacing: 8) {
                 Text("Avatar")
-                    .settingsType(12.5, .semibold, leading: 2)
+                    .settingsType(12.5, .semibold, lineSpacing: 2)
                     .foregroundStyle(SnoozyColors.ink)
                 SnoozyLookPicker(selection: $selection, variant: .settings)
             }

@@ -141,6 +141,7 @@ struct PhoneAlertsSettingsSection: View {
                             .focused($focusedField, equals: .token)
                             .onSubmit(commitToken)
                             .modifier(AdvancedFieldStyle())
+                            .accessibilityHint("Optional")
                             .overlay(alignment: .trailing) {
                                 if tokenText.isEmpty {
                                     Text("Optional")
@@ -258,8 +259,7 @@ struct PhoneAlertsSettingsSection: View {
             topicField(display)
             Button {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(configuration.topic, forType: .string)
-                didCopyTopic = true
+                didCopyTopic = NSPasteboard.general.setString(configuration.topic, forType: .string)
             } label: {
                 Label(didCopyTopic ? "Copied" : "Copy", systemImage: didCopyTopic ? "checkmark" : "square.on.square")
             }
