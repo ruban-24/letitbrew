@@ -21,7 +21,6 @@ enum SnoozyRender: Hashable {
         case .avatar(.nightcap, .needsYou): "hero-nightcap-needsyou"
         case .avatar(.tvHead, _): "avatar-tvhead-v2"
         case .avatar(.catBot, _): "avatar-catbot-v2"
-        case .avatar(.bearBot, .asleep): "avatar-bearbot-nap@2x"
         case .avatar(.bearBot, _): "avatar-bearbot-v2"
         case .chooser(.nightcap): "hero-nightcap-awake"
         case .chooser(.tvHead): "avatar-tvhead-v2"

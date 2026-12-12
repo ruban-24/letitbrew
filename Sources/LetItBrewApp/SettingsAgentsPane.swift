@@ -2,8 +2,6 @@ import LetItBrewAppCore
 import LetItBrewCore
 import SwiftUI
 
-private let slowConnectionCheckDelay: Duration = .milliseconds(500)
-
 struct AgentsSettingsPane: View {
     @EnvironmentObject private var model: LetItBrewAppModel
     @State private var settledHookMessage: String?
@@ -25,7 +23,7 @@ struct AgentsSettingsPane: View {
     var body: some View {
         SettingsPaneScroll {
             AgentShelf(items: shelf, variant: .settings) {
-                model.setAgent($0.agent.rawValue, watched: !$0.isOutlined)
+                model.setAgent($0.id.rawValue, watched: !model.isAgentWatched($0.id.rawValue))
             }
             .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
 
@@ -45,7 +43,7 @@ struct AgentsSettingsPane: View {
         .task(id: model.hookActionInProgress) {
             connectionCheckIsSlow = false
             guard model.hookActionInProgress else { return }
-            try? await Task.sleep(for: slowConnectionCheckDelay)
+            try? await Task.sleep(for: AgentShelf.slowCheckDelay)
             if !Task.isCancelled { connectionCheckIsSlow = true }
         }
     }

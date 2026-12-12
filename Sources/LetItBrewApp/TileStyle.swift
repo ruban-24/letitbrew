@@ -6,18 +6,12 @@ enum TileVariant {
 }
 
 struct TileCheckBadge: View {
-    let isOn: Bool
-
     var body: some View {
         ZStack {
-            if isOn {
-                Circle().fill(SnoozyColors.accent)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(.white)
-            } else {
-                Circle().strokeBorder(SnoozyColors.ink.opacity(0.25), lineWidth: 1.5)
-            }
+            Circle().fill(SnoozyColors.accent)
+            Image(systemName: "checkmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(.white)
         }
         .frame(width: 18, height: 18)
         .accessibilityHidden(true)

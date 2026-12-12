@@ -34,7 +34,7 @@ struct AvatarTile: View {
             .tileBackground(isSelected: isSelected, variant: variant, cornerRadius: isWelcome ? 16 : 12)
             .overlay(alignment: .topTrailing) {
                 if isWelcome, isSelected {
-                    TileCheckBadge(isOn: true).padding(8)
+                    TileCheckBadge().padding(8)
                 }
             }
         }

@@ -7,6 +7,7 @@ struct AgentShelf: View {
     var variant = TileVariant.welcome
     let action: (AgentShelfItem) -> Void
 
+    static let slowCheckDelay: Duration = .milliseconds(500)
     private static let firstShelfCount = 5
     private static let copilotShare: CGFloat = 1.22
 
@@ -35,7 +36,7 @@ struct AgentShelf: View {
         .frame(width: width)
         .background {
             shape
-                .fill(variant == .welcome ? SnoozyColors.shelf : SnoozyColors.card)
+                .fill(metrics.panel)
                 .shadow(color: SnoozyColors.shelfShadow, radius: 7, y: 6)
         }
         .overlay {
@@ -61,6 +62,7 @@ private struct AgentShelfMetrics {
     let variant: TileVariant
 
     private var isWelcome: Bool { variant == .welcome }
+    var panel: Color { isWelcome ? SnoozyColors.shelf : SnoozyColors.card }
     var width: CGFloat { isWelcome ? 554 : 612 }
     var shelfSpacing: CGFloat { isWelcome ? 20 : 18 }
     var sideInset: CGFloat { isWelcome ? 9 : 12 }
@@ -80,8 +82,6 @@ private struct AgentShelfButton: View {
     let metrics: AgentShelfMetrics
     let action: () -> Void
 
-    private static let slowCheckDelay: Duration = .milliseconds(500)
-
     @State private var settledItem: AgentShelfItem?
     @State private var checkIsSlow = false
     @State private var isHovered = false
@@ -96,29 +96,27 @@ private struct AgentShelfButton: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            agentButton
-        }
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .top) {
-            if item.agent == .codex, item.state != .notFound {
-                CodexTrustHint(isShown: $showsTrustHint)
-                    .offset(x: -29, y: -9)
+        agentButton
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .top) {
+                if item.agent == .codex, item.state != .notFound {
+                    CodexTrustHint(isShown: $showsTrustHint, panel: metrics.panel)
+                        .offset(x: -29, y: -9)
+                }
             }
-        }
-        .zIndex(showsTrustHint ? 1 : 0)
-        .onAppear {
-            if !isChecking { settledItem = item }
-        }
-        .onChange(of: item) { _, item in
-            if item.state != .checking { settledItem = item }
-        }
-        .task(id: isChecking) {
-            checkIsSlow = false
-            guard isChecking else { return }
-            try? await Task.sleep(for: Self.slowCheckDelay)
-            if !Task.isCancelled { checkIsSlow = true }
-        }
+            .zIndex(showsTrustHint ? 1 : 0)
+            .onAppear {
+                if !isChecking { settledItem = item }
+            }
+            .onChange(of: item) { _, item in
+                if item.state != .checking { settledItem = item }
+            }
+            .task(id: isChecking) {
+                checkIsSlow = false
+                guard isChecking else { return }
+                try? await Task.sleep(for: AgentShelf.slowCheckDelay)
+                if !Task.isCancelled { checkIsSlow = true }
+            }
     }
 
     @ViewBuilder private var agentButton: some View {
@@ -185,15 +183,11 @@ private struct AgentShelfButton: View {
         variant == .welcome ? SnoozyColors.button : SnoozyColors.accent
     }
 
-    private var panel: Color {
-        variant == .welcome ? SnoozyColors.shelf : SnoozyColors.card
-    }
-
     @ViewBuilder private var mark: some View {
         switch shown.mark {
         case .ring:
             Circle()
-                .fill(panel)
+                .fill(metrics.panel)
                 .overlay(Circle().strokeBorder(SnoozyColors.shelfRing, lineWidth: 1.25))
                 .frame(width: 20, height: 20)
         case .tick:
@@ -202,14 +196,14 @@ private struct AgentShelfButton: View {
                 .foregroundStyle(SnoozyColors.buttonInk)
                 .frame(width: 20, height: 20)
                 .background(Circle().fill(SnoozyColors.button))
-                .background(Circle().inset(by: -2).fill(panel))
+                .background(Circle().inset(by: -2).fill(metrics.panel))
         case .lock:
             Image(systemName: "lock")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(SnoozyColors.secondaryText)
                 .frame(width: 22, height: 22)
                 .background(Circle().fill(SnoozyColors.neutralButton))
-                .background(Circle().inset(by: -1.5).fill(panel))
+                .background(Circle().inset(by: -1.5).fill(metrics.panel))
                 .frame(width: 20, height: 20)
         case nil:
             EmptyView()
@@ -261,6 +255,8 @@ private struct AgentShelfButtonStyle: ButtonStyle {
 
 private struct CodexTrustHint: View {
     @Binding var isShown: Bool
+    let panel: Color
+    @State private var isHovered = false
     @FocusState private var isFocused: Bool
 
     var body: some View {
@@ -271,7 +267,7 @@ private struct CodexTrustHint: View {
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(SnoozyColors.secondaryText)
                 .frame(width: 16, height: 16)
-                .background(Circle().inset(by: -2).fill(SnoozyColors.card))
+                .background(Circle().inset(by: -2).fill(panel))
                 .modifier(SnoozyFocusRing(shape: Circle()))
                 .frame(width: 28, height: 28)
                 .contentShape(Rectangle())
@@ -279,8 +275,11 @@ private struct CodexTrustHint: View {
         .buttonStyle(.plain)
         .focusEffectDisabled()
         .focused($isFocused)
-        .onHover { isShown = $0 }
-        .onChange(of: isFocused) { _, focused in isShown = focused }
+        .onHover {
+            isHovered = $0
+            isShown = isHovered || isFocused
+        }
+        .onChange(of: isFocused) { isShown = isHovered || isFocused }
         .accessibilityLabel("Trust once in Codex")
         .accessibilityHint("Choose Trust the next time Codex asks about Snoozy.")
         .overlay(alignment: .topLeading) {

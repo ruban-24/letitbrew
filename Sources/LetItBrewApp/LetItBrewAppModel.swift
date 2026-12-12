@@ -45,14 +45,6 @@ struct AgentHookHealth: Identifiable, Equatable, Sendable {
         self.details = details
         self.disposition = disposition
     }
-
-    var requiresSetupAttention: Bool {
-        AgentSetupAttentionPolicy.needsAttention(
-            state: state,
-            disposition: disposition
-        )
-    }
-
 }
 
 private struct HelperRunResult: Sendable {
