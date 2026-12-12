@@ -1585,8 +1585,8 @@ Record these visual and accessibility results during the matrix:
   than 320 points. After the scaled pass, restore the exact recorded display
   selection and verify the restoration;
 - buttons: at most three on a line, aligned right, with the folder name centred
-  beside them; two sessions in one folder with the same agent and displayed time
-  show different short IDs; and
+  beside them; no short ID on any button or row, even for two sessions in one
+  folder with the same agent and displayed time; and
 - VoiceOver: each folder is a group with its name and session count, plus its
   full path when two folders share a name; each button gives the folder, agent,
   short ID, state, and active time; Stop tracking follows its session; and both

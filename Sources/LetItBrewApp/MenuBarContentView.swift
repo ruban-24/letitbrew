@@ -576,7 +576,6 @@ struct MenuBarContentView: View {
 
     private func sessionBoard(_ plan: MenuBoardPlan) -> some View {
         let contents = boardContents
-        let ambiguousWaits = plan.ambiguousWaitingIDs
         let repeatedNames = plan.repeatedFolderNames
         return ScrollViewReader { scroll in
             ScrollView {
@@ -589,7 +588,6 @@ struct MenuBarContentView: View {
                                 boardRow(
                                     row.content,
                                     contents: contents,
-                                    ambiguousWaits: ambiguousWaits,
                                     repeatedNames: repeatedNames
                                 )
                             }
@@ -624,7 +622,6 @@ struct MenuBarContentView: View {
     private func boardRow(
         _ content: MenuBoardPlan.Content,
         contents: MenuBoardContents,
-        ambiguousWaits: Set<String>,
         repeatedNames: Set<String>
     ) -> some View {
         switch content {
@@ -643,7 +640,6 @@ struct MenuBarContentView: View {
             if let session = contents.session(item.id) {
                 WaitingSessionRow(
                     item: MenuRepositorySessionPresentation(session: session, shortID: item.shortID),
-                    showsShortID: ambiguousWaits.contains(item.id),
                     focus: sessionFocus,
                     actions: sessionActions
                 )

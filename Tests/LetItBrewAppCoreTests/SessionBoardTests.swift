@@ -159,24 +159,11 @@ func aFolderWhereEveryoneWaitsHasNoRow(state: MenuSessionState) {
     #expect(ids.last == "7f3a")
 }
 
-@Test func onlySessionsWithTheSameFolderAgentAndTimeAreTied() throws {
-    let items = board([
-        input("a-7f3a", folder: "/work/website", minutes: 18.2),
-        input("a-c5b0", folder: "/work/website", minutes: 18.9, age: 1),
-        input("a-1111", tool: "claude", folder: "/work/website", minutes: 18, age: 2),
-        input("a-2222", folder: "/work/website", minutes: 4, age: 3),
-        input("a-3333", folder: "/work/blender", minutes: 18, age: 4),
-    ])
+@Test func sessionsWithTheSameAgentAndTimeKeepTheirOrderWhenOneIsUpdated() {
+    let inputs = [
+        input("a-7f3a", minutes: 18.2, age: 30),
+        input("a-c5b0", minutes: 18.9, age: 1),
+    ]
 
-    #expect(folders(items).map { SessionTiePolicy.tiedIDs(in: $0.sessions.map(\.session)) }
-        == [["a-7f3a", "a-c5b0"], []])
-}
-
-@Test func monitoringAndQuietSessionsCountForATieButAWaitDoesNot() {
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input("working"), input("monitoring", state: .monitoring), input("ended", state: .leaseEnded),
-        input("waiting", state: .waitingForAnswer),
-    ], now: now) + MenuSessionPresentationPolicy.idleRows(from: [input("idle", state: .idle)], now: now)
-
-    #expect(SessionTiePolicy.tiedIDs(in: rows) == ["working", "monitoring", "ended", "idle"])
+    #expect(folders(board(inputs, order: ["a-7f3a", "a-c5b0"]))[0].sessions.map(\.id) == ["a-7f3a", "a-c5b0"])
 }

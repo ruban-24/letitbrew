@@ -302,8 +302,9 @@ order across polls; recency decides the initial and newcomer order.
 Clicking a button brings the session's app forward. Pointing at it or focusing
 it opens a card with its state, its short ID, and **Stop tracking**. Short IDs
 are the last four letters or digits of the agent's own session ID, with a
-hash-based fallback for duplicates. Two sessions in one folder with the same
-agent and displayed time show their short IDs on the buttons. Short IDs are
+hash-based fallback for duplicates. They show only in the card, never on the
+board, so two sessions with the same agent and time have identical buttons that
+keep their order. VoiceOver speaks the short ID for every session. Short IDs are
 labels only: actions always use the full record ID.
 
 The board is capped at 320 points, and one outer vertical scroll owns overflow.

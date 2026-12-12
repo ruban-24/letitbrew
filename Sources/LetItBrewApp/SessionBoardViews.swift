@@ -129,7 +129,6 @@ struct SessionFolderRow: View {
 
     var body: some View {
         let sessions = folder.sessions(in: contents)
-        let tiedIDs = SessionTiePolicy.tiedIDs(in: sessions)
         let sharesCue = folder.sharedCue(in: contents) != nil
         HStack(spacing: 0) {
             HStack(spacing: 8) {
@@ -168,7 +167,6 @@ struct SessionFolderRow: View {
                         SessionTimeButton(
                             slot: slot,
                             session: session,
-                            isTied: tiedIDs.contains(slot.id),
                             isSelected: card.selectedID == slot.id,
                             sharesCue: sharesCue,
                             focus: focus,
@@ -218,7 +216,6 @@ private struct RoundLogoWell: View {
 private struct SessionTimeButton: View {
     let slot: SessionButtonSlot
     let session: MenuSessionPresentation
-    let isTied: Bool
     let isSelected: Bool
     let sharesCue: Bool
     let focus: SessionFocus
@@ -335,27 +332,20 @@ private struct SessionTimeButton: View {
 
     @ViewBuilder
     private func timeText(_ time: SessionTimeText?) -> some View {
-        VStack(spacing: 0) {
-            switch time {
-            case .regular(let text):
-                Text(text)
-                    .font(.system(size: 12, weight: .medium).monospacedDigit())
-                    .frame(height: isTied ? 14 : 17)
-            case .clock(let text):
-                Text(text)
-                    .font(.system(size: 11, weight: .medium).monospacedDigit())
-                    .frame(height: 14)
-            case nil:
-                EmptyView()
-            }
-            if isTied {
-                Text(slot.shortID)
-                    .font(.system(size: 11, design: .monospaced))
-                    .foregroundStyle(detailColor)
-                    .frame(height: 12)
-            }
+        switch time {
+        case .regular(let text):
+            Text(text)
+                .font(.system(size: 12, weight: .medium).monospacedDigit())
+                .frame(height: 17)
+                .fixedSize()
+        case .clock(let text):
+            Text(text)
+                .font(.system(size: 11, weight: .medium).monospacedDigit())
+                .frame(height: 14)
+                .fixedSize()
+        case nil:
+            EmptyView()
         }
-        .fixedSize()
     }
 
     private func isClock(_ time: SessionTimeText?) -> Bool {
@@ -451,7 +441,6 @@ private struct StopTrackingStyle: ButtonStyle {
 
 struct WaitingSessionRow: View {
     let item: MenuRepositorySessionPresentation
-    let showsShortID: Bool
     let focus: SessionFocus
     let actions: SessionActions
     @Environment(\.menuSurface) private var surface
@@ -552,20 +541,12 @@ struct WaitingSessionRow: View {
         HStack(spacing: 10) {
             AgentLogoWell(toolID: session.toolID, side: 32)
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 7) {
-                    Text(session.project)
-                        .font(.system(size: 13.5, weight: .semibold))
-                        .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                    if showsShortID {
-                        Text(item.shortID)
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
-                            .fixedSize()
-                    }
-                }
-                .frame(height: 18)
+                Text(session.project)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(height: 18)
                 HStack(spacing: 5) {
                     StatusDot(color: dotColor, size: 6)
                     HStack(spacing: 0) {

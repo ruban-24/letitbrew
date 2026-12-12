@@ -220,12 +220,6 @@ public struct MenuBoardPlan: Equatable, Sendable {
         }
     }
 
-    public var ambiguousWaitingIDs: Set<String> {
-        let waits = rows.compactMap { row -> MenuSessionPresentation? in if case .waiting(let item) = row.content { item.session } else { nil } }
-        let matches = Dictionary(grouping: waits) { [$0.repositoryID, $0.toolID] }
-        return Set(matches.values.filter { $0.count > 1 }.joined().map(\.id))
-    }
-
     public var repeatedFolderNames: Set<String> {
         Set(Dictionary(grouping: folders, by: \.project).filter { $0.value.count > 1 }.keys)
     }

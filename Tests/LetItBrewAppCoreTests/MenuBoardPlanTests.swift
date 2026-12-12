@@ -272,14 +272,30 @@ func buttonWidthsComeInThreeSizes(minutes: Double, width: CGFloat) {
     #expect(opened.focusTarget(afterRemoving: "two", in: contents([all[0], all[1]])) == .open("one"))
 }
 
-@Test func waitsFromTheSameAgentAndFolderShowTheirShortIDs() {
-    let opened = plan([
-        input("a-1111", state: .waitingForApproval), input("a-2222", state: .waitingForAnswer),
-        input("a-3333", tool: "claude", state: .waitingForAnswer),
-        input("a-4444", folder: "/work/b", state: .waitingForAnswer),
-    ])
+@Test func buttonsForTheSameAgentAndTimeLookTheSameAndShowNoID() {
+    let all = [input("a-7f3a", minutes: 18.2), input("a-c5b0", minutes: 18.9)]
+    let opened = plan(all)
+    let live = contents(all)
 
-    #expect(opened.ambiguousWaitingIDs == ["a-1111", "a-2222"])
+    #expect(folder(opened).slots.map(\.id) == ["a-7f3a", "a-c5b0"])
+    #expect(folder(opened).slots.map(\.width) == [68, 68])
+    #expect(folder(opened).slots.map { slot in
+        live.session(slot.id).flatMap { slot.time(for: $0, measure: measure) }
+    } == [.regular("18m"), .regular("18m")])
+}
+
+@Test func waitsFromTheSameAgentAndFolderLookTheSameAndShowNoID() {
+    let all = [input("a-1111", state: .waitingForApproval), input("a-2222", state: .waitingForApproval)]
+    let opened = plan(all)
+    let waits = opened.rows.compactMap { row -> MenuSessionPresentation? in
+        if case .waiting(let item) = row.content { item.session } else { nil }
+    }
+
+    #expect(waits.map(\.id) == ["a-1111", "a-2222"])
+    #expect(waits.map(\.project) == ["app", "app"])
+    #expect(waits.map(\.toolName) == ["Codex", "Codex"])
+    #expect(waits.map(\.stateText) == ["Needs your approval", "Needs your approval"])
+    #expect(waits.map(\.waitingTime?.text) == ["2m", "2m"])
 }
 
 @Test func theBoardKnowsWhichButtonsHaveALineBelowThem() {

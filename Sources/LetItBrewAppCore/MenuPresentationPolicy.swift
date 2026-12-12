@@ -332,21 +332,6 @@ public enum MenuRepositoryPresentationPolicy {
     }
 }
 
-public enum SessionTiePolicy {
-    private struct Key: Hashable {
-        let repositoryID: String
-        let toolID: String
-        let time: String
-    }
-
-    public static func tiedIDs(in sessions: [MenuSessionPresentation]) -> Set<String> {
-        let matches = Dictionary(grouping: sessions.filter { !$0.isWaiting }) {
-            Key(repositoryID: $0.repositoryID, toolID: $0.toolID, time: $0.activeTimeText)
-        }
-        return Set(matches.values.filter { $0.count > 1 }.joined().map(\.id))
-    }
-}
-
 public struct MenuHoldPresentation: Identifiable, Equatable, Sendable {
     public let id: Int32
     public let title: String
