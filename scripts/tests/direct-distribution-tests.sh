@@ -570,7 +570,7 @@ expect_equal "$(release_manifest_get "$build_manifest" DMG_TOP_LEVEL_ENTRIES)" "
 expect_equal "$(release_manifest_get "$build_manifest" DMG_BACKGROUND_ENTRY)" ".background/dmg-background.png" "manifest records the trusted Finder background"
 background_metadata="$(/usr/bin/sips -g pixelWidth -g pixelHeight -g dpiWidth -g dpiHeight "$SCRIPT_DIR/assets/dmg-background.png" | /usr/bin/awk 'NR > 1 { printf "%s=%s,", $1, $2 }')"
 expect_equal "$background_metadata" "pixelWidth:=1320,pixelHeight:=800,dpiWidth:=144.000,dpiHeight:=144.000," \
-    "install-window background is one 2x Night sky PNG for a 660x400 pt window"
+    "install-window background is one 2x PNG for a 660x400 pt window"
 expect_true "Finder places Snoozy.app and Applications on the background's arrow row" \
     /usr/bin/grep -Fq 'set position of item "Snoozy.app" of container window to {165, 180}' "$SCRIPT_DIR/configure-release-dmg.applescript"
 expect_false "ordinary DMG creation refuses overwrite" release_dmg_main "$build_root"

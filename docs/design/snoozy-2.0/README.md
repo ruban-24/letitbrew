@@ -10,7 +10,7 @@ is the reference.
 | --- | --- |
 | `snoozy-logo-night-1024.png` | Logo and app icon master: the 3D Night sky Nightcap (asleep, with stars and a moon on navy), 1024 px on white. |
 | `snoozy-logo-night-1024-transparent.png` | The same render cut out on a transparent background. The app icon is built from this file. |
-| `dmg-background-night-1320x800.png` | Night sky art for the install window, without text or arrow. `scripts/assets/render-dmg-background.swift` composites the arrow and caption onto it to make the 2× install-window background. |
+| `dmg-background-night-1320x800.png` | The earlier Night sky art for the install window, without text or arrow. The window now uses `scripts/assets/dmg-background.png`. |
 
 ## Mockup page (`mockups/`)
 
