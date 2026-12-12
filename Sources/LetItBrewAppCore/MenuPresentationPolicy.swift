@@ -524,7 +524,7 @@ public enum MenuRepositoryExpansionPolicy {
 public enum MenuActivityViewportMetrics {
     public static let sectionHeaderHeight: CGFloat = 4
     public static let repositoryHeaderHeight: CGFloat = 30
-    public static let sessionHeight: CGFloat = 46
+    public static let sessionHeight: CGFloat = 50
     public static let groupedSessionHeight: CGFloat = 42
     public static let maximumHeight: CGFloat = 320
 
@@ -764,15 +764,15 @@ public enum MenuSetupAttentionPolicy {
         if input.hasUpdateResult {
             return MenuSetupAttentionPresentation(
                 title: "Review update result",
-                detail: "see what changed",
+                detail: "See what changed",
                 actionTitle: "Review",
-                tone: .attention
+                tone: .setup
             )
         }
         if input.closedLidNeedsAttention, input.closedLidNeedsRepair {
             return MenuSetupAttentionPresentation(
                 title: "Closed lid needs attention",
-                detail: "repair it in Settings",
+                detail: "Repair it in Settings",
                 actionTitle: "Repair",
                 tone: .attention,
                 opensClosedLid: true
@@ -780,10 +780,10 @@ public enum MenuSetupAttentionPolicy {
         }
         if input.closedLidNeedsAttention {
             return MenuSetupAttentionPresentation(
-                title: "Closed lid isn't on yet",
+                title: "Closed lid isn’t on yet",
                 detail: input.closedLidAwaitsApproval
-                    ? "one switch in System Settings"
-                    : "one more step in Settings",
+                    ? "One switch in System Settings"
+                    : "One more step in Settings",
                 actionTitle: "Set up",
                 tone: .setup,
                 opensClosedLid: true
@@ -792,9 +792,9 @@ public enum MenuSetupAttentionPolicy {
         if input.connectedAgentCount == 0 {
             return MenuSetupAttentionPresentation(
                 title: "Connect an agent",
-                detail: "connect your coding agent in Settings",
+                detail: "Connect your agent in Settings",
                 actionTitle: "Connect",
-                tone: .attention
+                tone: .setup
             )
         }
         return nil

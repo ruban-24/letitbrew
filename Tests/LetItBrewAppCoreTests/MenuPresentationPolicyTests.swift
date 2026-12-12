@@ -129,9 +129,9 @@ import LetItBrewCore
         connectedAgentCount: 0
     )) == MenuSetupAttentionPresentation(
         title: "Connect an agent",
-        detail: "connect your coding agent in Settings",
+        detail: "Connect your agent in Settings",
         actionTitle: "Connect",
-        tone: .attention
+        tone: .setup
     ))
 
     #expect(MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
@@ -151,24 +151,31 @@ import LetItBrewCore
         hasUpdateResult: false,
         closedLidNeedsAttention: true,
         connectedAgentCount: 0
-    ))?.title == "Closed lid isn't on yet")
+    ))?.title == "Closed lid isn’t on yet")
 }
 
-@Test func unfinishedClosedLidSetupIsAQuietSetUpRowAndProblemsAreAttentionRows() {
-    func row(update: Bool, closedLid: Bool, agents: Int) -> MenuSetupAttentionPresentation? {
+@Test func onlyAClosedLidProblemIsAnAttentionRow() {
+    func row(
+        update: Bool,
+        closedLid: Bool,
+        repair: Bool = false,
+        agents: Int
+    ) -> MenuSetupAttentionPresentation? {
         MenuSetupAttentionPolicy.presentation(for: MenuSetupAttentionInput(
             hasUpdateResult: update,
             closedLidNeedsAttention: closedLid,
+            closedLidNeedsRepair: repair,
             connectedAgentCount: agents
         ))
     }
 
     #expect(row(update: false, closedLid: true, agents: 1)?.tone == .setup)
     #expect(row(update: false, closedLid: true, agents: 1)?.actionTitle == "Set up")
-    #expect(row(update: true, closedLid: true, agents: 1)?.tone == .attention)
+    #expect(row(update: false, closedLid: true, repair: true, agents: 1)?.tone == .attention)
+    #expect(row(update: true, closedLid: true, agents: 1)?.tone == .setup)
     #expect(row(update: true, closedLid: true, agents: 1)?.actionTitle == "Review")
-    #expect(row(update: true, closedLid: true, agents: 1)?.detail == "see what changed")
-    #expect(row(update: false, closedLid: false, agents: 0)?.tone == .attention)
+    #expect(row(update: true, closedLid: true, agents: 1)?.detail == "See what changed")
+    #expect(row(update: false, closedLid: false, agents: 0)?.tone == .setup)
 }
 
 @Test func headerCopyMatchesEnabledIdleAndPausedStates() {
@@ -696,7 +703,7 @@ import LetItBrewCore
     #expect(MenuActivityViewportMetrics.height(for: MenuRepositoryLayoutPolicy.items(
         for: singleSession,
         isExpanded: false
-    )) == 46)
+    )) == 50)
 }
 
 @Test func waitingSessionsComeFirstUnderTheirOwnSection() throws {
@@ -728,7 +735,7 @@ import LetItBrewCore
     #expect(items[1].shortSessionID == "c")
     #expect(items[6].shortSessionID == nil)
     #expect(groups.first?.sessionCountText == "2 working")
-    #expect(MenuActivityViewportMetrics.height(for: items) == 214)
+    #expect(MenuActivityViewportMetrics.height(for: items) == 222)
 }
 
 @Test func aSessionOnItsOwnRowKeepsItsShortIDWhenItsFolderHasAWait() {
@@ -910,7 +917,7 @@ private func group(
         connectedAgentCount: 1
     )) == MenuSetupAttentionPresentation(
         title: "Closed lid needs attention",
-        detail: "repair it in Settings",
+        detail: "Repair it in Settings",
         actionTitle: "Repair",
         tone: .attention,
         opensClosedLid: true
@@ -923,8 +930,8 @@ private func group(
         closedLidNeedsAttention: true,
         connectedAgentCount: 1
     )) == MenuSetupAttentionPresentation(
-        title: "Closed lid isn't on yet",
-        detail: "one more step in Settings",
+        title: "Closed lid isn’t on yet",
+        detail: "One more step in Settings",
         actionTitle: "Set up",
         tone: .setup,
         opensClosedLid: true
@@ -938,8 +945,8 @@ private func group(
         closedLidAwaitsApproval: true,
         connectedAgentCount: 1
     )) == MenuSetupAttentionPresentation(
-        title: "Closed lid isn't on yet",
-        detail: "one switch in System Settings",
+        title: "Closed lid isn’t on yet",
+        detail: "One switch in System Settings",
         actionTitle: "Set up",
         tone: .setup,
         opensClosedLid: true
@@ -981,12 +988,12 @@ func onlyUnfinishedSetupKeepsTheSetupWording(state: DaemonRecoveryState, needsRe
     let menu = MenuBoardSurfacePolicy.items(board, on: .menu)
     #expect(menu == board)
     #expect(menu.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: menu, on: .menu) }.allSatisfy { $0 == 0 })
-    #expect(MenuBoardSurfacePolicy.height(for: menu, on: .menu) == 214)
+    #expect(MenuBoardSurfacePolicy.height(for: menu, on: .menu) == 222)
 
     let notch = MenuBoardSurfacePolicy.items(board, on: .notch)
     #expect(notch.map(\.id) == [.session("c"), .header("/work/app"), .session("a"), .session("b"), .session("d")])
     #expect(notch.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: notch, on: .notch) } == [0, 6, 0, 0, 6])
-    #expect(MenuBoardSurfacePolicy.height(for: notch, on: .notch) == 218)
+    #expect(MenuBoardSurfacePolicy.height(for: notch, on: .notch) == 226)
 }
 
 @Test func notchBoardGapsStillRespectTheViewportCap() {
@@ -1001,4 +1008,49 @@ func onlyUnfinishedSetupKeepsTheSetupWording(state: DaemonRecoveryState, needsRe
     )
 
     #expect(MenuBoardSurfacePolicy.height(for: board, on: .notch) == MenuActivityViewportMetrics.maximumHeight)
+}
+
+@Test func menuDividersSeparateOnlyNeighbouringFlatRows() {
+    let now = Date(timeIntervalSince1970: 10_000)
+    let rows = MenuSessionPresentationPolicy.rows(from: [
+        input(id: "waiting-1", project: "api", repositoryPath: "/work/api", state: .waitingForApproval, updatedAt: now),
+        input(id: "waiting-2", project: "docs", repositoryPath: "/work/docs", state: .waitingForAnswer, updatedAt: now.addingTimeInterval(-1)),
+        input(id: "flat-1", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-2)),
+        input(id: "flat-2", project: "tools", repositoryPath: "/work/tools", updatedAt: now.addingTimeInterval(-3)),
+        input(id: "nested-1", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-4)),
+        input(id: "nested-2", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-5)),
+    ], now: now)
+    let board = MenuBoardLayoutPolicy.items(
+        waiting: rows.filter(\.isWaiting),
+        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
+        holds: MenuHoldPresentationPolicy.rows(from: [
+            HoldRecord(pid: 7, label: "make", startedAt: now),
+            HoldRecord(pid: 8, label: "npm test", startedAt: now),
+        ], now: now),
+        expandedRepositoryID: "/work/app"
+    )
+
+    func divided(on surface: MenuSurface) -> [MenuRepositoryLayoutItem.ID] {
+        board.indices.filter { MenuBoardSurfacePolicy.showsDivider(before: $0, in: board, on: surface) }.map { board[$0].id }
+    }
+    #expect(divided(on: .menu) == [.session("flat-2"), .hold(8)])
+    #expect(divided(on: .notch).isEmpty)
+}
+
+@Test func menuWaitingCardsKeepASmallGapBetweenThem() {
+    let now = Date(timeIntervalSince1970: 10_000)
+    let rows = MenuSessionPresentationPolicy.rows(from: [
+        input(id: "waiting-1", project: "api", repositoryPath: "/work/api", state: .waitingForApproval, updatedAt: now),
+        input(id: "waiting-2", project: "docs", repositoryPath: "/work/docs", state: .waitingForAnswer, updatedAt: now.addingTimeInterval(-1)),
+        input(id: "flat-1", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-2)),
+        input(id: "flat-2", project: "tools", repositoryPath: "/work/tools", updatedAt: now.addingTimeInterval(-3)),
+    ], now: now)
+    let board = MenuBoardLayoutPolicy.items(
+        waiting: rows.filter(\.isWaiting),
+        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
+        expandedRepositoryID: nil
+    )
+
+    #expect(board.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: board, on: .menu) } == [0, 0, 4, 0, 0, 0])
+    #expect(MenuBoardSurfacePolicy.height(for: board, on: .menu) == 212)
 }

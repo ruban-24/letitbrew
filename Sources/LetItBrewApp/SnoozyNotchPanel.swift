@@ -131,10 +131,12 @@ final class SnoozyNotchPanel {
             return
         }
         self.geometry = geometry
+        if ear.islandRect != geometry.islandRect { ear.islandRect = geometry.islandRect }
         if ear.earRect != geometry.earRect { ear.earRect = geometry.earRect }
         if ear.shoulder != geometry.shoulder { ear.shoulder = geometry.shoulder }
         if ear.cornerRadius != geometry.cornerRadius { ear.cornerRadius = geometry.cornerRadius }
         if island.notchSize != geometry.notchRect.size { island.notchSize = geometry.notchRect.size }
+        if island.notchShoulder != geometry.shoulder { island.notchShoulder = geometry.shoulder }
         if island.notchRadius != geometry.cornerRadius { island.notchRadius = geometry.cornerRadius }
         let panel = earPanel ?? makeEarPanel()
         if panel.frame != geometry.panelFrame { panel.setFrame(geometry.panelFrame, display: true) }
@@ -214,7 +216,7 @@ final class SnoozyNotchPanel {
         let panel = islandPanel ?? makeIslandPanel()
         let wasShown = island.mode != .hidden
         if wasShown {
-            withAnimation(NotchIslandMetrics.spring) { island.mode = .open }
+            withAnimation(NotchIslandMetrics.motion) { island.mode = .open }
         } else {
             island.mode = .open
             island.expanded = false
@@ -244,7 +246,7 @@ final class SnoozyNotchPanel {
             island.mode = .peek(peek)
             island.expanded = false
         } else {
-            withAnimation(NotchIslandMetrics.spring) { island.mode = .peek(peek) }
+            withAnimation(NotchIslandMetrics.motion) { island.mode = .peek(peek) }
         }
         layoutIsland()
         panel.orderFrontRegardless()
@@ -277,7 +279,7 @@ final class SnoozyNotchPanel {
         pendingExpand = false
         DispatchQueue.main.async { [weak self] in
             guard let self, self.island.mode != .hidden, !self.island.expanded else { return }
-            withAnimation(NotchIslandMetrics.spring) { self.island.expanded = true }
+            withAnimation(NotchIslandMetrics.motion) { self.island.expanded = true }
         }
     }
 
@@ -288,11 +290,11 @@ final class SnoozyNotchPanel {
         pointerInside = false
         peekExpired = false
         guard island.mode != .hidden else { return }
-        guard animated else {
+        guard animated, let motion = NotchIslandMetrics.motion else {
             hideIsland()
             return
         }
-        withAnimation(NotchIslandMetrics.spring, completionCriteria: .removed) {
+        withAnimation(motion, completionCriteria: .removed) {
             island.expanded = false
         } completion: { [weak self] in
             guard let self, !self.island.expanded else { return }

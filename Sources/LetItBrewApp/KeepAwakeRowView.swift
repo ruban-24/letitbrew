@@ -21,45 +21,59 @@ struct KeepAwakeRowView: View {
         .onChange(of: model.keepAwakeRow == nil) { showsUntil = false }
     }
 
+    @ViewBuilder
     private func running(_ row: MenuKeepAwakeRunningPresentation) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            sectionLabel
-            runningLine(row)
+        if isNotch {
+            HStack(spacing: 12) {
+                sectionLabel
+                runningLine(row)
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                sectionLabel
+                runningLine(row)
+            }
         }
     }
 
     private func runningLine(_ row: MenuKeepAwakeRunningPresentation) -> some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 runningTitle(row)
-                    .font(.system(size: 13))
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+                    .layoutPriority(1)
                 Text(row.detail)
                     .font(.system(size: 12))
                     .foregroundStyle(mutedColor)
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
             .accessibilityElement(children: .combine)
-            Spacer(minLength: 8)
+            Spacer(minLength: 2)
             if row.canExtend {
                 Button("+1h") { model.extendManualSession() }
                     .buttonStyle(DurationChipStyle(surface: surface))
+                    .fixedSize()
                     .accessibilityLabel("Add one hour")
             }
             Button("End") { model.endManualSession() }
                 .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
+                .fixedSize()
                 .accessibilityLabel("End keep awake session")
         }
+        .frame(height: 28)
     }
 
     private func runningTitle(_ row: MenuKeepAwakeRunningPresentation) -> Text {
         guard let timeLeft = row.timeLeft else { return Text(row.title) }
         return Text("\(row.status) · ")
-            + Text(timeLeft).bold().monospacedDigit()
+            + Text(timeLeft).monospacedDigit()
             + Text(" left")
     }
 
     private var picker: some View {
-        VStack(alignment: .leading, spacing: isNotch ? 8 : 6) {
+        VStack(alignment: .leading, spacing: 6) {
             if isNotch {
                 HStack(spacing: 8) {
                     sectionLabel
@@ -68,7 +82,7 @@ struct KeepAwakeRowView: View {
                 }
             } else {
                 sectionLabel
-                WrappingRow(spacing: 6) { chips }
+                FillingRow(spacing: 6) { chips }
             }
             if showsUntil {
                 untilLine
@@ -78,6 +92,8 @@ struct KeepAwakeRowView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(mutedColor)
                     .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 17)
+                    .padding(.top, -1)
             }
         }
     }
@@ -92,7 +108,11 @@ struct KeepAwakeRowView: View {
         Button {
             model.startManualSession(.indefinitely)
         } label: {
-            Text(isNotch ? "∞" : "Indefinitely")
+            if isNotch {
+                Text("∞").font(.system(size: 17))
+            } else {
+                Text("Indefinitely")
+            }
         }
         .buttonStyle(DurationChipStyle(surface: surface))
         .help("Keep awake until you end it")
@@ -116,6 +136,7 @@ struct KeepAwakeRowView: View {
     private var untilLine: some View {
         HStack(spacing: 8) {
             Text("Until")
+                .fontWeight(.semibold)
                 .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
             DatePicker("Keep awake until", selection: $untilTime, displayedComponents: .hourAndMinute)
                 .labelsHidden()
@@ -124,6 +145,7 @@ struct KeepAwakeRowView: View {
             TimelineView(.everyMinute) { context in
                 Text(ManualSessionUntil.dayWord(forPicked: untilTime, now: context.date))
             }
+            .font(.system(size: 12))
             .foregroundStyle(mutedColor)
             Spacer(minLength: 8)
             Button("Start") {
@@ -132,14 +154,19 @@ struct KeepAwakeRowView: View {
                 ))
             }
             .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
+            .fixedSize()
         }
         .font(.system(size: 13))
+        .frame(height: 28)
     }
 
     private var sectionLabel: some View {
         Text("Keep awake")
-            .font(.system(size: 12, weight: isNotch ? .regular : .semibold))
-            .foregroundStyle(mutedColor)
+            .font(.system(size: 12, weight: isNotch ? .medium : .semibold))
+            .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.ink)
+            .lineLimit(1)
+            .fixedSize()
+            .frame(height: 17)
             .accessibilityAddTraits(.isHeader)
     }
 
@@ -148,53 +175,33 @@ struct KeepAwakeRowView: View {
     }
 }
 
-private struct WrappingRow: Layout {
+private struct FillingRow: Layout {
     var spacing: CGFloat
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? .infinity
-        let lines = lines(for: subviews, width: width)
-        let height = lines.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, lines.count - 1))
-        let used = lines.map(\.width).max() ?? 0
-        return CGSize(width: proposal.width ?? used, height: height)
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let natural = sizes.reduce(gaps(subviews)) { $0 + $1.width }
+        return CGSize(width: max(natural, proposal.width ?? natural), height: sizes.map(\.height).max() ?? 0)
     }
 
     func placeSubviews(
         in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
     ) {
-        var y = bounds.minY
-        for line in lines(for: subviews, width: bounds.width) {
-            var x = bounds.minX
-            for index in line.indices {
-                let size = subviews[index].sizeThatFits(.unspecified)
-                subviews[index].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
-                x += size.width + spacing
-            }
-            y += line.height + spacing
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let spare = bounds.width - sizes.reduce(gaps(subviews)) { $0 + $1.width }
+        let extra = max(0, spare) / CGFloat(max(1, subviews.count))
+        var x = bounds.minX
+        for (subview, size) in zip(subviews, sizes) {
+            let width = size.width + extra
+            subview.place(
+                at: CGPoint(x: x, y: bounds.minY),
+                proposal: ProposedViewSize(width: width, height: size.height)
+            )
+            x += width + spacing
         }
     }
 
-    private struct Line {
-        var indices: [Int] = []
-        var width: CGFloat = 0
-        var height: CGFloat = 0
-    }
-
-    private func lines(for subviews: Subviews, width: CGFloat) -> [Line] {
-        var lines: [Line] = []
-        var current = Line()
-        for index in subviews.indices {
-            let size = subviews[index].sizeThatFits(.unspecified)
-            let needed = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            if !current.indices.isEmpty, needed > width {
-                lines.append(current)
-                current = Line()
-            }
-            current.width = current.indices.isEmpty ? size.width : current.width + spacing + size.width
-            current.height = max(current.height, size.height)
-            current.indices.append(index)
-        }
-        if !current.indices.isEmpty { lines.append(current) }
-        return lines
+    private func gaps(_ subviews: Subviews) -> CGFloat {
+        spacing * CGFloat(max(0, subviews.count - 1))
     }
 }

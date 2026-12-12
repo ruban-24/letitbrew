@@ -4,47 +4,53 @@ import Testing
 
 private let builtIn = CGRect(x: 0, y: 0, width: 1512, height: 982)
 
-@Test func thePanelReachesUnderTheNotchToCoverItsRoundedBottomCorner() throws {
+@Test func theClosedIslandWrapsTheCameraWithAShoulderOnEachSide() throws {
     let geometry = try #require(SnoozyNotchEarGeometry.resolve(
         screenFrame: builtIn,
         topInset: 32,
+        auxiliaryTopLeftMaxX: 663.5,
         auxiliaryTopRightMinX: 848.5
     ))
 
-    #expect(geometry.panelFrame == CGRect(x: 832, y: 950, width: 64, height: 32))
+    #expect(geometry.panelFrame == CGRect(x: 656, y: 950, width: 240, height: 32))
     #expect(geometry.panelFrame.maxY == builtIn.maxY)
+    #expect(geometry.islandRect == CGRect(x: 0.5, y: 0, width: 239, height: 32))
 }
 
-@Test func theRobotAndTheMenuStayInTheVisibleEarBesideTheNotch() throws {
+@Test func theFaceStaysInTheRightWingSeventeenPointsFromTheIslandEdge() throws {
     let geometry = try #require(SnoozyNotchEarGeometry.resolve(
         screenFrame: builtIn,
         topInset: 32,
         auxiliaryTopRightMinX: 848.5
     ))
 
+    let faceMaxX = geometry.earRect.midX + 20 / 2
     #expect(geometry.panelFrame.minX + geometry.earRect.minX == 848.5)
-    #expect(geometry.earRect.width >= 32 + SnoozyNotchEarGeometry.earPadding)
-    #expect(geometry.earRect.maxX == geometry.panelFrame.width - geometry.shoulder)
+    #expect(geometry.islandRect.maxX - faceMaxX == 17)
     #expect(geometry.earRect.height == 32)
 }
 
 @Test(arguments: [
-    (CGFloat(24), CGFloat(700.25)),
-    (32, 848.5),
-    (38, 1000),
-    (44, 1200.5),
+    (CGFloat(24), CGFloat(700.25), CGFloat(811.75)),
+    (32, 663.5, 848.5),
+    (38, 512, 1000),
+    (44, 311.5, 1200.5),
 ])
-func theOverlapGrowsWithTheNotchAndThePanelStaysOnWholePoints(
+func theIslandMeetsTheCameraEdgesWhileThePanelStaysOnWholePoints(
     topInset: CGFloat,
+    notchMinX: CGFloat,
     earMinX: CGFloat
 ) throws {
     let geometry = try #require(SnoozyNotchEarGeometry.resolve(
         screenFrame: builtIn,
         topInset: topInset,
+        auxiliaryTopLeftMaxX: notchMinX,
         auxiliaryTopRightMinX: earMinX
     ))
 
-    #expect(earMinX - geometry.panelFrame.minX >= max(SnoozyNotchEarGeometry.minimumNotchOverlap, topInset / 2))
+    #expect(geometry.panelFrame.minX + geometry.islandRect.minX + geometry.shoulder == geometry.notchRect.minX)
+    #expect(geometry.panelFrame.minX + geometry.earRect.minX == geometry.notchRect.maxX)
+    #expect(CGRect(origin: .zero, size: geometry.panelFrame.size).contains(geometry.islandRect))
     #expect(geometry.panelFrame.minX == geometry.panelFrame.minX.rounded())
     #expect(geometry.panelFrame.width == geometry.panelFrame.width.rounded())
     #expect(geometry.panelFrame.height == topInset)
@@ -73,7 +79,7 @@ func theIslandShoulderAndCornerFollowTheNotchHeight(
 
     #expect(geometry.shoulder == shoulder)
     #expect(geometry.cornerRadius == cornerRadius)
-    #expect(geometry.panelFrame.width - geometry.earRect.maxX == shoulder)
+    #expect(geometry.islandRect.maxX - geometry.earRect.maxX == shoulder)
 }
 
 @Test func theNotchSpansTheGapBetweenTheTwoMenuBarAreas() throws {

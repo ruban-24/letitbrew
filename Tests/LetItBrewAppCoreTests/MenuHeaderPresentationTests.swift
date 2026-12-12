@@ -166,23 +166,23 @@ func releasedHoldHeaderNamesWhatLetTheMacSleep(
 
 @Test func theMenuMovesSessionsAboveKeepAwakeWhenAnAgentNeedsYou() {
     #expect(MenuSectionOrderPolicy.sections(surface: .menu, hasWaiting: false)
-        == [.header, .keepAwake, .notices, .board, .footer])
+        == [.header, .keepAwake, .notices, .board, .alertsTip, .footer])
     #expect(MenuSectionOrderPolicy.sections(surface: .menu, hasWaiting: true)
-        == [.header, .board, .keepAwake, .notices, .footer])
+        == [.header, .board, .keepAwake, .notices, .alertsTip, .footer])
 }
 
 @Test func theNotchPanelPutsSetupFirstThenSessionsThenKeepAwake() {
     #expect(MenuSectionOrderPolicy.sections(surface: .notch, hasWaiting: false)
-        == [.header, .notices, .board, .keepAwake, .footer])
+        == [.header, .notices, .board, .keepAwake, .alertsTip, .footer])
     #expect(MenuSectionOrderPolicy.sections(surface: .notch, hasWaiting: true)
-        == [.header, .notices, .board, .keepAwake, .footer])
+        == [.header, .notices, .board, .keepAwake, .alertsTip, .footer])
 }
 
 @Test func awakeHeaderAddsTheBatteryLevelWhenRunningOnBattery() {
     let presentation = header(.awake, rows: rows([.working, .working]), batteryPercentOnBattery: 89)
 
     #expect(presentation.batteryPercent == 89)
-    #expect(presentation.notchDetail == "2 agents · 89%")
+    #expect(presentation.notchDetail == "2 agents")
     #expect(presentation.detail == "2 agents working")
 }
 
@@ -212,4 +212,12 @@ func releasedHoldHeaderNamesWhatLetTheMacSleep(
         manualSessionDetail: "You asked to keep it awake · 1 agent is working"
     )
     #expect(working.detail == "You asked to keep it awake · 1 agent is working")
+}
+
+@Test func onlyAnActiveSleepHoldMarksTheHeaderLive() {
+    #expect(header(.awake).isLive)
+    #expect(header(.awake, awakeSince: nil).isLive)
+    #expect(!header(.idle, awakeSince: nil).isLive)
+    #expect(!header(.idle, awakeSince: nil, releaseConstraint: .thermal).isLive)
+    #expect(!header(.paused, awakeSince: nil, rows: rows([.working])).isLive)
 }
