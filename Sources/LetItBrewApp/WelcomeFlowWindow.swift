@@ -283,22 +283,13 @@ private struct StepDots: View {
 
 private struct WelcomeHero: View {
     let render: SnoozyRender
-    var size: CGSize
+    let width: CGFloat
+    var height: CGFloat?
     let top: CGFloat
-
-    init(render: SnoozyRender, side: CGFloat, top: CGFloat) {
-        self.init(render: render, size: CGSize(width: side, height: side), top: top)
-    }
-
-    init(render: SnoozyRender, size: CGSize, top: CGFloat) {
-        self.render = render
-        self.size = size
-        self.top = top
-    }
 
     var body: some View {
         SnoozyRenderImage(render)
-            .frame(width: size.width, height: size.height)
+            .frame(width: width, height: height ?? width)
             .heroShadow()
             .padding(.top, top)
     }
@@ -324,11 +315,12 @@ private struct WelcomeInstructions: View {
                         .welcomeText(style)
                         .foregroundStyle(WelcomeStyle.title)
                         .frame(width: 16, alignment: .trailing)
+                        .accessibilityHidden(true)
                     Text(step)
                         .welcomeText(style)
                         .foregroundStyle(WelcomeStyle.copy)
+                        .accessibilityLabel("\(index + 1). \(step)")
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .multilineTextAlignment(.leading)
@@ -445,7 +437,7 @@ struct WelcomeFlowView: View {
             primary: "Get Started",
             primaryAction: { go(to: step.next) }
         ) {
-            WelcomeHero(render: .avatar(model.look, .awake), side: 240, top: 42)
+            WelcomeHero(render: .avatar(model.look, .awake), width: 240, top: 42)
         } extra: { EmptyView() }
     }
 
@@ -519,7 +511,7 @@ struct WelcomeFlowView: View {
                 back: { go(to: step.previous) },
                 primaryAction: { go(to: step.next) }
             ) {
-                WelcomeHero(render: .avatar(model.look, .asleep), side: 230, top: 54)
+                WelcomeHero(render: .avatar(model.look, .asleep), width: 230, top: 54)
             } extra: { EmptyView() }
         } else {
             WelcomePage(
@@ -626,7 +618,7 @@ struct WelcomeFlowView: View {
             primaryAction: { performPrimary(status) },
             linkAction: { go(to: step.next) }
         ) {
-            WelcomeHero(render: .closedLidScene, size: CGSize(width: heroHeight * 1.5, height: heroHeight), top: 28)
+            WelcomeHero(render: .closedLidScene, width: heroHeight * 1.5, height: heroHeight, top: 28)
         } extra: {
             closedLidPanel(status)
         }
@@ -646,6 +638,7 @@ struct WelcomeFlowView: View {
             .frame(height: 36)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("Closed-lid service: \(status.label)")
+            .accessibilityAddTraits(.isStaticText)
             if status.state == .problem {
                 panelExplanation(status.detail)
             }
@@ -667,6 +660,7 @@ struct WelcomeFlowView: View {
             .frame(height: 36)
             if let message = model.loginItemMessage {
                 panelExplanation(message)
+                    .help(message)
             }
         }
         .font(.system(size: 13))
@@ -766,7 +760,7 @@ struct WelcomeFlowView: View {
             back: { go(to: step.previous) },
             primaryAction: finish
         ) {
-            WelcomeHero(render: .avatar(model.look, .awake), side: 210, top: 60)
+            WelcomeHero(render: .avatar(model.look, .awake), width: 210, top: 60)
                 .overlay(alignment: .topLeading) {
                     Image(systemName: "checkmark")
                         .font(.system(size: 18, weight: .semibold))
@@ -834,6 +828,7 @@ private struct LoginItemsDrawing: View {
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(wording.spokenGuide)
+        .accessibilityAddTraits(.isImage)
     }
 
     private var snoozyRow: some View {
@@ -944,7 +939,7 @@ struct MoveToApplicationsView: View {
                 }
             }
         ) {
-            WelcomeHero(render: .avatar(.nightcap, .asleep), side: 204, top: 44)
+            WelcomeHero(render: .avatar(.nightcap, .asleep), width: 204, top: 44)
         } extra: {
             note
                 .padding(.top, 20)
