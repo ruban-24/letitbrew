@@ -12,6 +12,9 @@ enum DesignPreviewWelcomeStep: String {
     case agentsNone
     case closedLid
     case closedLidWaiting
+    case closedLidChecking
+    case closedLidProblem
+    case closedLidAllowed
     case done
 
     static var requested: DesignPreviewWelcomeStep {
@@ -24,8 +27,27 @@ enum DesignPreviewWelcomeStep: String {
         case .hello: .hello
         case .look: .lookAndPlacement
         case .agents, .agentsNone: .agents
-        case .closedLid, .closedLidWaiting: .closedLid
+        case .closedLid, .closedLidWaiting, .closedLidChecking, .closedLidProblem, .closedLidAllowed: .closedLid
         case .done: .done
+        }
+    }
+}
+
+private extension DesignPreviewWelcomeStep {
+    var closedLidEnabled: Bool {
+        switch self {
+        case .closedLidWaiting, .closedLidChecking, .closedLidProblem, .closedLidAllowed, .done: true
+        case .move, .moveManual, .hello, .look, .agents, .agentsNone, .closedLid: false
+        }
+    }
+
+    var closedLidState: DaemonRecoveryState {
+        switch self {
+        case .closedLidWaiting, .closedLidAllowed:
+            .approvalRequired(message: LoginItemsWording.current.approvalInstructions)
+        case .closedLidChecking: .checking
+        case .closedLidProblem: .retryableFailure(.handshakeTimedOut)
+        case .move, .moveManual, .hello, .look, .agents, .agentsNone, .closedLid, .done: .ready
         }
     }
 }
@@ -34,16 +56,24 @@ extension LetItBrewAppModel {
     @MainActor
     static func designPreview(welcome step: DesignPreviewWelcomeStep) -> LetItBrewAppModel {
         let model = preview(sessions: [])
-        model.configureDesignPreview(
+        model.showDesignPreview(step, state: step.closedLidState)
+        if step == .closedLidAllowed {
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                model.showDesignPreview(step, state: .ready)
+            }
+        }
+        return model
+    }
+
+    private func showDesignPreview(_ step: DesignPreviewWelcomeStep, state: DaemonRecoveryState) {
+        configureDesignPreview(
             awakeSince: nil,
             lastStretch: nil,
-            closedLidEnabled: step == .closedLidWaiting || step == .done,
-            closedLidState: step == .closedLidWaiting
-                ? .approvalRequired(message: LoginItemsWording.current.approvalInstructions)
-                : .ready,
+            closedLidEnabled: step.closedLidEnabled,
+            closedLidState: state,
             connectedAgents: step == .agents ? [.claude] : []
         )
-        return model
     }
 }
 
@@ -56,7 +86,7 @@ struct WelcomeDesignPreview: View {
             WelcomeFlowView(
                 start: welcomeStep,
                 agentGrid: agentGrid,
-                openedLoginItems: step == .closedLidWaiting,
+                openedLoginItems: step == .closedLidWaiting || step == .closedLidAllowed,
                 saveStep: { _ in },
                 finish: {}
             )

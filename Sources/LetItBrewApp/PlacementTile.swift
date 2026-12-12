@@ -12,36 +12,29 @@ struct PlacementTile: View {
 
     var body: some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: isWelcome ? 8 : 6) {
+            VStack(spacing: isWelcome ? 8 : 6) {
                 illustration
                     .frame(maxWidth: .infinity)
-                    .frame(height: isWelcome ? 44 : 30)
-                    .background(LinearGradient(
-                        colors: [SnoozyColors.placementStripStart, SnoozyColors.placementStripEnd],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    ))
-                    .clipShape(RoundedRectangle(cornerRadius: isWelcome ? 8 : 7, style: .continuous))
+                    .frame(height: isWelcome ? 46 : 34)
+                    .background(TileStyle.strip)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .accessibilityHidden(true)
                 HStack {
                     Text(home.displayName)
-                        .font(.system(size: isWelcome ? 12.5 : 12, weight: .semibold))
+                        .font(.system(size: 12.5, weight: .semibold))
                         .foregroundStyle(SnoozyColors.ink)
                     Spacer(minLength: 4)
-                    if isWelcome, isSelected {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(SnoozyColors.accent)
-                            .accessibilityHidden(true)
-                    }
+                    if isSelected { TileCheckBadge() }
                 }
+                .frame(height: 18)
+                .padding(.horizontal, 2)
             }
             .padding(isWelcome ? 10 : 8)
-            .frame(width: isWelcome ? 228 : nil)
+            .frame(width: isWelcome ? 250 : nil)
             .frame(maxWidth: isWelcome ? nil : .infinity)
-            .tileBackground(isSelected: isSelected, variant: variant, cornerRadius: isWelcome ? 14 : 12)
+            .tileBackground(isSelected: isSelected, variant: variant)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TileButtonStyle())
         .accessibilityLabel(home.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
@@ -49,27 +42,26 @@ struct PlacementTile: View {
     @ViewBuilder private var illustration: some View {
         switch home {
         case .notch:
-            let shoulder: CGFloat = isWelcome ? 5 : 4
-            ZStack(alignment: .trailing) {
-                NotchIslandShape(shoulder: shoulder, cornerRadius: isWelcome ? 7 : 6)
-                    .fill(SnoozyColors.notchBlack)
-                SnoozyFace(look: look, mood: .awake, size: isWelcome ? 14 : 12, style: .onBlack)
-                    .padding(.trailing, shoulder + (isWelcome ? 9 : 7))
-            }
-            .frame(width: isWelcome ? 120 : 100, height: isWelcome ? 22 : 18)
-            .frame(maxHeight: .infinity, alignment: .top)
-        case .menuBar:
-            HStack(spacing: isWelcome ? 8 : 6) {
-                SnoozyFace(look: look, mood: .awake, size: isWelcome ? 16 : 14)
-                if isWelcome {
-                    Image(systemName: "battery.75percent")
-                        .font(.system(size: 12))
-                    Text("7:02")
-                        .font(.system(size: 11))
+            NotchIslandShape(shoulder: 5, cornerRadius: 7)
+                .fill(SnoozyColors.notchBlack)
+                .overlay(alignment: .trailing) {
+                    SnoozyFace(look: look, mood: .awake, size: 15, style: .onBlack)
+                        .padding(.trailing, 12)
                 }
+                .frame(width: 118, height: 22)
+                .frame(maxHeight: .infinity, alignment: .top)
+        case .menuBar:
+            HStack(spacing: 7) {
+                SnoozyFace(look: look, mood: .awake, size: 17)
+                Image(systemName: "wifi")
+                    .font(.system(size: 11, weight: .medium))
+                Image(systemName: "battery.75percent")
+                    .font(.system(size: 12))
+                Text("7:02")
+                    .font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(SnoozyColors.ink)
-            .padding(.top, isWelcome ? 6 : 7)
+            .padding(.top, 4)
             .padding(.trailing, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
         }

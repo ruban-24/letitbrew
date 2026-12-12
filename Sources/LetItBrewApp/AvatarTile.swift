@@ -8,37 +8,47 @@ struct AvatarTile: View {
     let action: () -> Void
 
     private var isWelcome: Bool { variant == .welcome }
+    private var artSide: CGFloat { isWelcome ? 100 : 64 }
+
+    private var artInset: CGFloat {
+        switch look {
+        case .nightcap: 0
+        case .tvHead: isWelcome ? 4 : 2
+        case .catBot, .bearBot: isWelcome ? 6 : 4
+        }
+    }
 
     var body: some View {
         Button(action: action) {
-            VStack(spacing: isWelcome ? 2 : 0) {
-                Spacer(minLength: 0)
+            VStack(spacing: isWelcome ? 6 : 3) {
                 SnoozyRenderImage(.chooser(look))
-                    .frame(width: isWelcome ? 92 : 72, height: isWelcome ? 92 : 72)
+                    .padding(artInset)
+                    .frame(width: artSide, height: artSide)
+                    .shadow(color: TileStyle.artShadow, radius: 1.5, y: 3)
                 Text(look.displayName)
-                    .font(.system(size: isWelcome ? 12.5 : 12, weight: .semibold))
+                    .font(.system(size: isWelcome ? 13 : 12.5, weight: .semibold))
                     .foregroundStyle(SnoozyColors.ink)
                     .lineLimit(1)
+                    .frame(height: 16)
                 if !isWelcome {
                     HStack(spacing: 6) {
-                        SnoozyFace(look: look, mood: .awake, size: 14)
-                        SnoozyFace(look: look, mood: .asleep, size: 14)
+                        SnoozyFace(look: look, mood: .awake, size: 15, style: .menuBar)
+                        SnoozyFace(look: look, mood: .asleep, size: 15, style: .menuBar)
                     }
-                    .padding(.top, 4)
+                    .foregroundStyle(SnoozyColors.secondaryText)
                     .accessibilityHidden(true)
                 }
             }
-            .padding(.bottom, isWelcome ? 10 : 8)
-            .frame(width: isWelcome ? 118 : nil, height: isWelcome ? 132 : 112)
+            .frame(width: isWelcome ? 120 : nil, height: isWelcome ? 144 : 116)
             .frame(maxWidth: isWelcome ? nil : .infinity)
-            .tileBackground(isSelected: isSelected, variant: variant, cornerRadius: isWelcome ? 16 : 12)
+            .tileBackground(isSelected: isSelected, variant: variant)
             .overlay(alignment: .topTrailing) {
-                if isWelcome, isSelected {
-                    TileCheckBadge().padding(8)
+                if isSelected {
+                    TileCheckBadge(side: isWelcome ? 18 : 16).padding(isWelcome ? 9 : 8)
                 }
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TileButtonStyle())
         .accessibilityLabel(look.displayName)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
