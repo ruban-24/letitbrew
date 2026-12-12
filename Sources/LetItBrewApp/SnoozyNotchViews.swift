@@ -91,6 +91,7 @@ final class NotchIslandState: ObservableObject {
     @Published var notchShoulder: CGFloat = 7
     @Published var notchRadius: CGFloat = 10
     @Published var look: SnoozyLook = .nightcap
+    weak var sessionCard: SessionCardController?
 }
 
 struct NotchIslandMetrics: Equatable {
@@ -179,9 +180,10 @@ struct NotchIslandView: View {
             MenuBarContentView(surface: .notch)
                 .environmentObject(model)
                 .environment(\.dismissMenuSurface, actions.close)
+                .environment(\.sessionCardHost) { [weak state] in state?.sessionCard = $0 }
                 .padding(.horizontal, metrics.shoulder + 20)
-                .padding(.top, state.notchSize.height + 10)
-                .padding(.bottom, 18)
+                .padding(.top, state.notchSize.height + MenuBoardMetrics.notchTopPadding)
+                .padding(.bottom, MenuBoardMetrics.notchBottomPadding)
         case .peek(let peek):
             NotchPeekView(
                 peek: peek,

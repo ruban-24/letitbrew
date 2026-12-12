@@ -103,6 +103,7 @@ struct KeepAwakeRowView: View {
         ForEach(ManualSessionLength.presets, id: \.label) { preset in
             Button(preset.label) { model.startManualSession(preset.length) }
                 .buttonStyle(DurationChipStyle(surface: surface))
+                .accessibilityLabel(spoken(preset))
         }
         untilButton
         Button {
@@ -117,6 +118,11 @@ struct KeepAwakeRowView: View {
         .buttonStyle(DurationChipStyle(surface: surface))
         .help("Keep awake until you end it")
         .accessibilityLabel("Indefinitely")
+    }
+
+    private func spoken(_ preset: (label: String, length: ManualSessionLength)) -> String {
+        guard case .duration(let interval) = preset.length else { return preset.label }
+        return MenuDurationText(interval).spoken
     }
 
     @ViewBuilder

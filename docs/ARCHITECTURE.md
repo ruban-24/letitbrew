@@ -284,29 +284,31 @@ clicked, so it has no activation to yield. If LaunchServices fails, or the app
 has no bundle, Snoozy yields activation to the app and asks for all of its
 windows, then asks directly.
 
-One session in a full folder
-path is a flat row; two or more in that same full path form a disclosure group.
-The full standardized path is the grouping identity, so same-named folders at
-different paths remain distinct.
+Each full folder path is one row, with one button per session that shows the
+agent's logo and active time. The full standardized path is the grouping
+identity, so same-named folders at different paths stay separate rows. A session
+that waits for an approval or an answer leaves its folder row and gets a row of
+its own under **Needs You**; its siblings stay where they are. Idle sessions show
+only beside Working ones, and a folder whose sessions are all idle or past their
+monitoring limit sits below a divider. `MenuBoardLayoutPolicy` makes these
+decisions for both the menu and the open notch.
 
-On the first real loaded snapshot, the newest eligible multi-session repository
-is initially expanded. After that, manual expansion remains stable while the
-repository still has any Working sessions. An expanded group retains its header
-when only one child remains; expanding another group collapses the current one.
-Surviving sessions and repositories retain their presented order across polls;
-new Working entries append, with recency deciding the initial and newcomer order.
-Only user disclosure clicks animate layout. Hook updates do not animate the
-scroll area. Snapshot freshness uses the time after records are loaded, while
-async result ordering retains the read-start time.
-Grouped children show the agent and project folder
-instead of an internal session-ID fragment. Their accessibility labels include
-eight-character session IDs that lengthen only as needed to disambiguate
-collisions. They reuse the flat session-row layout, so logo, text, and timer
-alignment do not gain indentation.
+`MenuBoardPlan` fixes the rows, button widths, and line breaks when the surface
+opens. Until it closes, polls update times, states, and IDs in place. A session
+that ends leaves its slot empty, and new sessions wait for the next opening, so
+no target moves under the pointer. Surviving sessions and folders keep their
+order across polls; recency decides the initial and newcomer order.
 
-The activity viewport is capped at 302 points: one 54-point group header
-plus four 60-point session rows and four 2-point gaps. One outer vertical scroll owns overflow; there
-are no nested per-group scroll regions.
+Clicking a button brings the session's app forward. Pointing at it or focusing
+it opens a card with its state, its short ID, and **Stop tracking**. Short IDs
+are the last four letters or digits of the agent's own session ID, with a
+hash-based fallback for duplicates. Two sessions in one folder with the same
+agent and displayed time show their short IDs on the buttons. Short IDs are
+labels only: actions always use the full record ID.
+
+The board is capped at 320 points, and one outer vertical scroll owns overflow.
+Snapshot freshness uses the time after records are loaded, while async result
+ordering retains the read-start time.
 
 ## Two kinds of hold
 

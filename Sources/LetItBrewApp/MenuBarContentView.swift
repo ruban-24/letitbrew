@@ -20,13 +20,12 @@ extension View {
 }
 
 private struct PopoverHoverHighlight: ViewModifier {
-    let isEnabled: Bool
     @State private var isHovered = false
 
     func body(content: Content) -> some View {
         content
             .background(
-                isEnabled && isHovered ? Color.primary.opacity(0.08) : .clear,
+                isHovered ? Color.primary.opacity(0.08) : .clear,
                 in: RoundedRectangle(cornerRadius: 6)
             )
             .onHover { isHovered = $0 }
@@ -34,32 +33,24 @@ private struct PopoverHoverHighlight: ViewModifier {
 }
 
 private extension View {
-    func popoverHoverHighlight(_ isEnabled: Bool = true) -> some View {
-        modifier(PopoverHoverHighlight(isEnabled: isEnabled))
-    }
-
-    @ViewBuilder
-    func accessibilityOpenAction(_ open: (() -> Void)?) -> some View {
-        if let open {
-            accessibilityAction(.default, open)
-        } else {
-            self
-        }
+    func popoverHoverHighlight() -> some View {
+        modifier(PopoverHoverHighlight())
     }
 }
 
-private typealias RowMetrics = MenuActivityViewportMetrics
-
 struct MenuBarContentView: View {
+    static let surfaceSpace = "menu-surface"
     private static let menuWidth: CGFloat = 380
     var surface: MenuSurface = .menu
     @EnvironmentObject private var model: LetItBrewAppModel
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dismissMenuSurface) private var dismissSurface
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expandedRepositoryID: String?
-    @State private var initializedExpansion = false
-    @State private var hoveredFolderRows: [MenuRepositoryLayoutItem.ID: String] = [:]
+    @Environment(\.sessionCardHost) private var cardHost
+    @Environment(\.controlActiveState) private var controlActiveState
+    @StateObject private var card = SessionCardController()
+    @State private var openPlan: MenuBoardPlan?
+    @FocusState private var focus: MenuFocus?
+    @AccessibilityFocusState private var accessibilityFocus: MenuFocus?
 
     var body: some View {
         Group {
@@ -82,21 +73,25 @@ struct MenuBarContentView: View {
             }
         }
         .frame(width: isNotch ? nil : Self.menuWidth)
+        .coordinateSpace(.named(Self.surfaceSpace))
+        .overlayPreferenceValue(SessionButtonAnchorKey.self, alignment: .topLeading) { sessionCard($0) }
+        .background(SurfaceVisibilityReader { $0 ? surfaceOpened() : surfaceClosed() })
         .onAppear {
-            updateExpansionState()
+            card.handlesEscape = !isNotch
+            cardHost?(card)
+            surfaceOpened()
         }
         .onDisappear {
-            expandedRepositoryID = nil
-            initializedExpansion = false
-            hoveredFolderRows = [:]
+            surfaceClosed()
+            cardHost?(nil)
             model.cancelUpdate(from: .menuBar)
         }
-        .onChange(of: model.hasLoadedSessionSnapshot) {
-            updateExpansionState()
+        .onChange(of: model.hasLoadedSessionSnapshot) { surfaceOpened() }
+        .onChange(of: boardContents) { boardContentsChanged() }
+        .onChange(of: controlActiveState) { _, state in
+            if state == .inactive { card.dismiss() }
         }
-        .onChange(of: repositoryStructure) {
-            updateExpansionState()
-        }
+        .onReceive(card.focusRequests) { focus = $0 }
         .task { model.refreshNow() }
         .confirmationDialog(
             updateConfirmationTitle,
@@ -113,11 +108,9 @@ struct MenuBarContentView: View {
     private var sections: [MenuSection] {
         MenuSectionOrderPolicy.sections(
             surface: surface,
-            hasWaiting: hasWaiting
+            hasWaiting: boardPlan?.hasWaiting ?? false
         )
     }
-
-    private var hasWaiting: Bool { model.sessions.contains(where: \.isWaiting) }
 
     @ViewBuilder
     private func sectionView(_ section: MenuSection) -> some View {
@@ -136,13 +129,13 @@ struct MenuBarContentView: View {
         case .notices:
             notices
         case .board:
-            if !boardItems.isEmpty {
+            if let plan = boardPlan, !plan.rows.isEmpty {
                 if isNotch {
-                    sessionBoard
+                    sessionBoard(plan)
                 } else {
-                    sessionBoard
+                    sessionBoard(plan)
                         .padding(.vertical, 4)
-                        .overlay(alignment: hasWaiting ? .bottom : .top) {
+                        .overlay(alignment: plan.hasWaiting ? .bottom : .top) {
                             hairline(SnoozyColors.divider)
                         }
                 }
@@ -362,6 +355,8 @@ struct MenuBarContentView: View {
             set: { model.setEnabled($0) }
         ))
         .toggleStyle(SnoozySwitchStyle(surface: surface))
+        .focused($focus, equals: .enabledSwitch)
+        .accessibilityFocused($accessibilityFocus, equals: .enabledSwitch)
         .accessibilityHint("Controls whether working agents may keep this Mac awake")
     }
 
@@ -578,144 +573,212 @@ struct MenuBarContentView: View {
             .buttonStyle(SnoozyButtonStyle(kind: kind, surface: surface))
     }
 
-    private var sessionBoard: some View {
-        let items = boardItems
-        return ScrollView {
-            VStack(spacing: 0) {
-                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    Group {
-                        switch item {
-                        case .section(let section):
-                            Color.clear
-                                .frame(height: RowMetrics.sectionHeaderHeight)
-                                .accessibilityElement()
-                                .accessibilityLabel(section.title)
-                                .accessibilityAddTraits(.isHeader)
-
-                        case .header(let group):
-                            RepositoryGroupRowView(
-                                group: group,
-                                isExpanded: expandedRepositoryID == group.id,
-                                highlightsOnHover: expandedRepositoryID != group.id,
-                                onToggle: { toggle(group.id) }
-                            )
-
-                        case .session(let session, _, _):
-                            SessionRowView(
-                                session: session.session,
-                                isGrouped: item.isGroupedSession,
-                                shortID: item.shortSessionID,
-                                onOpen: session.session.agentPID.map { pid in
-                                    {
-                                        model.bringSessionForward(agentPID: pid)
-                                        dismissSurface?()
-                                    }
-                                },
-                                onStopTracking: { stopTracking(session.session) }
-                            )
-
-                        case .hold(let hold):
-                            HoldRowView(hold: hold)
+    private func sessionBoard(_ plan: MenuBoardPlan) -> some View {
+        let contents = boardContents
+        let ambiguousWaits = plan.ambiguousWaitingIDs
+        let repeatedNames = plan.repeatedFolderNames
+        return ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 0) {
+                    ForEach(plan.rows) { row in
+                        Group {
+                            if plan.isVacant(row, in: contents) {
+                                Color.clear.accessibilityHidden(true)
+                            } else {
+                                boardRow(
+                                    row.content,
+                                    contents: contents,
+                                    ambiguousWaits: ambiguousWaits,
+                                    repeatedNames: repeatedNames
+                                )
+                            }
                         }
-                    }
-                    .background { folderGroupBackground(at: index, in: items) }
-                    .overlay(alignment: .top) {
-                        if MenuBoardSurfacePolicy.showsDivider(before: index, in: items, on: surface) {
-                            hairline(SnoozyColors.divider)
-                                .padding(.leading, 52)
-                                .padding(.trailing, 10)
+                        .frame(height: row.height)
+                        .overlay(alignment: .top) {
+                            switch row.divider {
+                            case .row: hairline(SnoozyColors.divider).padding(.horizontal, 10)
+                            case .quiet: hairline(SnoozyColors.divider).offset(y: -row.gap / 2)
+                            case nil: EmptyView()
+                            }
                         }
+                        .padding(.top, row.gap)
                     }
-                    .onHover { hovering in
-                        if hovering, let folder = expandedFolderID(of: item) {
-                            hoveredFolderRows[item.id] = folder
-                        } else {
-                            hoveredFolderRows[item.id] = nil
-                        }
-                    }
-                    .padding(.top, MenuBoardSurfacePolicy.gap(before: index, in: items, on: surface))
-                    .transition(.opacity.combined(with: .move(edge: .top)))
                 }
+                .padding(.horizontal, isNotch ? 0 : 8)
             }
-            .padding(.horizontal, isNotch ? 0 : 8)
-        }
-        .scrollBounceBehavior(.basedOnSize)
-        .frame(height: MenuBoardSurfacePolicy.height(for: items, on: surface))
-        .onChange(of: items) { _, current in
-            hoveredFolderRows = hoveredFolderRows.filter { id, folder in
-                current.contains { $0.id == id && expandedFolderID(of: $0) == folder }
-            }
-        }
-    }
-
-    private func expandedFolderID(of item: MenuRepositoryLayoutItem) -> String? {
-        switch item {
-        case .header(let group):
-            expandedRepositoryID == group.id ? group.id : nil
-        case .session(let session, _, _):
-            item.isGroupedSession ? session.session.repositoryID : nil
-        case .section, .hold:
-            nil
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(height: plan.height)
+            .onChange(of: focus) { old, new in focusChanged(from: old, to: new, scroll: scroll) }
+            .onChange(of: accessibilityFocus) { old, new in focusChanged(from: old, to: new, scroll: scroll) }
         }
     }
 
     @ViewBuilder
-    private func folderGroupBackground(
-        at index: Int,
-        in items: [MenuRepositoryLayoutItem]
+    private func boardRow(
+        _ content: MenuBoardPlan.Content,
+        contents: MenuBoardContents,
+        ambiguousWaits: Set<String>,
+        repeatedNames: Set<String>
     ) -> some View {
-        let item = items[index]
-        if let folder = expandedFolderID(of: item) {
-            let isTop = if case .header = item { true } else { false }
-            let isBottom = index + 1 == items.count || !items[index + 1].isGroupedSession
-            let isHovered = hoveredFolderRows.values.contains(folder)
-            UnevenRoundedRectangle(
-                topLeadingRadius: isTop ? 8 : 0,
-                bottomLeadingRadius: isBottom ? 8 : 0,
-                bottomTrailingRadius: isBottom ? 8 : 0,
-                topTrailingRadius: isTop ? 8 : 0
+        switch content {
+        case .section(let section):
+            Text(section.title.uppercased())
+                .font(.system(size: 10.5, weight: .bold))
+                .tracking(1)
+                .foregroundStyle(mutedColor)
+                .frame(height: 14)
+                .padding(.leading, isNotch ? 2 : 10)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isNotch ? .topLeading : .leading)
+                .accessibilityLabel(section.title)
+                .accessibilityAddTraits(.isHeader)
+
+        case .waiting(let item):
+            if let session = contents.session(item.id) {
+                WaitingSessionRow(
+                    item: MenuRepositorySessionPresentation(session: session, shortID: item.shortID),
+                    showsShortID: ambiguousWaits.contains(item.id),
+                    focus: sessionFocus,
+                    actions: sessionActions
+                )
+            }
+
+        case .folder(let folder):
+            SessionFolderRow(
+                folder: folder,
+                repeatsName: repeatedNames.contains(folder.project),
+                contents: contents,
+                focus: sessionFocus,
+                actions: sessionActions,
+                card: card
             )
-            .fill(Color.primary.opacity(isHovered ? 0.1 : 0.05))
+
+        case .hold(let id):
+            if let hold = contents.hold(id) {
+                HoldRowView(hold: hold)
+            }
         }
     }
 
-    private var boardItems: [MenuRepositoryLayoutItem] {
-        let items = MenuBoardLayoutPolicy.items(
-            waiting: model.sessions.filter(\.isWaiting),
-            groups: model.sessionGroups,
-            holds: model.holdRows,
-            expandedRepositoryID: expandedRepositoryID
+    @ViewBuilder
+    private func sessionCard(_ anchors: [String: Anchor<CGRect>]) -> some View {
+        GeometryReader { proxy in
+            if let id = card.selectedID, let anchor = anchors[id],
+               let session = boardContents.session(id),
+               let slot = boardPlan?.slot(id) {
+                let placement = cardPlacement(button: proxy[anchor], in: proxy.size, session: session, slot: slot)
+                SessionCardView(
+                    session: session,
+                    shortID: slot.shortID,
+                    placement: placement,
+                    isStopFocused: focus == .stopTracking(id),
+                    actions: sessionActions,
+                    onHover: { card.pointerOnCard($0) }
+                )
+                .offset(x: placement.frame.minX, y: placement.frame.minY)
+                .onChange(of: placement, initial: true) { card.cardFrame = placement.frame }
+            }
+        }
+    }
+
+    private func cardPlacement(
+        button: CGRect,
+        in size: CGSize,
+        session: MenuSessionPresentation,
+        slot: SessionButtonSlot
+    ) -> SessionCardPlacement {
+        SessionCardPlacement(
+            button: button,
+            surface: surface,
+            contentSize: size,
+            height: SessionCardView.height(for: session, on: surface),
+            prefersAbove: boardPlan?.hasLine(below: slot.id) ?? false
         )
-        return MenuBoardSurfacePolicy.items(items, on: surface)
     }
 
-    private var repositoryStructure: [String] {
-        model.sessionGroups.map { "\($0.id)\u{1F}\($0.sessions.count)" }
+    private var boardContents: MenuBoardContents {
+        MenuBoardContents(sessions: model.sessions, idle: model.idleSessions, holds: model.holdRows)
     }
 
-    private func updateExpansionState() {
-        let state = MenuRepositoryExpansionPolicy.updatedState(
-            current: MenuRepositoryExpansionState(
-                expandedRepositoryID: expandedRepositoryID,
-                initialized: initializedExpansion
+    private var boardPlan: MenuBoardPlan? {
+        openPlan ?? (model.hasLoadedSessionSnapshot ? makeBoardPlan() : nil)
+    }
+
+    private func makeBoardPlan() -> MenuBoardPlan {
+        MenuBoardPlan(
+            items: MenuBoardLayoutPolicy.items(
+                waiting: model.sessions.filter(\.isWaiting),
+                groups: model.sessionGroups,
+                idle: model.idleSessions,
+                holds: model.holdRows,
+                order: model.sessionOrder
             ),
-            hasLoadedSnapshot: model.hasLoadedSessionSnapshot,
-            groups: model.sessionGroups
+            surface: surface,
+            measure: SessionTextMeasure.width
         )
-        expandedRepositoryID = state.expandedRepositoryID
-        initializedExpansion = state.initialized
     }
 
-    private func toggle(_ repositoryID: String) {
-        withAnimation(reduceMotion ? nil : .snappy) {
-            expandedRepositoryID = MenuRepositoryExpansionPolicy.toggle(
-                current: expandedRepositoryID,
-                requested: repositoryID
-            )
+    private func surfaceOpened() {
+        guard openPlan == nil, model.hasLoadedSessionSnapshot else { return }
+        let plan = makeBoardPlan()
+        openPlan = plan
+#if DEBUG
+        if let id = DesignPreviewSession.selectedID(in: plan) { card.show(id, fromKeyboard: true) }
+#endif
+    }
+
+    private func surfaceClosed() {
+        openPlan = nil
+        card.dismiss()
+    }
+
+    private var sessionFocus: SessionFocus {
+        SessionFocus(keyboard: $focus, accessibility: $accessibilityFocus)
+    }
+
+    private var sessionActions: SessionActions {
+        SessionActions(
+            open: { open($0) },
+            showDetails: { card.showDetails($0.id) },
+            stopTracking: { stopTracking($0) }
+        )
+    }
+
+    private func focusChanged(from old: MenuFocus?, to new: MenuFocus?, scroll: ScrollViewProxy) {
+        if let id = new?.sessionID {
+            scroll.scrollTo(MenuFocus.open(id))
+            card.focusChanged(to: new, showsCard: boardPlan?.slot(id) != nil)
+        } else {
+            card.focusChanged(to: new, showsCard: false)
+            if new == nil, let id = old?.sessionID { restoreFocus(afterRemoving: id) }
         }
+    }
+
+    private func restoreFocus(afterRemoving id: String) {
+        let contents = boardContents
+        guard let plan = boardPlan, contents.session(id) == nil else { return }
+        let target = plan.focusSuccessor(of: id, in: contents).map(MenuFocus.open) ?? .enabledSwitch
+        if focus == nil || focus?.sessionID == id { focus = target }
+        if accessibilityFocus?.sessionID == id { accessibilityFocus = target }
+    }
+
+    private func boardContentsChanged() {
+        let contents = boardContents
+        if let id = card.selectedID, contents.session(id) == nil { card.dismiss() }
+        for id in [focus?.sessionID, accessibilityFocus?.sessionID].compactMap({ $0 }) {
+            restoreFocus(afterRemoving: id)
+        }
+    }
+
+    private func open(_ session: MenuSessionPresentation) {
+        guard let pid = SessionActivationPolicy.agentPID(for: session, in: model.sessions + model.idleSessions)
+        else { return }
+        card.dismiss()
+        model.bringSessionForward(agentPID: pid)
+        dismissSurface?()
     }
 
     private func stopTracking(_ session: MenuSessionPresentation) {
+        card.dismiss()
         model.stopTrackingSession(id: session.id, toolID: session.toolID)
     }
 
@@ -913,203 +976,6 @@ private struct NoticeRowChrome: ViewModifier {
     }
 }
 
-private struct RepositoryGroupRowView: View {
-    let group: MenuRepositoryPresentation
-    let isExpanded: Bool
-    let highlightsOnHover: Bool
-    let onToggle: () -> Void
-    @Environment(\.menuSurface) private var surface
-
-    var body: some View {
-        Button(action: onToggle) {
-            HStack(spacing: 10) {
-                Image(systemName: "folder")
-                    .foregroundStyle(surface == .notch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
-                    .frame(width: 20)
-                    .accessibilityHidden(true)
-
-                Text(group.project)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(surface == .notch ? Color.white : SnoozyColors.ink)
-                    .lineLimit(1)
-
-                Spacer(minLength: 8)
-
-                if !isExpanded {
-                    HStack(spacing: 3) {
-                        ForEach(agentIDs, id: \.self) { toolID in
-                            AgentLogoWell(toolID: toolID, side: 20)
-                        }
-                    }
-                }
-
-                Text(group.sessionCountText)
-                    .font(.system(size: 12))
-                    .foregroundStyle(surface == .notch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(surface == .notch ? SnoozyColors.notchFaint : SnoozyColors.tertiaryText)
-                    .rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .frame(width: 12)
-                    .accessibilityHidden(true)
-            }
-            .padding(.horizontal, surface == .notch ? 12 : 10)
-            .frame(height: RowMetrics.repositoryHeaderHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .popoverHoverHighlight(highlightsOnHover)
-        .background {
-            if surface == .notch, !isExpanded {
-                RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow)
-            }
-        }
-        .accessibilityLabel(
-            "\(group.project) folder at \(group.id), \(group.sessionCountText), \(group.summaryText), \(isExpanded ? "expanded" : "collapsed")"
-        )
-        .accessibilityHint(isExpanded ? "Collapse sessions" : "Expand sessions")
-    }
-
-    private var agentIDs: [String] {
-        var seen: Set<String> = []
-        return group.sessions.map(\.session.toolID).filter { seen.insert($0).inserted }
-    }
-}
-
-private struct SessionRowView: View {
-    let session: MenuSessionPresentation
-    let isGrouped: Bool
-    let shortID: String?
-    let onOpen: (() -> Void)?
-    let onStopTracking: () -> Void
-    @Environment(\.menuSurface) private var surface
-    @State private var isHovered = false
-
-    private var isNotch: Bool { surface == .notch }
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Group {
-                if let onOpen {
-                    Button(action: onOpen) {
-                        summary
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Show this session's app")
-                } else {
-                    summary
-                }
-            }
-
-            ZStack(alignment: .trailing) {
-                activeTime
-                    .opacity(isHovered ? 0 : 1)
-                Button(action: onStopTracking) {
-                    Image(systemName: "eye.slash")
-                        .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
-                        .frame(width: 24, height: 22)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help("Stop watching this session")
-                .opacity(isHovered ? 1 : 0)
-                .allowsHitTesting(isHovered)
-                .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, isNotch ? 12 : 10)
-        .frame(height: isGrouped ? RowMetrics.groupedSessionHeight : RowMetrics.sessionHeight)
-        .background { rowBackground }
-        .onHover { isHovered = $0 }
-        .contextMenu {
-            if let onOpen {
-                Button("Show Session’s App", action: onOpen)
-            }
-            Button("Stop Watching", action: onStopTracking)
-        }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityAddTraits(onOpen == nil ? [] : .isButton)
-        .accessibilityHint(onOpen == nil ? "" : "Shows the app running this session")
-        .accessibilityOpenAction(onOpen)
-        .accessibilityAction(named: "Stop Watching", onStopTracking)
-    }
-
-    @ViewBuilder
-    private var rowBackground: some View {
-        let hoverLift = isHovered && onOpen != nil
-        let shape = RoundedRectangle(cornerRadius: isNotch ? 12 : 10, style: .continuous)
-        if session.isWaiting {
-            shape
-                .fill(SnoozyColors.needsYouFill)
-                .overlay(shape.fill(Color.primary.opacity(hoverLift ? 0.05 : 0)))
-                .overlay(shape.strokeBorder(SnoozyColors.needsYouStroke, lineWidth: 0.5))
-        } else if isNotch, !isGrouped {
-            shape.fill(hoverLift ? Color.white.opacity(0.11) : SnoozyColors.notchRow)
-        } else if hoverLift {
-            shape.fill(Color.primary.opacity(0.08))
-        }
-    }
-
-    private var summary: some View {
-        HStack(spacing: 10) {
-            AgentLogoWell(toolID: session.toolID, side: isGrouped ? 26 : 32)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(isGrouped ? session.toolName : session.project)
-                    .font(.system(size: 13.5, weight: .semibold))
-                    .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
-                    .lineLimit(1)
-                    .frame(height: 18)
-                HStack(spacing: 5) {
-                    StatusDot(color: dotColor, size: 6)
-                    Text(subtitle)
-                        .font(.system(size: 12))
-                        .foregroundStyle(subtitleColor)
-                        .lineLimit(1)
-                        .contentTransition(.opacity)
-                }
-                .frame(height: 17)
-            }
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var subtitle: String {
-        let isMonitoringState = session.isMonitoring || (!session.isWorking && !session.isWaiting)
-        return isGrouped || isMonitoringState
-            ? session.stateText
-            : "\(session.toolName) · \(session.stateText)"
-    }
-
-    private var dotColor: Color {
-        if session.isWaiting { return SnoozyColors.orange }
-        return session.isWorking ? SnoozyColors.connected : SnoozyColors.quietGrey
-    }
-
-    private var subtitleColor: Color {
-        if session.isWaiting { return SnoozyColors.needsYouText }
-        return isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText
-    }
-
-    private var activeTime: some View {
-        Text(session.activeTimeText)
-            .font(.system(size: 12).monospacedDigit())
-            .foregroundStyle(isNotch ? SnoozyColors.notchFaint : SnoozyColors.tertiaryText)
-            .lineLimit(1)
-            .help("Active for \(session.activeTimeText)")
-    }
-
-    private var accessibilityLabel: String {
-        if let shortID {
-            return "\(session.toolName), folder \(session.repositoryID), session \(shortID), \(session.accessibilityState), accumulated active time \(session.activeTimeText)"
-        }
-        return "\(session.toolName), folder \(session.repositoryID), single session, \(session.accessibilityState), accumulated active time \(session.activeTimeText)"
-    }
-}
-
 private struct HoldRowView: View {
     let hold: MenuHoldPresentation
     @Environment(\.menuSurface) private var surface
@@ -1147,14 +1013,14 @@ private struct HoldRowView: View {
                 .help("Holding for \(hold.elapsedText)")
         }
         .padding(.horizontal, isNotch ? 12 : 10)
-        .frame(height: RowMetrics.sessionHeight)
+        .frame(height: MenuBoardMetrics.rowHeight)
         .background {
             if isNotch {
                 RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow)
             }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(hold.title), \(hold.subtitle), active for \(hold.elapsedText)")
+        .accessibilityLabel("\(hold.title), \(hold.subtitle), active for \(hold.elapsedTime.spoken)")
     }
 }
 
@@ -1164,7 +1030,8 @@ private func previewSession(
     state: SessionState = .working,
     cwd: String,
     updatedAt: Date,
-    activeTime: TimeInterval = 300
+    activeTime: TimeInterval = 300,
+    pid: Int32? = nil
 ) -> SessionRecord {
     SessionRecord(
         id: id,
@@ -1172,7 +1039,7 @@ private func previewSession(
         state: state,
         detail: state == .working ? "running-command" : nil,
         cwd: cwd,
-        pid: nil,
+        pid: pid,
         updatedAt: updatedAt,
         lastEvent: state == .working ? "PreToolUse" : "Stop",
         startedAt: updatedAt.addingTimeInterval(-activeTime),
@@ -1220,40 +1087,35 @@ private func previewSession(
         ], now: now))
 }
 
-#Preview("Five mixed sessions — four-row window") {
+#Preview("Six sessions in one folder — two lines") {
     let now = Date()
     MenuBarContentView()
-        .environmentObject(LetItBrewAppModel.preview(sessions: (0..<5).map { index in
+        .environmentObject(LetItBrewAppModel.preview(sessions: (0..<6).map { index in
             previewSession(
-                id: "shared-\(index)",
+                id: "shared-100\(index)",
                 tool: index.isMultiple(of: 2) ? "codex" : "claude",
                 cwd: "/Projects/shared",
-                updatedAt: now.addingTimeInterval(TimeInterval(-index))
+                updatedAt: now.addingTimeInterval(TimeInterval(-index)),
+                activeTime: TimeInterval(300 + index * 60),
+                pid: ProcessInfo.processInfo.processIdentifier
             )
         }, now: now))
 }
 
-#Preview("Two multi-session folders — newest expands") {
+#Preview("Long names, no known process — dark") {
     let now = Date()
     MenuBarContentView()
         .environmentObject(LetItBrewAppModel.preview(sessions: [
             previewSession(
-                id: "newest-codex", tool: "codex",
-                cwd: "/Projects/newest", updatedAt: now
+                id: "long-7f3a", tool: "copilot",
+                cwd: "/Projects/a-very-long-folder-name-for-one-project", updatedAt: now, activeTime: 37_260
             ),
             previewSession(
-                id: "newest-claude", tool: "claude",
-                cwd: "/Projects/newest", updatedAt: now.addingTimeInterval(-1)
-            ),
-            previewSession(
-                id: "older-codex", tool: "codex",
-                cwd: "/Projects/older", updatedAt: now.addingTimeInterval(-20)
-            ),
-            previewSession(
-                id: "older-claude", tool: "claude",
-                cwd: "/Projects/older", updatedAt: now.addingTimeInterval(-21)
+                id: "long-c5b0", tool: "an agent with a long name of its own", state: .waiting,
+                cwd: "/Projects/a-very-long-folder-name-for-one-project", updatedAt: now.addingTimeInterval(-1)
             ),
         ], now: now))
+        .preferredColorScheme(.dark)
 }
 
 #Preview("Same folder name — separate full paths") {

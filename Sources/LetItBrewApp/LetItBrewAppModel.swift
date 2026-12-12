@@ -221,6 +221,7 @@ final class LetItBrewAppModel: ObservableObject {
     @Published private(set) var sessions: [MenuSessionPresentation] = []
     @Published private(set) var hasLoadedSessionSnapshot = false
     @Published private(set) var sessionGroups: [MenuRepositoryPresentation] = []
+    @Published private(set) var idleSessions: [MenuSessionPresentation] = []
     @Published private(set) var holdRows: [MenuHoldPresentation] = []
     @Published private(set) var presentationState: LetItBrewPresentationState = .idle
     @Published private(set) var reason = "Your Mac can sleep"
@@ -412,6 +413,7 @@ final class LetItBrewAppModel: ObservableObject {
     private var personalLowPowerSources: Set<PowerModeSource> = []
     private var requestedSystemHold = false
     private var awakeStretch = AwakeStretch()
+    private(set) var sessionOrder: [String] = []
     private var isDesignPreview = false
     private var phoneAlertHoldGrace = PhoneAlertHoldGrace()
     private var phoneAlertGraceSends: (generation: Int, tasks: [Task<Void, Never>]) = (0, [])
@@ -2301,23 +2303,29 @@ final class LetItBrewAppModel: ObservableObject {
         )
 
         let familyEdges = MonitoringLease.latestEdges(liveSessions)
+        let inputs = liveSessions.map {
+            Self.menuInput(
+                $0,
+                runningApprovals: runningApprovals,
+                now: snapshot.now,
+                familyEdges: familyEdges,
+                monitoringHoldLimit: settings.monitoringHoldLimit
+            )
+        }
         let nextSessions = MenuSessionPresentationPolicy.rows(
-            from: liveSessions.map {
-                Self.menuInput(
-                    $0,
-                    runningApprovals: runningApprovals,
-                    now: snapshot.now,
-                    familyEdges: familyEdges,
-                    monitoringHoldLimit: settings.monitoringHoldLimit
-                )
-            },
-            now: snapshot.now,
-            previousIDs: sessions.map(\.id)
+            from: inputs, now: snapshot.now, previousIDs: sessionOrder
         )
+        let nextIdleSessions = MenuSessionPresentationPolicy.idleRows(
+            from: inputs, now: snapshot.now, previousIDs: sessionOrder
+        )
+        sessionOrder = MenuSessionPresentationPolicy
+            .ordered(nextSessions + nextIdleSessions, previousIDs: sessionOrder)
+            .map(\.id)
         publishIfChanged(\.sessionGroups, MenuRepositoryPresentationPolicy.groups(
             from: nextSessions.filter { !$0.isWaiting },
             previousIDs: sessionGroups.map(\.id)
         ))
+        publishIfChanged(\.idleSessions, nextIdleSessions)
         publishIfChanged(\.sessions, nextSessions)
         publishIfChanged(\.holdRows, MenuHoldPresentationPolicy.rows(from: snapshot.holds, now: snapshot.now))
         pauseController.expireManualSession(at: snapshot.now)

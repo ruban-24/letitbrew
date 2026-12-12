@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import LetItBrewCore
 
@@ -136,7 +137,7 @@ public struct MenuSessionPresentation: Identifiable, Equatable, Sendable {
     public let project: String
     public let repositoryID: String
     public let stateText: String
-    public let activeTimeText: String
+    public let activeTime: MenuDurationText
     public let updatedAt: Date
     public let isWaiting: Bool
     public let isWorking: Bool
@@ -144,6 +145,9 @@ public struct MenuSessionPresentation: Identifiable, Equatable, Sendable {
     public let agentPID: Int32?
     public let state: MenuSessionState
     public let waitingSince: Date?
+    public let waitingTime: MenuDurationText?
+
+    public var activeTimeText: String { activeTime.text }
 
     public var accessibilityState: String {
         stateText
@@ -154,15 +158,20 @@ public struct MenuRepositorySessionPresentation: Identifiable, Equatable, Sendab
     public let session: MenuSessionPresentation
     public let shortID: String
 
+    public init(session: MenuSessionPresentation, shortID: String) {
+        self.session = session
+        self.shortID = shortID
+    }
+
     public var id: String { session.id }
 }
 
 public struct MenuRepositoryPresentation: Identifiable, Equatable, Sendable {
     public let id: String
     public let project: String
-    public let summaryText: String
-    public let sessionCountText: String
     public let sessions: [MenuRepositorySessionPresentation]
+
+    public var isQuiet: Bool { !sessions.contains { $0.session.isWorking } }
 }
 
 public enum MenuBoardSection: String, Equatable, Sendable {
@@ -175,88 +184,79 @@ public enum MenuBoardSection: String, Equatable, Sendable {
 public enum MenuRepositoryLayoutItem: Identifiable, Equatable, Sendable {
     public enum ID: Hashable, Sendable {
         case section(MenuBoardSection)
-        case header(String)
-        case session(String)
+        case waiting(String)
+        case folder(String)
         case hold(Int32)
     }
 
     case section(MenuBoardSection)
-    case header(MenuRepositoryPresentation)
+    case waiting(MenuRepositorySessionPresentation)
+    case folder(MenuRepositoryPresentation)
     case hold(MenuHoldPresentation)
-    case session(MenuRepositorySessionPresentation, displaysShortID: Bool, isGrouped: Bool)
 
     public var id: ID {
         switch self {
         case .section(let section): .section(section)
-        case .header(let group): .header(group.id)
-        case .session(let item, _, _): .session(item.id)
+        case .waiting(let session): .waiting(session.id)
+        case .folder(let folder): .folder(folder.id)
         case .hold(let hold): .hold(hold.id)
         }
-    }
-
-    public var shortSessionID: String? {
-        switch self {
-        case .section, .header, .hold: nil
-        case .session(let item, let displaysShortID, _):
-            displaysShortID ? item.shortID : nil
-        }
-    }
-
-    public var groupedProject: String? {
-        switch self {
-        case .section, .header, .hold: nil
-        case .session(let item, let displaysShortID, _):
-            displaysShortID ? item.session.project : nil
-        }
-    }
-
-    public var isSession: Bool {
-        if case .session = self { return true }
-        return false
-    }
-
-    public var isGroupedSession: Bool {
-        if case .session(_, _, isGrouped: true) = self { return true }
-        return false
     }
 }
 
 public enum MenuSessionPresentationPolicy {
     public static func rows(
         from inputs: [SessionMenuInput],
-        now _: Date,
+        now: Date,
         previousIDs: [String] = []
     ) -> [MenuSessionPresentation] {
+        ordered(inputs.filter(\.state.isListed).map { presentation(of: $0, now: now) }, previousIDs: previousIDs)
+    }
+
+    public static func idleRows(
+        from inputs: [SessionMenuInput],
+        now: Date,
+        previousIDs: [String] = [],
+        isAlive: (Int32) -> Bool = { KillZeroLiveness().isAlive(pid: $0) }
+    ) -> [MenuSessionPresentation] {
+        let idle = inputs.filter { $0.state == .idle && $0.agentPID.map(isAlive) != false }
+        return ordered(idle.map { presentation(of: $0, now: now) }, previousIDs: previousIDs)
+    }
+
+    public static func ordered(
+        _ rows: [MenuSessionPresentation],
+        previousIDs: [String]
+    ) -> [MenuSessionPresentation] {
         let ranks = Dictionary(uniqueKeysWithValues: previousIDs.enumerated().map { ($1, $0) })
-        return inputs
-            .filter { $0.state.isListed }
-            .map { input in
-                MenuSessionPresentation(
-                id: input.id,
-                toolID: input.tool.lowercased(),
-                toolName: displayTool(input.tool),
-                project: input.project.isEmpty ? "Unknown project" : input.project,
-                repositoryID: input.repositoryPath,
-                stateText: input.state.text,
-                activeTimeText: duration(input.activeWorkingTime),
-                updatedAt: input.updatedAt,
-                isWaiting: input.state.isWaiting,
-                isWorking: input.state.isWorking,
-                isMonitoring: input.state == .monitoring,
-                agentPID: input.agentPID,
-                state: input.state,
-                waitingSince: input.waitingSince
-            )
+        return rows.sorted {
+            let lhsRank = ranks[$0.id] ?? .max
+            let rhsRank = ranks[$1.id] ?? .max
+            if lhsRank != rhsRank { return lhsRank < rhsRank }
+            if $0.updatedAt != $1.updatedAt {
+                return $0.updatedAt > $1.updatedAt
             }
-            .sorted {
-                let lhsRank = ranks[$0.id] ?? .max
-                let rhsRank = ranks[$1.id] ?? .max
-                if lhsRank != rhsRank { return lhsRank < rhsRank }
-                if $0.updatedAt != $1.updatedAt {
-                    return $0.updatedAt > $1.updatedAt
-                }
-                return $0.id < $1.id
-            }
+            return $0.id < $1.id
+        }
+    }
+
+    private static func presentation(of input: SessionMenuInput, now: Date) -> MenuSessionPresentation {
+        MenuSessionPresentation(
+            id: input.id,
+            toolID: input.tool.lowercased(),
+            toolName: displayTool(input.tool),
+            project: input.project.isEmpty ? "Unknown project" : input.project,
+            repositoryID: input.repositoryPath,
+            stateText: input.state.text,
+            activeTime: MenuDurationText(input.activeWorkingTime),
+            updatedAt: input.updatedAt,
+            isWaiting: input.state.isWaiting,
+            isWorking: input.state.isWorking,
+            isMonitoring: input.state == .monitoring,
+            agentPID: input.agentPID,
+            state: input.state,
+            waitingSince: input.waitingSince,
+            waitingTime: input.waitingSince.map { MenuDurationText(now.timeIntervalSince($0)) }
+        )
     }
 
     private static func displayTool(_ tool: String) -> String {
@@ -265,21 +265,6 @@ public enum MenuSessionPresentationPolicy {
 
         return AgentID(rawValue: trimmedTool.lowercased())?.displayName
             ?? trimmedTool.capitalized
-    }
-
-    static func duration(_ interval: TimeInterval) -> String {
-        let totalSeconds = max(0, Int(interval))
-        if totalSeconds < 60 { return "<1m" }
-        let totalMinutes = totalSeconds / 60
-        if totalMinutes < 60 { return "\(totalMinutes)m" }
-        let totalHours = totalMinutes / 60
-        let remainingMinutes = totalMinutes % 60
-        if totalHours < 24 {
-            return remainingMinutes == 0
-                ? "\(totalHours)h"
-                : "\(totalHours)h \(remainingMinutes)m"
-        }
-        return "\(totalHours / 24)d"
     }
 }
 
@@ -295,8 +280,6 @@ public enum MenuRepositoryPresentationPolicy {
                 return MenuRepositoryPresentation(
                     id: repositoryID,
                     project: sessions.first?.project ?? "Unknown project",
-                    summaryText: summary(for: sessions),
-                    sessionCountText: sessionCount(for: sessions),
                     sessions: sessions.map {
                         MenuRepositorySessionPresentation(
                             session: $0,
@@ -313,7 +296,7 @@ public enum MenuRepositoryPresentationPolicy {
             }
     }
 
-    private static func groupOrder(
+    static func groupOrder(
         _ lhs: MenuRepositoryPresentation,
         _ rhs: MenuRepositoryPresentation
     ) -> Bool {
@@ -323,70 +306,48 @@ public enum MenuRepositoryPresentationPolicy {
         return lhs.id < rhs.id
     }
 
-    private static func sessionCount(for sessions: [MenuSessionPresentation]) -> String {
-        let waiting = sessions.count(where: \.isWaiting)
-        let monitoring = sessions.count(where: \.isMonitoring)
-        let working = sessions.count(where: \.isWorking) - monitoring
-        let quiet = sessions.count - waiting - working - monitoring
-        return [
-            working > 0 ? "\(working) working" : nil,
-            monitoring > 0 ? "\(monitoring) monitoring" : nil,
-            waiting > 0 ? "\(waiting) waiting" : nil,
-            quiet > 0 ? "\(quiet) not reporting" : nil,
-        ].compactMap { $0 }.joined(separator: " · ")
-    }
-
-    private static func summary(for sessions: [MenuSessionPresentation]) -> String {
-        Dictionary(grouping: sessions, by: \.toolName)
-            .map { name, sessions in (name, sessions.count) }
-            .sorted { lhs, rhs in
-                let lhsRank = agentRank(lhs.0)
-                let rhsRank = agentRank(rhs.0)
-                if lhsRank != rhsRank { return lhsRank < rhsRank }
-                return lhs.0 < rhs.0
-            }
-            .map { "\($0.1) \($0.0)" }
-            .joined(separator: " · ")
-    }
-
-    private static func agentRank(_ name: String) -> Int {
-        AgentID.allCases.firstIndex { $0.displayName == name } ?? .max
-    }
-
     static func uniqueShortIDs(for ids: [String]) -> [String: String] {
         var result: [String: String] = [:]
-        for id in ids {
-            var length = min(8, id.count)
-            while length < id.count,
-                  ids.contains(where: {
-                      $0 != id && $0.prefix(length) == id.prefix(length)
-                  }) {
-                length += 1
+        var used: Set<String> = []
+        let ordered = ids.sorted()
+        for id in ordered {
+            let ending = nativeEnding(of: id)
+            if ending.count == 4, used.insert(ending.lowercased()).inserted {
+                result[id] = ending
             }
-            result[id] = String(id.prefix(length))
+        }
+        for id in ordered where result[id] == nil {
+            var value = SHA256.hash(data: Data(id.utf8)).prefix(2).reduce(UInt16(0)) { $0 << 8 | UInt16($1) }
+            while !used.insert(hexadecimal(value)).inserted { value &+= 1 }
+            result[id] = hexadecimal(value)
         }
         return result
     }
+
+    private static func nativeEnding(of id: String) -> String {
+        let record = HookRecordID(encoded: id)
+        let native = record.map { $0.childID ?? $0.parentID } ?? id
+        return String(native.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.suffix(4))
+    }
+
+    private static func hexadecimal(_ value: UInt16) -> String {
+        let digits = String(value, radix: 16)
+        return String(repeating: "0", count: 4 - digits.count) + digits
+    }
 }
 
-public enum MenuRepositoryLayoutPolicy {
-    public static func items(
-        for group: MenuRepositoryPresentation,
-        isExpanded: Bool
-    ) -> [MenuRepositoryLayoutItem] {
-        guard group.sessions.count > 1 || isExpanded else {
-            return group.sessions.map {
-                .session($0, displaysShortID: false, isGrouped: false)
-            }
-        }
+public enum SessionTiePolicy {
+    private struct Key: Hashable {
+        let repositoryID: String
+        let toolID: String
+        let time: String
+    }
 
-        var items: [MenuRepositoryLayoutItem] = [.header(group)]
-        if isExpanded {
-            items.append(contentsOf: group.sessions.map {
-                .session($0, displaysShortID: true, isGrouped: true)
-            })
+    public static func tiedIDs(in sessions: [MenuSessionPresentation]) -> Set<String> {
+        let matches = Dictionary(grouping: sessions.filter { !$0.isWaiting }) {
+            Key(repositoryID: $0.repositoryID, toolID: $0.toolID, time: $0.activeTimeText)
         }
-        return items
+        return Set(matches.values.filter { $0.count > 1 }.joined().map(\.id))
     }
 }
 
@@ -394,7 +355,9 @@ public struct MenuHoldPresentation: Identifiable, Equatable, Sendable {
     public let id: Int32
     public let title: String
     public let subtitle: String
-    public let elapsedText: String
+    public let elapsedTime: MenuDurationText
+
+    public var elapsedText: String { elapsedTime.text }
 }
 
 public enum MenuHoldPresentationPolicy {
@@ -404,7 +367,7 @@ public enum MenuHoldPresentationPolicy {
                 id: $0.pid,
                 title: "Holding · \($0.label)",
                 subtitle: "Command",
-                elapsedText: MenuSessionPresentationPolicy.duration(now.timeIntervalSince($0.startedAt))
+                elapsedTime: MenuDurationText(now.timeIntervalSince($0.startedAt))
             )
         }
     }
@@ -414,131 +377,56 @@ public enum MenuBoardLayoutPolicy {
     public static func items(
         waiting: [MenuSessionPresentation],
         groups: [MenuRepositoryPresentation],
+        idle: [MenuSessionPresentation] = [],
         holds: [MenuHoldPresentation] = [],
-        expandedRepositoryID: String?
+        order: [String] = []
     ) -> [MenuRepositoryLayoutItem] {
-        var folderSessionIDs: [String: [String]] = [:]
-        for group in groups {
-            folderSessionIDs[group.id, default: []] += group.sessions.map(\.id)
-        }
-        for session in waiting {
-            folderSessionIDs[session.repositoryID, default: []].append(session.id)
-        }
-        let shortIDs = folderSessionIDs.values.reduce(into: [String: String]()) { result, ids in
-            result.merge(MenuRepositoryPresentationPolicy.uniqueShortIDs(for: ids)) { $1 }
-        }
-        func sharesFolder(_ repositoryID: String) -> Bool {
-            (folderSessionIDs[repositoryID]?.count ?? 0) > 1
+        let idle = waiting.isEmpty && groups.isEmpty ? [] : idle
+        let active = groups.flatMap { $0.sessions.map(\.session) }
+        let shortIDs = Dictionary(grouping: waiting + active + idle, by: \.repositoryID).values
+            .reduce(into: [String: String]()) { result, sessions in
+                result.merge(MenuRepositoryPresentationPolicy.uniqueShortIDs(for: sessions.map(\.id))) { $1 }
+            }
+        func named(_ session: MenuSessionPresentation) -> MenuRepositorySessionPresentation {
+            MenuRepositorySessionPresentation(session: session, shortID: shortIDs[session.id] ?? session.id)
         }
 
-        let agents = groups.flatMap {
-            MenuRepositoryLayoutPolicy.items(
-                for: $0,
-                isExpanded: expandedRepositoryID == $0.id
-            )
-        }.map { item -> MenuRepositoryLayoutItem in
-            guard case .session(let session, false, let isGrouped) = item,
-                  sharesFolder(session.session.repositoryID)
-            else { return item }
-            return .session(
-                MenuRepositorySessionPresentation(
-                    session: session.session,
-                    shortID: shortIDs[session.id] ?? session.shortID
-                ),
-                displaysShortID: true,
-                isGrouped: isGrouped
-            )
+        var idleByFolder = Dictionary(grouping: idle, by: \.repositoryID)
+        let merged = groups.map { group in
+            let sessions = group.sessions.map(\.session) + (idleByFolder.removeValue(forKey: group.id) ?? [])
+            return folder(sessions, id: group.id, project: group.project, order: order, named: named)
         }
-        let working = agents + holds.map(MenuRepositoryLayoutItem.hold)
-        guard !waiting.isEmpty else { return working }
-
-        var items: [MenuRepositoryLayoutItem] = [.section(.needsYou)]
-        items.append(contentsOf: waiting.map {
-            .session(
-                MenuRepositorySessionPresentation(session: $0, shortID: shortIDs[$0.id] ?? $0.id),
-                displaysShortID: sharesFolder($0.repositoryID),
-                isGrouped: false
-            )
-        })
-        if !working.isEmpty {
-            items.append(.section(.working))
-            items.append(contentsOf: working)
+        let idleOnly = idleByFolder.map { id, sessions in
+            folder(sessions, id: id, project: sessions[0].project, order: order, named: named)
         }
-        return items
-    }
-}
+        let quiet = (merged.filter(\.isQuiet) + idleOnly).sorted(by: MenuRepositoryPresentationPolicy.groupOrder)
+        let working = merged.filter { !$0.isQuiet }.map(MenuRepositoryLayoutItem.folder)
+            + holds.map(MenuRepositoryLayoutItem.hold)
 
-public struct MenuRepositoryExpansionState: Equatable, Sendable {
-    public let expandedRepositoryID: String?
-    public let initialized: Bool
-
-    public init(expandedRepositoryID: String?, initialized: Bool) {
-        self.expandedRepositoryID = expandedRepositoryID
-        self.initialized = initialized
-    }
-}
-
-public enum MenuRepositoryExpansionPolicy {
-    public static func initialExpandedID(
-        in groups: [MenuRepositoryPresentation]
-    ) -> String? {
-        groups.first { $0.sessions.count > 1 }?.id
+        return section(.needsYou, waiting.map { .waiting(named($0)) })
+            + section(.working, working)
+            + quiet.map(MenuRepositoryLayoutItem.folder)
     }
 
-    public static func toggle(current: String?, requested: String) -> String? {
-        current == requested ? nil : requested
-    }
-
-    public static func reconcile(
-        current: String?,
-        groups: [MenuRepositoryPresentation]
-    ) -> String? {
-        guard let current,
-              groups.contains(where: { $0.id == current && !$0.sessions.isEmpty })
-        else { return nil }
-        return current
-    }
-
-    public static func updatedState(
-        current: MenuRepositoryExpansionState,
-        hasLoadedSnapshot: Bool,
-        groups: [MenuRepositoryPresentation]
-    ) -> MenuRepositoryExpansionState {
-        guard hasLoadedSnapshot else { return current }
-        guard current.initialized else {
-            return MenuRepositoryExpansionState(
-                expandedRepositoryID: initialExpandedID(in: groups),
-                initialized: true
-            )
-        }
-        return MenuRepositoryExpansionState(
-            expandedRepositoryID: reconcile(
-                current: current.expandedRepositoryID,
-                groups: groups
-            ),
-            initialized: true
+    private static func folder(
+        _ sessions: [MenuSessionPresentation],
+        id: String,
+        project: String,
+        order: [String],
+        named: (MenuSessionPresentation) -> MenuRepositorySessionPresentation
+    ) -> MenuRepositoryPresentation {
+        MenuRepositoryPresentation(
+            id: id,
+            project: project,
+            sessions: MenuSessionPresentationPolicy.ordered(sessions, previousIDs: order).map(named)
         )
     }
-}
 
-public enum MenuActivityViewportMetrics {
-    public static let sectionHeaderHeight: CGFloat = 4
-    public static let repositoryHeaderHeight: CGFloat = 30
-    public static let sessionHeight: CGFloat = 50
-    public static let groupedSessionHeight: CGFloat = 42
-    public static let maximumHeight: CGFloat = 320
-
-    public static func height(of item: MenuRepositoryLayoutItem) -> CGFloat {
-        switch item {
-        case .section: sectionHeaderHeight
-        case .header: repositoryHeaderHeight
-        case .session: item.isGroupedSession ? groupedSessionHeight : sessionHeight
-        case .hold: sessionHeight
-        }
-    }
-
-    public static func height(for items: [MenuRepositoryLayoutItem]) -> CGFloat {
-        min(items.reduce(CGFloat.zero) { $0 + height(of: $1) }, maximumHeight)
+    private static func section(
+        _ section: MenuBoardSection,
+        _ rows: [MenuRepositoryLayoutItem]
+    ) -> [MenuRepositoryLayoutItem] {
+        rows.isEmpty ? [] : [.section(section)] + rows
     }
 }
 

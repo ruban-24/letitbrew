@@ -49,7 +49,6 @@ private final class NotchIslandPanel: NSPanel {
 final class SnoozyNotchPanel {
     private static let peekDuration: Duration = .seconds(6)
     private static let foldDelay: Duration = .milliseconds(350)
-    private static let escapeKeyCode: UInt16 = 53
 
     private unowned let model: LetItBrewAppModel
     private let ear = NotchEarState()
@@ -358,9 +357,10 @@ final class SnoozyNotchPanel {
         }) { eventMonitors.append(monitor) }
         if let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown, handler: { [weak self] event in
             let folded = MainActor.assumeIsolated {
-                guard let self, event.keyCode == Self.escapeKeyCode, self.island.mode == .open,
+                guard let self, event.keyCode == SessionCardController.escapeKeyCode, self.island.mode == .open,
                       event.window === self.islandPanel
                 else { return false }
+                if self.island.sessionCard?.escape() == true { return true }
                 self.fold(animated: true)
                 return true
             }
@@ -392,7 +392,9 @@ final class SnoozyNotchPanel {
         foldTask?.cancel()
         foldTask = Task { [weak self] in
             try? await Task.sleep(for: Self.foldDelay)
-            guard !Task.isCancelled, let self, !self.pointerInside, !self.panelIsBusy else { return }
+            guard !Task.isCancelled, let self, !self.pointerInside, !self.panelIsBusy,
+                  self.island.sessionCard?.isInUseFromKeyboard != true
+            else { return }
             self.fold(animated: true)
         }
     }

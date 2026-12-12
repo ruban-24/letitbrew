@@ -193,15 +193,13 @@ import LetItBrewCore
     ) == "Agents will not keep your Mac awake")
 }
 
-@Test func sessionRowsAndRepositorySummaryUseAllFourCatalogNames() throws {
+@Test func sessionRowsUseAllFourCatalogNames() {
     let now = Date(timeIntervalSince1970: 10_000)
     let ids = ["claude", "codex", "opencode", "copilot"]
     let rows = MenuSessionPresentationPolicy.rows(from: ids.enumerated().map { index, id in
         input(id: id, tool: id, repositoryPath: "/work/all", updatedAt: now.addingTimeInterval(TimeInterval(-index)))
     }, now: now)
     #expect(rows.map(\.toolName) == ["Claude Code", "Codex", "OpenCode", "GitHub Copilot CLI"])
-    let summary = try #require(MenuRepositoryPresentationPolicy.groups(from: rows).first?.summaryText)
-    #expect(summary == "1 Claude Code · 1 Codex · 1 OpenCode · 1 GitHub Copilot CLI")
 }
 
 @Test func sessionRowsKeepWorkingAndWaitingInputs() {
@@ -237,22 +235,6 @@ import LetItBrewCore
         input(id: "b", state: .waitingForApproval, updatedAt: now),
     ], now: now, previousIDs: first.map(\.id))
     #expect(waiting.map(\.id) == ["b", "a"])
-}
-
-@Test func groupCountsSeparateWorkingFromWaiting() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let mixed = try #require(group(repositoryPath: "/work/app", sessions: [
-        input(id: "a", updatedAt: now),
-        input(id: "b", state: .waitingForAnswer, updatedAt: now),
-        input(id: "c", state: .waitingForApproval, updatedAt: now),
-    ], now: now))
-    #expect(mixed.sessionCountText == "1 working · 2 waiting")
-
-    let waitingOnly = try #require(group(repositoryPath: "/work/app", sessions: [
-        input(id: "a", state: .waitingForAnswer, updatedAt: now),
-        input(id: "b", state: .waitingForApproval, updatedAt: now),
-    ], now: now))
-    #expect(waitingOnly.sessionCountText == "2 waiting")
 }
 
 @Test func rowsCarryTheAgentProcessForBringingItsAppForward() {
@@ -305,11 +287,9 @@ import LetItBrewCore
             input(id: "unknown", tool: tool, repositoryPath: "/work/unknown", updatedAt: now)
         ], now: now)
         let row = try #require(rows.first)
-        let group = try #require(MenuRepositoryPresentationPolicy.groups(from: rows).first)
 
         #expect(row.toolID == expectedToolID)
         #expect(row.toolName == "Unknown agent")
-        #expect(group.summaryText == "1 Unknown agent")
     }
 }
 
@@ -380,7 +360,7 @@ import LetItBrewCore
     ))
 }
 
-@Test func repositoryGroupsUseAgentMixWorkingCountAndCollisionSafeShortIDs() throws {
+@Test func repositoryGroupsNameTheirFolderAndGiveEachSessionAShortID() throws {
     let now = Date(timeIntervalSince1970: 10_000)
     let rows = MenuSessionPresentationPolicy.rows(from: [
         input(id: "5279876d-6100", tool: "codex", project: "letitbrew",
@@ -395,34 +375,10 @@ import LetItBrewCore
 
     #expect(group.id == "/Users/me/code/letitbrew")
     #expect(group.project == "letitbrew")
-    #expect(group.summaryText == "1 Claude Code · 2 Codex")
-    #expect(group.sessionCountText == "3 working")
-    #expect(group.sessions.map(\.shortID) == ["5279876d", "94eea3c2", "a211c7f4"])
+    #expect(group.sessions.map(\.shortID) == ["6100", "9000", "2200"])
 }
 
-@Test func repositoryGroupUsesSingularWorkingCopyAndOrdersUnknownAgentsAlphabetically() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let single = try #require(group(
-        repositoryPath: "/work/single",
-        sessions: [input(id: "single", repositoryPath: "/work/single", updatedAt: now)],
-        now: now
-    ))
-    let mixed = try #require(group(
-        repositoryPath: "/work/mixed",
-        sessions: [
-            input(id: "codex", tool: "codex", repositoryPath: "/work/mixed", updatedAt: now),
-            input(id: "claude", tool: "claude", repositoryPath: "/work/mixed", updatedAt: now.addingTimeInterval(-1)),
-            input(id: "zeta", tool: "zeta", repositoryPath: "/work/mixed", updatedAt: now.addingTimeInterval(-2)),
-            input(id: "alpha", tool: "alpha", repositoryPath: "/work/mixed", updatedAt: now.addingTimeInterval(-3)),
-        ],
-        now: now
-    ))
-
-    #expect(single.sessionCountText == "1 working")
-    #expect(mixed.summaryText == "1 Claude Code · 1 Codex · 1 Alpha · 1 Zeta")
-}
-
-@Test func repositoryGroupsUseFullPathsSortByNewestActivityAndExtendShortIDCollisions() {
+@Test func repositoryGroupsUseFullPathsAndSortByNewestActivity() {
     let now = Date(timeIntervalSince1970: 10_000)
     let rows = MenuSessionPresentationPolicy.rows(from: [
         input(id: "abcdef12-one", tool: "codex", project: "app",
@@ -438,82 +394,7 @@ import LetItBrewCore
     let groups = MenuRepositoryPresentationPolicy.groups(from: rows)
 
     #expect(groups.map(\.id) == ["/work/one/app", "/work/three/app", "/work/two/app"])
-    #expect(groups[0].sessions.map(\.shortID) == ["abcdef12-o", "abcdef12-t"])
-    #expect(groups[0].summaryText == "1 Claude Code · 1 Codex")
-}
-
-@Test func repositoryLayoutUsesFlatRowsForOneSessionAndExpandedChildrenForManySessions() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let persistent = input(
-        id: "5279876d-persistent", repositoryPath: "/work/letitbrew", updatedAt: now
-    )
-    let added = input(
-        id: "94eea3c2-added", tool: "claude", repositoryPath: "/work/letitbrew",
-        updatedAt: now.addingTimeInterval(-1)
-    )
-    let singleGroup = try #require(MenuRepositoryPresentationPolicy.groups(
-        from: MenuSessionPresentationPolicy.rows(from: [persistent], now: now)
-    ).first)
-    let multiGroup = try #require(MenuRepositoryPresentationPolicy.groups(
-        from: MenuSessionPresentationPolicy.rows(from: [persistent, added], now: now)
-    ).first)
-
-    let single = MenuRepositoryLayoutPolicy.items(for: singleGroup, isExpanded: false)
-    let collapsed = MenuRepositoryLayoutPolicy.items(for: multiGroup, isExpanded: false)
-    let expanded = MenuRepositoryLayoutPolicy.items(for: multiGroup, isExpanded: true)
-
-    #expect(single.map(\.id) == [.session("5279876d-persistent")])
-    #expect(single[0].shortSessionID == nil)
-    #expect(collapsed.map(\.id) == [.header("/work/letitbrew")])
-    #expect(expanded.map(\.id) == [
-        .header("/work/letitbrew"),
-        .session("5279876d-persistent"),
-        .session("94eea3c2-added"),
-    ])
-    #expect(expanded[1].shortSessionID == "5279876d")
-}
-
-@Test func groupedSessionTitleUsesTheFolderInsteadOfAnInternalID() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(
-            id: "v1|8:opencode|session-one", tool: "opencode", project: "sandbox",
-            repositoryPath: "/Users/me/Documents/Github.nosync/sandbox", updatedAt: now
-        ),
-        input(
-            id: "another-session", tool: "codex", project: "sandbox",
-            repositoryPath: "/Users/me/Documents/Github.nosync/sandbox",
-            updatedAt: now.addingTimeInterval(-1)
-        ),
-    ], now: now)
-    let group = try #require(MenuRepositoryPresentationPolicy.groups(from: rows).first)
-    let expanded = MenuRepositoryLayoutPolicy.items(for: group, isExpanded: true)
-
-    #expect(expanded[1].groupedProject == "sandbox")
-    #expect(expanded[1].shortSessionID == "v1|8:ope")
-}
-
-@Test func repositoryLayoutItemIDsStayStableWhenActiveTimeChanges() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let original = try #require(group(
-        repositoryPath: "/work/stable",
-        sessions: [
-            input(id: "stable-a", repositoryPath: "/work/stable", activeWorkingTime: 60, updatedAt: now),
-            input(id: "stable-b", repositoryPath: "/work/stable", activeWorkingTime: 120, updatedAt: now.addingTimeInterval(-1)),
-        ],
-        now: now
-    ))
-    let refreshed = try #require(group(
-        repositoryPath: "/work/stable",
-        sessions: [
-            input(id: "stable-a", repositoryPath: "/work/stable", activeWorkingTime: 600, updatedAt: now),
-            input(id: "stable-b", repositoryPath: "/work/stable", activeWorkingTime: 720, updatedAt: now.addingTimeInterval(-1)),
-        ],
-        now: now
-    ))
-
-    #expect(MenuRepositoryLayoutPolicy.items(for: original, isExpanded: true).map(\.id)
-        == MenuRepositoryLayoutPolicy.items(for: refreshed, isExpanded: true).map(\.id))
+    #expect(groups[0].sessions.map(\.shortID) == ["2one", "2two"])
 }
 
 @Test func workingHookUpdatesKeepSessionAndRepositoryOrder() {
@@ -556,234 +437,7 @@ import LetItBrewCore
     #expect(groups[0].sessions.map(\.id) == ["b"])
 }
 
-@Test func expandedRepositoryKeepsItsHeaderAndSelectionWhenOneSessionRemains() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let single = try #require(group(repositoryPath: "/work/app", sessions: [
-        input(id: "survivor", updatedAt: now),
-    ], now: now))
-    let state = MenuRepositoryExpansionPolicy.updatedState(
-        current: .init(expandedRepositoryID: single.id, initialized: true),
-        hasLoadedSnapshot: true, groups: [single]
-    )
-    let items = MenuRepositoryLayoutPolicy.items(
-        for: single, isExpanded: state.expandedRepositoryID == single.id
-    )
-
-    #expect(state.expandedRepositoryID == "/work/app")
-    #expect(items.map(\.id) == [.header("/work/app"), .session("survivor")])
-    #expect(MenuActivityViewportMetrics.height(for: items) == 72)
-    #expect(MenuRepositoryExpansionPolicy.reconcile(current: single.id, groups: []) == nil)
-}
-
-@Test func repositoryExpansionKeepsOnlyTheSelectedMultiSessionGroupExpanded() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let older = try #require(group(
-        repositoryPath: "/work/older",
-        sessions: [
-            input(id: "older-a", repositoryPath: "/work/older", updatedAt: now.addingTimeInterval(-2)),
-            input(id: "older-b", repositoryPath: "/work/older", updatedAt: now.addingTimeInterval(-3)),
-        ],
-        now: now
-    ))
-    let newest = try #require(group(
-        repositoryPath: "/work/newest",
-        sessions: [
-            input(id: "newest-a", repositoryPath: "/work/newest", updatedAt: now),
-            input(id: "newest-b", repositoryPath: "/work/newest", updatedAt: now.addingTimeInterval(-1)),
-        ],
-        now: now
-    ))
-
-    #expect(MenuRepositoryExpansionPolicy.initialExpandedID(in: [newest, older]) == newest.id)
-    #expect(MenuRepositoryExpansionPolicy.toggle(current: older.id, requested: newest.id) == newest.id)
-    #expect(MenuRepositoryExpansionPolicy.toggle(current: newest.id, requested: newest.id) == nil)
-    #expect(MenuRepositoryExpansionPolicy.reconcile(current: newest.id, groups: [older]) == nil)
-}
-
-@Test func repositoryExpansionWaitsForTheFirstLoadedSnapshot() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let newest = try #require(group(
-        repositoryPath: "/work/newest",
-        sessions: [
-            input(id: "newest-a", repositoryPath: "/work/newest", updatedAt: now),
-            input(id: "newest-b", repositoryPath: "/work/newest", updatedAt: now.addingTimeInterval(-1)),
-        ],
-        now: now
-    ))
-
-    let unloaded = MenuRepositoryExpansionPolicy.updatedState(
-        current: MenuRepositoryExpansionState(
-            expandedRepositoryID: nil,
-            initialized: false
-        ),
-        hasLoadedSnapshot: false,
-        groups: []
-    )
-    #expect(unloaded == MenuRepositoryExpansionState(
-        expandedRepositoryID: nil,
-        initialized: false
-    ))
-
-    let loaded = MenuRepositoryExpansionPolicy.updatedState(
-        current: unloaded,
-        hasLoadedSnapshot: true,
-        groups: [newest]
-    )
-    #expect(loaded == MenuRepositoryExpansionState(
-        expandedRepositoryID: "/work/newest",
-        initialized: true
-    ))
-}
-
-@Test func repositoryExpansionTreatsLoadedZeroAsInitializationWithoutOpeningLater() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let later = try #require(group(
-        repositoryPath: "/work/later",
-        sessions: [
-            input(id: "later-a", repositoryPath: "/work/later", updatedAt: now),
-            input(id: "later-b", repositoryPath: "/work/later", updatedAt: now.addingTimeInterval(-1)),
-        ],
-        now: now
-    ))
-
-    let loadedZero = MenuRepositoryExpansionPolicy.updatedState(
-        current: MenuRepositoryExpansionState(
-            expandedRepositoryID: nil,
-            initialized: false
-        ),
-        hasLoadedSnapshot: true,
-        groups: []
-    )
-    #expect(loadedZero == MenuRepositoryExpansionState(
-        expandedRepositoryID: nil,
-        initialized: true
-    ))
-
-    let laterMultiSessionGroup = MenuRepositoryExpansionPolicy.updatedState(
-        current: loadedZero,
-        hasLoadedSnapshot: true,
-        groups: [later]
-    )
-    #expect(laterMultiSessionGroup == MenuRepositoryExpansionState(
-        expandedRepositoryID: nil,
-        initialized: true
-    ))
-}
-
-@Test func activityViewportFitsItsRowsUntilTheCap() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let headerPlusFourRows = try #require(group(
-        repositoryPath: "/work/four",
-        sessions: (1...4).map {
-            input(id: "four-\($0)", repositoryPath: "/work/four", updatedAt: now.addingTimeInterval(TimeInterval(-$0)))
-        },
-        now: now
-    ))
-    let headerPlusTwelveRows = try #require(group(
-        repositoryPath: "/work/twelve",
-        sessions: (1...12).map {
-            input(id: "twelve-\($0)", repositoryPath: "/work/twelve", updatedAt: now.addingTimeInterval(TimeInterval(-$0)))
-        },
-        now: now
-    ))
-    let singleSession = try #require(group(
-        repositoryPath: "/work/single",
-        sessions: [input(id: "single", repositoryPath: "/work/single", updatedAt: now)],
-        now: now
-    ))
-
-    #expect(MenuActivityViewportMetrics.height(for: MenuRepositoryLayoutPolicy.items(
-        for: headerPlusFourRows,
-        isExpanded: true
-    )) == 198)
-    #expect(MenuActivityViewportMetrics.height(for: MenuRepositoryLayoutPolicy.items(
-        for: headerPlusTwelveRows,
-        isExpanded: true
-    )) == MenuActivityViewportMetrics.maximumHeight)
-    #expect(MenuActivityViewportMetrics.height(for: MenuRepositoryLayoutPolicy.items(
-        for: singleSession,
-        isExpanded: false
-    )) == 50)
-}
-
-@Test func waitingSessionsComeFirstUnderTheirOwnSection() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "a", repositoryPath: "/work/app", updatedAt: now),
-        input(id: "b", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-1)),
-        input(id: "c", repositoryPath: "/work/app", state: .waitingForApproval, updatedAt: now.addingTimeInterval(-2)),
-        input(id: "d", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-3)),
-    ], now: now)
-    let groups = MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting })
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: groups,
-        expandedRepositoryID: "/work/app"
-    )
-
-    #expect(items.map(\.id) == [
-        .section(.needsYou),
-        .session("c"),
-        .section(.working),
-        .header("/work/app"),
-        .session("a"),
-        .session("b"),
-        .session("d"),
-    ])
-    #expect(items[1].isGroupedSession == false)
-    #expect(items[4].isGroupedSession)
-    #expect(items[1].shortSessionID == "c")
-    #expect(items[6].shortSessionID == nil)
-    #expect(groups.first?.sessionCountText == "2 working")
-    #expect(MenuActivityViewportMetrics.height(for: items) == 222)
-}
-
-@Test func aSessionOnItsOwnRowKeepsItsShortIDWhenItsFolderHasAWait() {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "5279876d-working", updatedAt: now),
-        input(id: "94eea3c2-waiting", state: .waitingForAnswer, updatedAt: now.addingTimeInterval(-1)),
-    ], now: now)
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
-        expandedRepositoryID: nil
-    )
-
-    #expect(items.map(\.id) == [
-        .section(.needsYou),
-        .session("94eea3c2-waiting"),
-        .section(.working),
-        .session("5279876d-working"),
-    ])
-    #expect(items[1].shortSessionID == "94eea3c2")
-    #expect(items[3].shortSessionID == "5279876d")
-    #expect(items[3].isGroupedSession == false)
-}
-
-@Test func boardHasNoSectionsWithoutAWait() throws {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "a", updatedAt: now),
-    ], now: now)
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: [],
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows),
-        expandedRepositoryID: nil
-    )
-    #expect(items.map(\.id) == [.session("a")])
-
-    let waitingOnly = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "w", state: .waitingForAnswer, updatedAt: now),
-    ], now: now)
-    #expect(MenuBoardLayoutPolicy.items(
-        waiting: waitingOnly,
-        groups: [],
-        expandedRepositoryID: nil
-    ).map(\.id) == [.section(.needsYou), .session("w")])
-}
-
-@Test func monitoringSessionsReadAsMonitoringAndStopCountingWhenTheirLeaseEnds() throws {
+@Test func monitoringSessionsReadAsMonitoringAndStopCountingWhenTheirLeaseEnds() {
     let now = Date(timeIntervalSince1970: 100_000)
     func record(
         id: String, detail: String?, updatedAt: Date, lastEvent: String = "Stop"
@@ -830,8 +484,6 @@ import LetItBrewCore
     #expect(rows.map(\.isMonitoring) == [true, false, false])
     #expect(MenuHeaderDetailCopy.resolve(context: .awake, rows: rows)
         == "1 agent is working · 1 monitoring")
-    let group = try #require(MenuRepositoryPresentationPolicy.groups(from: rows).first)
-    #expect(group.sessionCountText == "1 working · 1 monitoring · 1 not reporting")
 }
 
 @Test func headerDetailNamesMonitoringWhenNothingElseWorks() {
@@ -881,16 +533,6 @@ private func input(
         activeWorkingTime: activeWorkingTime,
         updatedAt: updatedAt
     )
-}
-
-private func group(
-    repositoryPath: String,
-    sessions: [SessionMenuInput],
-    now: Date
-) -> MenuRepositoryPresentation? {
-    MenuRepositoryPresentationPolicy.groups(
-        from: MenuSessionPresentationPolicy.rows(from: sessions, now: now)
-    ).first { $0.id == repositoryPath }
 }
 
 @Test func headerSaysAgentsAreWaitingOnlyWhenNothingElseExplainsTheState() {
@@ -971,86 +613,3 @@ func onlyUnfinishedSetupKeepsTheSetupWording(state: DaemonRecoveryState, needsRe
     #expect(!MenuSetupAttentionPolicy.awaitsApproval(.checking))
 }
 
-@Test func notchBoardDropsSectionGapsAndSpacesItsCardsWithinTheCap() {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "a", repositoryPath: "/work/app", updatedAt: now),
-        input(id: "b", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-1)),
-        input(id: "c", repositoryPath: "/work/app", state: .waitingForApproval, updatedAt: now.addingTimeInterval(-2)),
-        input(id: "d", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-3)),
-    ], now: now)
-    let board = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
-        expandedRepositoryID: "/work/app"
-    )
-
-    let menu = MenuBoardSurfacePolicy.items(board, on: .menu)
-    #expect(menu == board)
-    #expect(menu.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: menu, on: .menu) }.allSatisfy { $0 == 0 })
-    #expect(MenuBoardSurfacePolicy.height(for: menu, on: .menu) == 222)
-
-    let notch = MenuBoardSurfacePolicy.items(board, on: .notch)
-    #expect(notch.map(\.id) == [.session("c"), .header("/work/app"), .session("a"), .session("b"), .session("d")])
-    #expect(notch.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: notch, on: .notch) } == [0, 6, 0, 0, 6])
-    #expect(MenuBoardSurfacePolicy.height(for: notch, on: .notch) == 226)
-}
-
-@Test func notchBoardGapsStillRespectTheViewportCap() {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: (0..<8).map {
-        input(id: "s\($0)", project: "p\($0)", repositoryPath: "/work/p\($0)", updatedAt: now.addingTimeInterval(-Double($0)))
-    }, now: now)
-    let board = MenuBoardLayoutPolicy.items(
-        waiting: [],
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows),
-        expandedRepositoryID: nil
-    )
-
-    #expect(MenuBoardSurfacePolicy.height(for: board, on: .notch) == MenuActivityViewportMetrics.maximumHeight)
-}
-
-@Test func menuDividersSeparateOnlyNeighbouringFlatRows() {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "waiting-1", project: "api", repositoryPath: "/work/api", state: .waitingForApproval, updatedAt: now),
-        input(id: "waiting-2", project: "docs", repositoryPath: "/work/docs", state: .waitingForAnswer, updatedAt: now.addingTimeInterval(-1)),
-        input(id: "flat-1", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-2)),
-        input(id: "flat-2", project: "tools", repositoryPath: "/work/tools", updatedAt: now.addingTimeInterval(-3)),
-        input(id: "nested-1", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-4)),
-        input(id: "nested-2", repositoryPath: "/work/app", updatedAt: now.addingTimeInterval(-5)),
-    ], now: now)
-    let board = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
-        holds: MenuHoldPresentationPolicy.rows(from: [
-            HoldRecord(pid: 7, label: "make", startedAt: now),
-            HoldRecord(pid: 8, label: "npm test", startedAt: now),
-        ], now: now),
-        expandedRepositoryID: "/work/app"
-    )
-
-    func divided(on surface: MenuSurface) -> [MenuRepositoryLayoutItem.ID] {
-        board.indices.filter { MenuBoardSurfacePolicy.showsDivider(before: $0, in: board, on: surface) }.map { board[$0].id }
-    }
-    #expect(divided(on: .menu) == [.session("flat-2"), .hold(8)])
-    #expect(divided(on: .notch).isEmpty)
-}
-
-@Test func menuWaitingCardsKeepASmallGapBetweenThem() {
-    let now = Date(timeIntervalSince1970: 10_000)
-    let rows = MenuSessionPresentationPolicy.rows(from: [
-        input(id: "waiting-1", project: "api", repositoryPath: "/work/api", state: .waitingForApproval, updatedAt: now),
-        input(id: "waiting-2", project: "docs", repositoryPath: "/work/docs", state: .waitingForAnswer, updatedAt: now.addingTimeInterval(-1)),
-        input(id: "flat-1", project: "site", repositoryPath: "/work/site", updatedAt: now.addingTimeInterval(-2)),
-        input(id: "flat-2", project: "tools", repositoryPath: "/work/tools", updatedAt: now.addingTimeInterval(-3)),
-    ], now: now)
-    let board = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows.filter { !$0.isWaiting }),
-        expandedRepositoryID: nil
-    )
-
-    #expect(board.indices.map { MenuBoardSurfacePolicy.gap(before: $0, in: board, on: .menu) } == [0, 0, 4, 0, 0, 0])
-    #expect(MenuBoardSurfacePolicy.height(for: board, on: .menu) == 212)
-}

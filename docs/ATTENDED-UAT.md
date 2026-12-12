@@ -1095,24 +1095,20 @@ not clickable.
 
 In light and dark mode, with the signed app:
 
-1. With one Waiting session and Working sessions in a shared folder and on
-   their own, open the menu. Confirm **Needs You** lists the waiting session
-   first, **Working** follows, folder rows do not repeat the folder name, and
-   the header reads, for example, "2 agents are working · 1 waiting". The
-   folder icon and name line up with the logos and names of sessions on their
-   own rows, and an expanded folder's sessions keep that same left edge inside
-   one shaded, rounded block. A
-   Claude session left with only background work reads **Monitoring
-   background tasks**.
-2. Hover an expanded folder: its whole shaded block, folder and sessions,
-   highlights; moving onto one of its sessions also highlights that session,
-   and moving off the folder clears both. Hover a session: it highlights only
-   if it can be brought forward, and its active time gives way to the eye
-   button. Stop watching one session from
-   the eye button and another from the right-click menu. With a Claude
-   approval Waiting, click its row, then right-click it and choose **Show
-   Session’s App**: both bring the app forward, and the row must stay
-   Waiting, because clicks in Let It Brew's menu never count as an answer.
+1. With one Waiting session, two Working sessions in the same folder, and one
+   Working session in another folder, open the menu. Confirm **Needs You** lists
+   only the waiting session, and **Working** follows with one row per folder:
+   the folder's name, then one button per session with the agent's logo and
+   active time. A Claude session left with only background work shows an eye
+   beside its time.
+2. Point at a session button. Confirm a card opens with the agent, a
+   four-character ID, the state, and **Stop tracking**, and stays open while
+   the pointer crosses to it. Stop tracking one session from the card and
+   another from the right-click menu: each button disappears, its neighbours
+   stay where they are, and the agents keep running. With a Claude approval
+   Waiting, click its row, then right-click it and choose **Show Session’s
+   App**: both bring the app forward, and the row must stay Waiting, because
+   clicks in Snoozy's menu never count as an answer.
 3. With more sessions than fit, confirm the list scrolls inside the menu and
    the footer stays visible.
 4. Open Settings with ⌘, from the menu. Confirm the toolbar tabs General,
@@ -1160,7 +1156,7 @@ to confirm the hold, and the menu to confirm the row.
    with a harmless prompt) and let the turn end. The record is Working with
    `detail: scheduled-tasks`, reads **Monitoring background tasks**, and holds
    between firings. Cancel the loop and let a turn end: the session is Idle.
-   Start the loop again, then Stop Watching the monitoring row: it disappears
+   Start the loop again, then stop tracking the monitoring session: it disappears
    and the hold releases, and only the loop's next firing, a real new turn,
    brings it back.
 6. Start a Codex session, let it work, and `kill -9` the Codex process. On
@@ -1557,25 +1553,25 @@ expected transition must appear within two one-second polls. For every numbered
 step below, record the actual visible Working count and whether the Dev app's
 open-lid `PreventUserIdleSystemSleep` assertion is present or absent.
 
-1. Make one session Working. Expect one flat row and the open-lid assertion.
-2. Make a second session in that same full folder path Working. Expand its
-   disclosure header and expect two aligned children and the assertion still
-   present.
+The menu keeps its rows and buttons fixed while it is open, so close and reopen
+it after each step before checking for added rows or buttons.
+
+1. Make one session Working. Expect one folder row with one button and the
+   open-lid assertion.
+2. Make a second session in that same full folder path Working. Expect two
+   buttons on that row and the assertion still present.
 3. Make three more sessions Working in that folder, for five total. Expect one
-   header and four session rows in the 294-point visible window, with the fifth
-   child reachable through the single outer scroll.
+   row with three buttons on its first line and two on its second.
 4. Trigger a harmless permission request in a Working session without recording
    its prose. A `PermissionRequest` or permission-prompt notification must leave
    the visible count, row state, and assertion unchanged.
-5. Make one session Idle through `Stop` or an idle notification. Its child row
-   must disappear, the visible count must fall by one, and the assertion must
+5. Make one session Idle through `Stop` or an idle notification. Its button must
+   read **Idle**, the visible count must fall by one, and the assertion must
    remain present. Submit new work in that same session; it must reappear as
    Working and restore the previous visible count.
 6. Make two sessions in the second same-named folder Working, allowing other
    sessions to become Idle as needed to keep the total near five. Confirm the
-   full paths remain distinct groups. Expand the second group and confirm the
-   first collapses; manual expansion must not jump while the chosen group remains
-   eligible.
+   full paths remain distinct rows.
 7. Make every session Idle. All rows must disappear and the open-lid assertion
    must be absent.
 
@@ -1584,19 +1580,17 @@ Record these visual and accessibility results during the matrix:
 - popover viewport: test once at the current display scaling and once after
   selecting **System Settings > Displays > Larger Text** for the display that
   contains the menu bar. Before changing the display, record its exact current
-  resolution/scaling selection. At both scales require a 344-point width, one
-  outer vertical scroll, no nested group scroll, and a visible cap of 294 points
-  (one 54-point header plus four 60-point rows). After the scaled pass, restore
-  the exact recorded display selection and verify the restoration;
-- accordion: at most one repository expanded, with disclosure state announced;
-- alignment: grouped children have the same logo, text, and timer columns as a
-  flat row, with no indentation; visible rows show the agent and project folder,
-  while colliding eight-character ID prefixes lengthen until each accessibility
-  label's short ID is unique; and
-- VoiceOver: group labels include the full folder path, session count, agent
-  summary, and expanded/collapsed state; child labels include agent, full folder
-  path, short ID, Working state, and accumulated active time; disclosure and
-  session-action controls remain keyboard reachable.
+  resolution/scaling selection. At both scales require a 380-point width, one
+  outer vertical scroll, no nested folder scroll, and a session list no taller
+  than 320 points. After the scaled pass, restore the exact recorded display
+  selection and verify the restoration;
+- buttons: at most three on a line, aligned right, with the folder name centred
+  beside them; two sessions in one folder with the same agent and displayed time
+  show different short IDs; and
+- VoiceOver: each folder is a group with its name and session count, plus its
+  full path when two folders share a name; each button gives the folder, agent,
+  short ID, state, and active time; Stop tracking follows its session; and both
+  remain keyboard reachable with **Keyboard navigation** turned on.
 
 At cleanup, quit the Dev app and end the test sessions before removing only the
 exact disposable root. Unless the user explicitly approves retaining the

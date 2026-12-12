@@ -45,38 +45,6 @@ private func agentRows(_ states: [MenuSessionState]) -> [MenuSessionPresentation
     #expect(rows.map(\.subtitle) == ["Command", "Command"])
 }
 
-@Test func holdsAreListedAfterAgentSessions() {
-    let rows = agentRows([.working])
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: [],
-        groups: MenuRepositoryPresentationPolicy.groups(from: rows),
-        holds: holdRows(["npm run build"]),
-        expandedRepositoryID: nil
-    )
-    #expect(items.map(\.id) == [.session("s0"), .hold(100)])
-    #expect(MenuActivityViewportMetrics.height(for: items) == 100)
-}
-
-@Test func holdOnlyMenuStillListsTheHold() {
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: [], groups: [], holds: holdRows(["make"]), expandedRepositoryID: nil
-    )
-    #expect(items.map(\.id) == [.hold(100)])
-}
-
-@Test func holdsSitUnderWorkingWhenSomethingWaits() {
-    let rows = agentRows([.waitingForApproval])
-    let items = MenuBoardLayoutPolicy.items(
-        waiting: rows.filter(\.isWaiting),
-        groups: [],
-        holds: holdRows(["make"]),
-        expandedRepositoryID: nil
-    )
-    #expect(items.map(\.id) == [
-        .section(.needsYou), .session("s0"), .section(.working), .hold(100),
-    ])
-}
-
 @Test func headerDetailCountsHolds() {
     #expect(MenuHeaderDetailCopy.resolve(context: .awake, rows: [], holdCount: 1)
         == "1 command is holding")
