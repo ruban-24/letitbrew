@@ -288,24 +288,36 @@ public enum AlertPolicy {
         guard settings.desktopAlerts || settings.phoneAlerts else {
             return AlertPreview(title: "Alerts are off", body: "Turn on desktop or phone alerts.")
         }
-        let agent = AgentID.claude.displayName
-        let project = settings.hideProjectNames ? "" : "snoozy · "
+        guard let alert = sample(settings: settings) else {
+            return AlertPreview(title: "No alerts chosen", body: "Choose an alert below.")
+        }
+        return AlertPreview(title: alert.title, body: alert.body)
+    }
+
+    private static func sample(settings: AlertSettings) -> Alert? {
+        let session = AlertSessionObservation(
+            id: "preview",
+            agent: AgentID.claude.rawValue,
+            project: "snoozy",
+            wait: .approval,
+            stateChangedAt: Date(timeIntervalSince1970: 0),
+            agentPID: nil
+        )
         if settings.needsYou {
-            return AlertPreview(title: "\(agent) needs you", body: "\(project)Waiting for your approval")
+            return needsYou(session, wait: .approval, since: session.stateChangedAt,
+                            destinations: [.desktop], settings: settings)
         }
         if settings.finished {
-            return AlertPreview(title: "\(agent) finished", body: "\(project)Finished after 12 min")
+            return finished(session, since: session.stateChangedAt, worked: 12 * 60,
+                            destinations: [.desktop], settings: settings)
         }
         if settings.stoppedForPower {
-            return AlertPreview(title: "Your Mac can sleep", body: "Battery reached 20%")
+            return stopped(by: .batteryFloor(20), at: session.stateChangedAt, destinations: [.desktop])
         }
         if settings.wifiDropped {
-            return AlertPreview(
-                title: "Wi-Fi dropped while the lid was closed",
-                body: "Your agents can resume when Wi-Fi returns."
-            )
+            return wifiDropped(since: session.stateChangedAt, destinations: [.desktop])
         }
-        return AlertPreview(title: "No alerts chosen", body: "Choose an alert below.")
+        return nil
     }
 
     private static func stoppedAlert(

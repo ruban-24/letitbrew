@@ -10,23 +10,23 @@ import Testing
 @Test func previewFallsToTheFinishedAlertWhenNeedsYouIsOff() {
     let preview = AlertPolicy.preview(settings: AlertSettings(desktopAlerts: true, needsYou: false))
     #expect(preview.title == "Claude Code finished")
-    #expect(preview.body == "snoozy · Finished after 12 min")
+    #expect(preview.body == "snoozy · Worked for 12 min")
 }
 
 @Test func previewFallsToTheBatteryOrHeatAlertNext() {
     let preview = AlertPolicy.preview(settings: AlertSettings(
         desktopAlerts: true, needsYou: false, finished: false
     ))
-    #expect(preview.title == "Your Mac can sleep")
-    #expect(preview.body == "Battery reached 20%")
+    #expect(preview.title == "Your Mac stopped keeping awake")
+    #expect(preview.body == "Battery reached 20%.")
 }
 
 @Test func previewFallsToTheWiFiAlertLast() {
     let preview = AlertPolicy.preview(settings: AlertSettings(
         desktopAlerts: true, needsYou: false, finished: false, stoppedForPower: false, wifiDropped: true
     ))
-    #expect(preview.title == "Wi-Fi dropped while the lid was closed")
-    #expect(preview.body == "Your agents can resume when Wi-Fi returns.")
+    #expect(preview.title == "Wi-Fi dropped while your Mac was closed")
+    #expect(preview.body == "Agents may be stuck until it reconnects.")
 }
 
 @Test func previewAsksForAChoiceWhenNoKindIsOn() {
@@ -55,5 +55,5 @@ import Testing
     let finished = AlertPolicy.preview(settings: AlertSettings(
         desktopAlerts: true, needsYou: false, hideProjectNames: true
     ))
-    #expect(finished.body == "Finished after 12 min")
+    #expect(finished.body == "Worked for 12 min")
 }
