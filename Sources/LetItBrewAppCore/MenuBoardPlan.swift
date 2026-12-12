@@ -26,7 +26,12 @@ public enum SessionButtonMetrics {
     static let eyeWidth: CGFloat = 12
     static let sharedCueChrome: CGFloat = 25
     static let maximumPerLine = 3
-    static let folderWidth: CGFloat = 90
+    static let minimumFolderWidth: CGFloat = 90
+    static let folderIconWidth: CGFloat = 25
+
+    static func folderWidth(nameWidth: CGFloat, on surface: MenuSurface) -> CGFloat {
+        min(surface == .notch ? 166 : 140, max(minimumFolderWidth, folderIconWidth + nameWidth.rounded(.up)))
+    }
 
     static func textCapacity(for textWidth: CGFloat) -> CGFloat {
         [27, 43, 55].first { textWidth <= $0 } ?? textWidth.rounded(.up)
@@ -99,7 +104,8 @@ public struct SessionFolderPlan: Identifiable, Equatable, Sendable {
     init(
         _ folder: MenuRepositoryPresentation,
         surface: MenuSurface,
-        measure: (String) -> CGFloat
+        measure: (String) -> CGFloat,
+        measureName: (String) -> CGFloat
     ) {
         let cue = SessionQuietCue.shared(by: folder.sessions.map(\.session))
         id = folder.id
@@ -125,7 +131,8 @@ public struct SessionFolderPlan: Identifiable, Equatable, Sendable {
         lines = SessionButtonMetrics.lines(
             widths: slots.map(\.width),
             available: MenuBoardMetrics.contentWidth(on: surface)
-                - SessionButtonMetrics.folderWidth - SessionButtonMetrics.spacing - cueRoom
+                - SessionButtonMetrics.folderWidth(nameWidth: measureName(folder.project), on: surface)
+                - SessionButtonMetrics.spacing - cueRoom
         )
     }
 }
@@ -169,7 +176,8 @@ public struct MenuBoardPlan: Equatable, Sendable {
     public init(
         items: [MenuRepositoryLayoutItem],
         surface: MenuSurface,
-        measure: (String) -> CGFloat
+        measure: (String) -> CGFloat,
+        measureName: (String) -> CGFloat
     ) {
         rows = items.indices.map { index in
             let item = items[index]
@@ -183,7 +191,7 @@ public struct MenuBoardPlan: Equatable, Sendable {
                 content = .waiting(session)
                 height = MenuBoardMetrics.rowHeight
             case .folder(let folder):
-                let plan = SessionFolderPlan(folder, surface: surface, measure: measure)
+                let plan = SessionFolderPlan(folder, surface: surface, measure: measure, measureName: measureName)
                 content = .folder(plan)
                 height = plan.height
             case .hold(let hold):

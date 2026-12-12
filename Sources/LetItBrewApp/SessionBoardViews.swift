@@ -5,9 +5,14 @@ import SwiftUI
 enum SessionTextMeasure {
     private static var timeFont: NSFont { .monospacedDigitSystemFont(ofSize: 12, weight: .medium) }
     private static var detailFont: NSFont { .monospacedDigitSystemFont(ofSize: 12, weight: .regular) }
+    private static var folderNameFont: NSFont { .systemFont(ofSize: 13.5, weight: .semibold) }
 
     static func width(_ text: String) -> CGFloat {
         (text as NSString).size(withAttributes: [.font: timeFont]).width
+    }
+
+    static func folderNameWidth(_ name: String) -> CGFloat {
+        (name as NSString).size(withAttributes: [.font: folderNameFont]).width
     }
 
     static func detailLineCount(_ text: String, width: CGFloat) -> Int {
@@ -140,7 +145,7 @@ struct SessionFolderRow: View {
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
                     .lineLimit(1)
-                    .truncationMode(.middle)
+                    .truncationMode(.tail)
                     .frame(height: 18)
             }
             .help(folder.id)

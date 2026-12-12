@@ -513,7 +513,7 @@ struct MenuBarContentView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 6) {
                 notNowButton
-                turnOnButton(.primary)
+                turnOnButton(setupAttention == nil ? .primary : .ghost)
             }
         }
         .padding(.horizontal, 10)
@@ -716,7 +716,8 @@ struct MenuBarContentView: View {
                 order: model.sessionOrder
             ),
             surface: surface,
-            measure: SessionTextMeasure.width
+            measure: SessionTextMeasure.width,
+            measureName: SessionTextMeasure.folderNameWidth
         )
     }
 

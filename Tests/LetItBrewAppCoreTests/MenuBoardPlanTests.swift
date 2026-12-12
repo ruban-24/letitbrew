@@ -23,10 +23,14 @@ private func input(
 
 private let widths: [String: CGFloat] = [
     "1h 3m": 36, "1h 1m": 35, "1h": 14, "59m": 27, "Idle": 21.4, "No update": 56,
-    "10h 20m": 48, "long": 70, "1h 23m": 43,
+    "10h 20m": 48, "long": 70, "1h 23m": 43, "5h 3m": 36, "4h 56m": 44,
 ]
 
 private func measure(_ text: String) -> CGFloat { widths[text] ?? 25 }
+
+private let nameWidths: [String: CGFloat] = ["teleprompter": 85.48, "exact-fit": 97, "one-over": 98, "overlong": 300]
+
+private func measureName(_ name: String) -> CGFloat { nameWidths[name] ?? 40 }
 
 private func contents(_ inputs: [SessionMenuInput], holds: [HoldRecord] = []) -> MenuBoardContents {
     let order = inputs.map(\.id)
@@ -57,7 +61,8 @@ private func plan(
             order: inputs.map(\.id)
         ),
         surface: surface,
-        measure: measure
+        measure: measure,
+        measureName: measureName
     )
 }
 
@@ -311,4 +316,29 @@ func buttonWidthsComeInThreeSizes(minutes: Double, width: CGFloat) {
     let opened = plan([input("one", folder: "/a/app"), input("two", folder: "/b/app"), input("three", folder: "/b/site")])
 
     #expect(opened.repeatedFolderNames == ["app"])
+}
+
+@Test func aLongFolderNameKeepsItsWidthAndTheButtonsWrapInstead() {
+    let three = [303.0, 26, 4].enumerated().map { input("t-\($0)", folder: "/work/teleprompter", minutes: $1) }
+    let four = [296.0, 10, 2, 19].enumerated().map { input("t-\($0)", folder: "/work/teleprompter", minutes: $1) }
+
+    #expect(folder(plan(three)).lines == [0..<2, 2..<3])
+    #expect(folder(plan(three, on: .notch)).lines == [0..<3])
+    #expect(folder(plan(four)).lines == [0..<2, 2..<4])
+    #expect(folder(plan(four, on: .notch)).lines == [0..<3, 3..<4])
+}
+
+@Test(arguments: [("exact-fit", [0..<3]), ("one-over", [0..<2, 2..<3])])
+func threeShortButtonsShareALineOnlyWhileTheNameStillFits(name: String, lines: [Range<Int>]) {
+    let sessions = (0..<3).map { input("s-\($0)", folder: "/work/\(name)", minutes: 5) }
+
+    #expect(folder(plan(sessions)).lines == lines)
+}
+
+@Test func anOverlongNameStopsAtItsCapSoTwoLongButtonsStillFit() {
+    let sessions = (0..<2).map { input("s-\($0)", folder: "/work/overlong", minutes: 620) }
+    let notch = (0..<3).map { input("s-\($0)", folder: "/work/overlong", minutes: 620) }
+
+    #expect(folder(plan(sessions)).lines == [0..<2])
+    #expect(folder(plan(notch, on: .notch)).lines == [0..<3])
 }
