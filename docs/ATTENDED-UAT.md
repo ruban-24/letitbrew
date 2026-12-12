@@ -19,25 +19,26 @@ using the affected feature until it is understood.
 ### Snoozy's moods in the menu bar (#99)
 
 `swift test` proves each look draws distinct Asleep, Awake, Needs you and
-Paused frames inside its canvas, that the awake loop bobs, blinks and repeats,
-that Reduce Motion and Low Power Mode leave one frame with the eyes open, that
-only Needs you has the orange dot, and that Paused leaves the screen empty. It
-cannot see the status item. With the signed app, on a light menu bar and then a
-dark one (change the wallpaper or **System Settings → Appearance**):
+Paused faces inside its canvas, that only Awake blinks and never under Reduce
+Motion or Low Power Mode, that a face is one colour unless its style asks for
+the orange dot, and that Paused has flat eyes and a slash. It cannot see the
+status item. With the signed app, on a light menu bar and then a dark one
+(change the wallpaper or **System Settings → Appearance**):
 
 1. With no agent Working, confirm Snoozy is asleep (eyes shut, still). Hover
    it: the tooltip reads "Watching for agents" (or the release reason, such as
    "Low Power Mode is on").
 2. Start a Claude turn that runs for a minute. Confirm Snoozy is awake: eyes
-   open, a slow bob and an occasional blink, with no jitter. The tooltip reads
+   open, with a quick blink every 4 to 6 seconds. The tooltip reads
    "Keeping awake · 1 agent working". Open the menu: Snoozy stays legible on the
    highlighted button.
-3. Leave a Claude approval unanswered. Confirm wide eyes, still, with the orange
-   dot at the top right in a cleared ring; the robot matches the menu-bar colour
-   on both light and dark bars; the tooltip reads "1 agent needs you" (with
+3. Leave a Claude approval unanswered. Confirm wide eyes, still, with a dot at
+   the top right in a cleared ring. The whole face, dot included, matches the
+   menu-bar colour on both light and dark bars; only the notch peek shows an
+   orange dot. The tooltip reads "1 agent needs you" (with
    "Keeping awake · " in front while another agent is Working).
-4. Pause the app. Confirm an empty screen with a slash and a cleared gap either
-   side, distinct from asleep, and the paused tooltip.
+4. Pause the app. Confirm flat eyes and a slash with a cleared gap either side,
+   distinct from asleep, and the paused tooltip.
 5. With an agent Working, turn on **System Settings → Accessibility → Display →
    Reduce motion**, then separately turn on Low Power Mode. Each time Snoozy
    stops on one frame with its eyes open within a second, and resumes when
@@ -58,65 +59,68 @@ macOS for approval. Reset with `defaults delete com.ruban24.snoozy
 welcomeFlowDone; defaults delete com.ruban24.snoozy welcomeFlowStep` between
 runs. With the signed app:
 
-1. Open Snoozy straight from the mounted disk image. Only the "Drag Snoozy to
-   Applications first" screen appears: no steps, no dots, no Back. No Snoozy
-   shows in the menu bar or beside the notch, macOS
+1. Open Snoozy straight from the mounted disk image. Only the "Move Snoozy to
+   Applications" screen appears, with Move to Applications and Quit: no step
+   dots, no Back. No Snoozy shows in the menu bar or beside the notch, macOS
    asks for no closed-lid approval, and no agent's hook file changes (check
    `~/.claude/settings.json` and `~/.codex/hooks.json` before and after).
-   Quit Snoozy closes the app, and so does closing the window. Repeat from a
-   copy in `~/Downloads`: same result. A Debug build run from DerivedData
-   still starts fully, with the move screen on top.
-2. Drag Snoozy to Applications and open it from there. The 640 × 580 Welcome
-   window opens on Hello, with step dots and no Back button.
-3. Look and placement: pick another look and choose Notch (on a notched
+   Quit closes the app, and so does closing the window. Repeat from a copy in
+   `~/Downloads`: the screen reads "Move Snoozy in Finder", lists three steps
+   and offers Quit Snoozy; the rest is the same. A Debug build run from
+   DerivedData still starts fully, with the move screen on top.
+2. Open Snoozy from the disk image again and choose Move to Applications.
+   Snoozy copies itself, ejects the disk image and reopens. The 640 × 580
+   Welcome window opens on "Meet Snoozy.", with step dots and no Back button.
+3. "Pick your Snoozy Avatar": pick another avatar and choose Notch (on a notched
    MacBook). Snoozy changes at once in the menu bar or moves beside the notch,
    and Settings → General → Appearance shows the same choices.
-4. Agents: the agents installed on this Mac are listed and checked. Uncheck
-   one and choose Connect. Settings → Agents shows the checked ones connected
-   and the unchecked one not connected. The note to choose Trust in Codex
-   always shows; with Codex connected, open Codex and confirm it asks to
-   trust Snoozy's hooks. On a Mac with no agents, the step says none were
-   found and Continue moves on.
+4. "Connect your agents": the agents installed on this Mac read "Selected", or
+   "Connected" if they already are, and the rest read "Not found". Click a
+   selected one to change it to "Available", then choose the main button.
+   Settings → Agents shows the selected ones connected
+   and the other one not connected. If Codex is installed, the badge on its
+   tile shows the note about trusting Snoozy on hover and keyboard focus; with
+   Codex connected, open Codex and confirm it asks to trust Snoozy's hooks. On
+   a Mac with no agents, the step says "No agents found yet" and Continue
+   moves on.
 5. Closed lid: on a Mac that has never set up Snoozy's closed-lid service,
-   the card reads "Not set up" with Turn On, and macOS has not asked to
-   allow Snoozy at any point before this (no prompt or notification while
+   the panel reads "Not set up" with Turn On Closed Lid, and macOS has not
+   asked to allow Snoozy at any point before this (no prompt or notification while
    on Hello, Agents or earlier, even after switching apps and back). Click
-   Turn On once: the card reads "Checking", never "Not set up" again, then
-   macOS asks for approval and the card reads "Waiting for your approval"
-   with Open System Settings. Leave it unapproved
-   for at least 15 seconds and switch to another app and back: the card keeps
-   reading "Waiting for your approval", the menu still shows the closed-lid
-   setup card, and Settings → Closed Lid says it needs approval. Allow Snoozy
-   under Login Items & Extensions and return: the card changes to "Allowed"
-   on its own, with no second click. Turn on "Open Snoozy when you log in"
+   Turn On Closed Lid once: the panel reads "Checking", never "Not set up"
+   again, then macOS asks for approval, System Settings opens once and the step
+   becomes "Allow Snoozy in System Settings" with "Waiting for the switch…" and
+   Open Login Items again. Leave it unapproved
+   for at least 15 seconds and switch to another app and back: the step keeps
+   reading "Waiting for the switch…", the menu still shows the closed-lid
+   setup row, and Settings → Closed Lid says it needs approval. Turn Snoozy on
+   as the steps on screen describe and return: the status changes to "Allowed"
+   on its own, with no second click. Turn on "Open at login"
    and confirm Snoozy appears in Login Items. Skip for now also moves on.
 6. Close the window on the Closed lid step and quit. Open Snoozy again from
    Applications: the flow resumes on Closed lid.
-7. Finish with Done. The Done step names the menu bar, or the notch if you
-   chose Notch. Quit and reopen: no Welcome window.
+7. Finish with Done on "Snoozy is active". Quit and reopen: no Welcome window.
 8. Reset the flow, turn on launch at login, log out and back in. Snoozy starts
    with no Welcome window. In Console, the `welcome` category logs
    "login launch true". Quit Snoozy, then open it from Applications: the
    flow shows, and logs "login launch false".
-9. Repeat steps 2–7 in light and dark mode: night blue and yellow in both, all
-   text legible.
+9. Repeat steps 2–7 in light and dark mode: a pale sky in light and a dusk sky
+   in dark, all text legible.
 10. With VoiceOver on, walk every step: the window reads "Welcome to Snoozy",
     each title is a heading, Back reads "Back", the dots read "Step n of 5",
-    each agent checkbox reads its name, and the card reads "Closed-lid service"
-    with its status. Pictures are skipped.
-11. With Reduce Motion on, the robot on Hello and Closed lid stays still and
-    steps change without a fade.
-12. With closed-lid support allowed, turn Snoozy off under Login Items &
-    Extensions → Allow in the Background; macOS quits Snoozy. Relaunch it
-    once in the background (`open -g -a Snoozy`) and once from
-    Applications. Each time, the Closed lid card reads "Waiting for your
-    approval", Settings → Closed Lid says it needs approval, and the menu
-    shows "Finish closed-lid setup"; note whether macOS shows an approval
-    prompt or notification on that launch. Turn Snoozy back on in Login
-    Items: within about 10
-    seconds, with no click, the Closed lid card reads "Allowed", Settings →
-    Closed Lid reads "Running normally", and the menu's "Finish closed-lid
-    setup" card is gone.
+    each agent reads its name and status, and the panel reads "Closed-lid
+    service" with its status. Pictures are skipped, except the System Settings
+    drawing, which reads what to turn on.
+11. With Reduce Motion on, steps change without a fade.
+12. With closed-lid support allowed, turn Snoozy's background switch off in
+    Login Items; macOS quits Snoozy. Relaunch it once in the background
+    (`open -g -a Snoozy`) and once from Applications. Each time, the Closed
+    lid step reads "Waiting for the switch…", Settings → Closed Lid says it
+    needs approval, and the menu shows "Closed lid isn’t on yet"; note whether
+    macOS shows an approval prompt or notification on that launch. Turn Snoozy
+    back on in Login Items: within about 10 seconds, with no click, the Closed
+    lid step reads "Allowed", Settings → Closed Lid reads "Service running
+    normally", and the menu's "Closed lid isn’t on yet" row is gone.
 
 ### Snoozy beside the notch (#100)
 
@@ -146,9 +150,9 @@ without one:
    between the panel's outer corner and the notch's corner style as a tuning
    item.
 3. Run through the moods there (asleep, awake with an agent Working, needs you
-   with an unanswered approval, paused). Each is legible white on black; the
-   needs-you orange dot shows in its cleared ring; the hover tooltip matches the
-   menu-bar one.
+   with an unanswered approval, paused). The face stays the same, legible white
+   on black, and blinks only while awake; the peek for a new approval shows the
+   orange dot; the hover tooltip matches the menu-bar one.
 4. Click Snoozy at the notch. The usual menu opens below the notch, its buttons
    respond to the first click, Settings… opens Settings, and clicking outside
    closes the menu.
@@ -438,8 +442,8 @@ Before starting, record `ls -l /usr/local/bin/snoozy /opt/homebrew/bin/snoozy`.
    open Settings → General. Command-line tool sits between the launch-at-login
    group (and Appearance, once it lands) and Updates. The row reads
    "`snoozy` command" (snoozy in monospace), "Not installed", and
-   Install…, with the footer "Lets you run `snoozy hold` in any terminal.
-   Adds a link in /usr/local/bin and asks for your password."
+   Install…, with the footer "Run `snoozy hold` in any terminal. Installation
+   adds a link in /usr/local/bin and asks for your password."
 2. Click Install… and choose Cancel in the password prompt. Confirm the prompt
    is the standard macOS administrator password prompt (macOS may name
    osascript as the requester; record what it shows), no error is shown,
@@ -871,15 +875,13 @@ stand-ins. These need a person, a notary profile or the renamed repository.
    and `spctl -a -t open --context context:primary-signature -v` accept
    `Snoozy-<version>.dmg`.
 2. **Install window.** Open the notarized DMG in Finder, once in light and once
-   in dark appearance. The window shows the Night sky art with the arrow,
-   "Drag Snoozy to Applications" and "Then open it from Applications to get
-   started." Snoozy sits left of the arrow and Applications right of it, on
-   the same row, with nothing cut off and no scroll bars. The picture is the
-   same in both appearances. Finder draws the icon labels ("Snoozy",
-   "Applications") in black, so the art adds light pills behind them; these
-   are not in the approved mockup. In light and dark appearance, decide to
-   keep the pills or drop them (remove the pill loop in
-   `scripts/assets/render-dmg-background.swift` and regenerate).
+   in dark appearance. The window shows the pale dusk sky with the sleeping
+   Snoozy, the arrow, "Drag Snoozy to Applications" and "Then open Snoozy from
+   your Applications folder." Snoozy sits left of the arrow and Applications
+   right of it, on the same row, with nothing cut off and no scroll bars. The
+   picture is the same in both appearances. Finder draws the icon labels
+   ("Snoozy", "Applications") itself: confirm both are easy to read on the pale
+   sky in light and dark appearance.
 3. **Install and identity.** Drag Snoozy to Applications and open it. Get Info
    shows `/Applications/Snoozy.app`.
    `defaults read /Applications/Snoozy.app/Contents/Info CFBundleIdentifier`
@@ -949,7 +951,7 @@ rename and the v2.0.0 release:
    downloads, including Let It Brew's). Clicking "downloads" opens the
    releases page. The CI badge is green.
 2. **Download links.** The README's download button and Install step download
-   `Snoozy.dmg`, and it opens to the Night sky install window. The old
+   `Snoozy.dmg`, and it opens to the Snoozy install window. The old
    `https://github.com/ruban-24/letitbrew/releases/latest/download/LetItBrew.dmg`
    also downloads the Snoozy disk image.
 3. **Rename note.** The README shows "Let It Brew is now Snoozy. Uninstall Let

@@ -37,10 +37,10 @@ task and walk away. The agent works without touching your keyboard or trackpad,
 so macOS can treat you as idle and put the Mac to sleep. Snoozy follows signals
 from the agent about its work and keeps the Mac awake while that work continues.
 
-- **Shows its mood.** Snoozy is asleep when no agent is working, awake (a slow
-  bob and blink) while it keeps the Mac awake, shows an orange dot when an agent
-  needs you, and turns its screen off when paused. It stays still under Reduce
-  Motion and Low Power Mode.
+- **Shows its mood.** In the menu bar, Snoozy is asleep when no agent is working,
+  awake (with an occasional blink) while it keeps the Mac awake, wide-eyed with
+  a dot when an agent needs you, and crossed out when paused. It stays still
+  under Reduce Motion and Low Power Mode.
 - **Four looks.** Pick Nightcap, TV-head, Cat-bot or Bear-bot in Settings →
   General → Appearance.
 - **Menu bar or notch.** On a MacBook with a notch, Snoozy can sit beside the
