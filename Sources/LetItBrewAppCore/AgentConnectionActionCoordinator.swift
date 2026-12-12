@@ -42,7 +42,7 @@ public enum AgentConnectionActionCoordinator {
         let name = AgentID(rawValue: id)?.displayName ?? id
         let fallback = action == .disconnect
             ? "Couldn’t disconnect \(name). Choose Disconnect again to retry removal."
-            : "Couldn’t connect \(name). Choose Check Again."
+            : "Couldn’t connect \(name). Choose Refresh Connections."
         return .init(
             selectedAgentIDs: selectedAgentIDs,
             state: .couldNotConnect,

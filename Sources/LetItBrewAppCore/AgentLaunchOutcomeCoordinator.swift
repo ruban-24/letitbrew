@@ -81,7 +81,7 @@ public enum AgentLaunchOutcomeCoordinator {
             switch inspection.state {
             case .invalid:
                 return .init(agentID: id, state: .actionNeeded,
-                             details: ["Snoozy will not change this invalid connection. Fix it, then choose Check Again."], disposition: .managed)
+                             details: ["Snoozy will not change this invalid connection. Fix it, then choose Refresh Connections."], disposition: .managed)
             case .healthyOwned where outcomes[id] == nil:
                 let state: AgentConnectionState
                 if agent == .codex {

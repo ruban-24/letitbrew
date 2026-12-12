@@ -1524,7 +1524,7 @@ final class LetItBrewAppModel: ObservableObject {
             timeout: 5
         )
         let output = result.timedOut
-            ? "Snoozy timed out checking this agent. Choose Check Again."
+            ? "Snoozy timed out checking this agent. Choose Refresh Connections."
             : result.launchError ?? String(decoding: result.output, as: UTF8.self)
         return HelperRunResult(
             status: result.status,

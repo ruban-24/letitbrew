@@ -47,3 +47,13 @@ import Testing
     #expect(outcome?.selectedAgentIDs == ["claude", "opencode"])
     #expect(selected == ["claude", "opencode"])
 }
+
+@Test func aSilentConnectFailurePointsAtRefreshConnections() {
+    let completion = AgentConnectionActionCoordinator.complete(
+        .connect,
+        id: "gemini",
+        selectedAgentIDs: ["gemini"],
+        result: AgentHelperOperationResult(agentID: "gemini", status: 1, output: "", timedOut: false)
+    )
+    #expect(completion.details == ["Couldn’t connect Gemini CLI. Choose Refresh Connections."])
+}

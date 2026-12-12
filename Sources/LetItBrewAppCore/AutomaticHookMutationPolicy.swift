@@ -20,7 +20,7 @@ public enum AutomaticHookMutationPolicy {
         else {
             return .actionNeeded(details: [
                 "Snoozy can connect agents automatically after it is installed in /Applications.",
-                "Move the app there, reopen it, then choose Check Again.",
+                "Move the app there, reopen it, then choose Refresh Connections.",
             ])
         }
         return .eligible

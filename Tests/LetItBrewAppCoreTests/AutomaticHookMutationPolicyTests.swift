@@ -34,7 +34,7 @@ import Testing
             continue
         }
         #expect(details.joined(separator: " ").contains("/Applications"))
-        #expect(details.joined(separator: " ").contains("Check Again"))
+        #expect(details.joined(separator: " ").contains("Refresh Connections"))
     }
 }
 

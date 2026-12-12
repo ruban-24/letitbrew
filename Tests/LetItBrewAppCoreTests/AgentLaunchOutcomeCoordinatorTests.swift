@@ -74,6 +74,8 @@ private func launchSnapshot(_ id: String) -> ExactFileSnapshot { try! ExactFileS
     let outcomes = Dictionary(uniqueKeysWithValues: agents.map { ($0.rawValue, AgentLaunchHelperOutcome.succeeded(changedVendorBytes: true)) })
     let rows = AgentLaunchOutcomeCoordinator.present(inspections: inspections, selectedAgentIDs: Set(agents.map(\.rawValue)), outcomes: outcomes, codexTrust: .trusted)
     #expect(rows.first(where: { $0.agentID == "opencode" })?.state == .actionNeeded)
+    #expect(rows.first(where: { $0.agentID == "opencode" })?.details
+        == ["Snoozy will not change this invalid connection. Fix it, then choose Refresh Connections."])
     #expect(rows.first(where: { $0.agentID == "copilot" })?.details == [])
 }
 
