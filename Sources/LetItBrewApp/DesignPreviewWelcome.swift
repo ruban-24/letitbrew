@@ -56,25 +56,21 @@ extension LetItBrewAppModel {
     @MainActor
     static func designPreview(welcome step: DesignPreviewWelcomeStep) -> LetItBrewAppModel {
         let model = preview(sessions: [])
-        model.showDesignPreview(closedLidEnabled: step.closedLidEnabled, state: step.closedLidState, for: step)
+        model.showDesignPreview(step, state: step.closedLidState)
         if step == .closedLidAllowed {
             Task {
                 try? await Task.sleep(for: .seconds(1))
-                model.showDesignPreview(closedLidEnabled: true, state: .ready, for: step)
+                model.showDesignPreview(step, state: .ready)
             }
         }
         return model
     }
 
-    private func showDesignPreview(
-        closedLidEnabled: Bool,
-        state: DaemonRecoveryState,
-        for step: DesignPreviewWelcomeStep
-    ) {
+    private func showDesignPreview(_ step: DesignPreviewWelcomeStep, state: DaemonRecoveryState) {
         configureDesignPreview(
             awakeSince: nil,
             lastStretch: nil,
-            closedLidEnabled: closedLidEnabled,
+            closedLidEnabled: step.closedLidEnabled,
             closedLidState: state,
             connectedAgents: step == .agents ? [.claude] : []
         )

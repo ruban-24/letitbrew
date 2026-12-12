@@ -612,7 +612,6 @@ struct WelcomeFlowView: View {
             sentence: status.lead,
             primary: status.primaryTitle,
             primaryEnabled: status.state != .checking,
-            primaryHelp: status.action == .openSystemSettings ? LoginItemsWording.current.openingHint : "",
             link: status.state == .allowed ? nil : "Skip for now",
             back: { go(to: step.previous) },
             primaryAction: { performPrimary(status) },
@@ -660,6 +659,7 @@ struct WelcomeFlowView: View {
             .frame(height: 36)
             if let message = model.loginItemMessage {
                 panelExplanation(message)
+                    .lineLimit(showsLoginItemsGuide ? 2 : 4)
                     .help(message)
             }
         }
@@ -675,7 +675,6 @@ struct WelcomeFlowView: View {
             .welcomeText(.alert)
             .foregroundStyle(SnoozyColors.secondaryText)
             .multilineTextAlignment(.leading)
-            .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 8)
     }
@@ -700,7 +699,7 @@ struct WelcomeFlowView: View {
             step: step,
             titleTop: drawingTop + 144,
             title: "Allow Snoozy in System Settings",
-            primary: allowed ? "Continue" : (openedLoginItems ? "Open Login Items again" : "Open Login Items"),
+            primary: openedLoginItems && !allowed ? "Open Login Items again" : status.primaryTitle,
             primaryHelp: allowed ? "" : wording.openingHint,
             link: allowed ? nil : "Skip for now",
             back: { go(to: step.previous) },
@@ -763,7 +762,7 @@ struct WelcomeFlowView: View {
             WelcomeHero(render: .avatar(model.look, .awake), width: 210, top: 60)
                 .overlay(alignment: .topLeading) {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(.white)
                         .frame(width: 41, height: 41)
                         .background(Circle().fill(SnoozyColors.navy))
