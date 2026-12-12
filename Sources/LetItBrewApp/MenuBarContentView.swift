@@ -33,25 +33,7 @@ private struct PopoverHoverHighlight: ViewModifier {
     }
 }
 
-private struct MenuCard: ViewModifier {
-    @Environment(\.colorScheme) private var colorScheme
-
-    func body(content: Content) -> some View {
-        let isDark = colorScheme == .dark
-        let shape = RoundedRectangle(cornerRadius: 9)
-        content
-            .background(Color.white.opacity(isDark ? 0.07 : 0.78), in: shape)
-            .overlay(shape.strokeBorder(isDark ? Color.white.opacity(0.09) : Color.primary.opacity(0.1)))
-            .shadow(color: .black.opacity(isDark ? 0 : 0.05), radius: 1, y: 1)
-            .padding(.horizontal, 4)
-    }
-}
-
 private extension View {
-    func menuCard() -> some View {
-        modifier(MenuCard())
-    }
-
     func popoverHoverHighlight(_ isEnabled: Bool = true) -> some View {
         modifier(PopoverHoverHighlight(isEnabled: isEnabled))
     }
@@ -69,10 +51,12 @@ private extension View {
 private typealias RowMetrics = MenuActivityViewportMetrics
 
 struct MenuBarContentView: View {
+    private static let menuWidth: CGFloat = 380
     var surface: MenuSurface = .menu
     @EnvironmentObject private var model: LetItBrewAppModel
     @Environment(\.openSettings) private var openSettings
     @Environment(\.dismissMenuSurface) private var dismissSurface
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var expandedRepositoryID: String?
     @State private var initializedExpansion = false
     @State private var hoveredFolderRows: [MenuRepositoryLayoutItem.ID: String] = [:]
@@ -86,18 +70,18 @@ struct MenuBarContentView: View {
             }
         }
         .environment(\.menuSurface, surface)
+        .background(isNotch ? Color.clear : SnoozyColors.card)
     }
 
     private var isNotch: Bool { surface == .notch }
 
     private var ordinaryContent: some View {
-        VStack(spacing: isNotch ? 14 : 0) {
+        VStack(spacing: isNotch ? 12 : 0) {
             ForEach(sections, id: \.self) { section in
                 sectionView(section)
             }
         }
-        .padding(.bottom, isNotch ? 0 : 6)
-        .frame(width: isNotch ? nil : 360)
+        .frame(width: isNotch ? nil : Self.menuWidth)
         .onAppear {
             updateExpansionState()
         }
@@ -129,9 +113,11 @@ struct MenuBarContentView: View {
     private var sections: [MenuSection] {
         MenuSectionOrderPolicy.sections(
             surface: surface,
-            hasWaiting: model.sessions.contains(where: \.isWaiting)
+            hasWaiting: hasWaiting
         )
     }
+
+    private var hasWaiting: Bool { model.sessions.contains(where: \.isWaiting) }
 
     @ViewBuilder
     private func sectionView(_ section: MenuSection) -> some View {
@@ -144,45 +130,62 @@ struct MenuBarContentView: View {
             }
         case .keepAwake:
             KeepAwakeRowView()
-                .padding(.horizontal, isNotch ? 0 : 14)
-                .padding(.top, isNotch ? 0 : 10)
+                .padding(.horizontal, isNotch ? 0 : 16)
+                .padding(.top, isNotch ? 0 : 6)
                 .padding(.bottom, isNotch ? 0 : 10)
         case .notices:
             notices
         case .board:
             if !boardItems.isEmpty {
-                sessionBoard
-                    .padding(.vertical, isNotch ? 0 : 4)
+                if isNotch {
+                    sessionBoard
+                } else {
+                    sessionBoard
+                        .padding(.vertical, 4)
+                        .overlay(alignment: hasWaiting ? .bottom : .top) {
+                            hairline(SnoozyColors.divider)
+                        }
+                }
+            }
+        case .alertsTip:
+            if model.showsAlertsTip {
+                if isNotch {
+                    notchAlertsTip
+                } else {
+                    menuAlertsTip
+                }
             }
         case .footer:
-            VStack(spacing: isNotch ? 12 : 0) {
-                Rectangle()
-                    .fill(isNotch ? Color.white.opacity(0.1) : SnoozyColors.divider)
-                    .frame(height: 1)
-                    .padding(.vertical, isNotch ? 0 : 4)
-                if isNotch {
-                    notchFooter
-                } else {
-                    footer
-                        .padding(.horizontal, 6)
-                }
+            if isNotch {
+                notchFooter
+            } else {
+                footer
             }
         }
     }
 
+    private func hairline(_ color: Color) -> some View {
+        color.frame(height: 0.5)
+    }
+
     private var uninstallRecovery: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Label("Uninstall needs attention", systemImage: "exclamationmark.circle.fill")
-                .font(.headline)
-                .foregroundStyle(SnoozyColors.orange)
+            HStack(spacing: 8) {
+                WarningSymbol()
+                Text("Uninstall needs attention")
+                    .font(.system(size: 13, weight: .semibold))
+            }
+            .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
             Text("Cleanup still needs your attention. Open the instructions to finish and quit Snoozy.")
-                .font(.callout)
+                .font(.system(size: 12))
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
             Button("Show Cleanup Instructions") { showSettings() }
                 .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: surface))
         }
         .padding(isNotch ? 0 : 16)
-        .frame(width: isNotch ? nil : 360, alignment: .leading)
+        .frame(width: isNotch ? nil : Self.menuWidth, alignment: .leading)
     }
 
     private var header: MenuHeaderPresentation {
@@ -209,55 +212,46 @@ struct MenuBarContentView: View {
     private var menuHeader: some View {
         let header = header
         return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 0) {
-                    eyebrow(header, color: SnoozyColors.secondaryText)
-                    headline(header, timeColor: SnoozyColors.menuTime, textColor: SnoozyColors.ink)
-                    if let detail = header.detail {
-                        detailLine(header, text: detail, color: SnoozyColors.secondaryText)
-                            .padding(.top, 4)
-                    }
-                    if let attention = batteryAttention {
-                        batteryAttentionLine(attention)
-                            .padding(.top, 4)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                enabledSwitch
+            eyebrow(header)
+            headline(header)
+                .padding(.trailing, 52)
+            if let detail = header.detail {
+                detailLine(header, text: detail)
+                    .padding(.top, 6)
+            }
+            if let attention = batteryAttention {
+                batteryAttentionLine(attention)
+                    .padding(.top, 4)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
-        .padding(.bottom, 16)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
-        .background(LinearGradient(
-            colors: [SnoozyColors.menuHeaderTop, SnoozyColors.menuHeaderBottom],
-            startPoint: .top,
-            endPoint: .bottom
-        ))
-        .overlay(alignment: .bottom) {
-            Rectangle().fill(SnoozyColors.divider).frame(height: 0.5)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: MenuSkyBand.height, alignment: .leading)
+        .overlay(alignment: .topTrailing) {
+            enabledSwitch
+                .padding(.top, 14)
+                .padding(.trailing, 18)
+                .accessibilitySortPriority(-1)
         }
+        .accessibilityElement(children: .contain)
+        .background { MenuSkyBand() }
+        .overlay(alignment: .bottom) { hairline(SnoozyColors.edge) }
     }
 
     private var notchHeader: some View {
         let header = header
-        return HStack(alignment: .top, spacing: 12) {
+        return HStack(spacing: 16) {
             VStack(alignment: .leading, spacing: 0) {
-                eyebrow(header, color: SnoozyColors.notchMuted)
+                eyebrow(header)
                 if case .awakeFor = header.headline {
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
-                        headline(header, timeColor: SnoozyColors.moon, textColor: .white)
-                        if let detail = header.notchDetail {
-                            notchDetailText(header, text: detail)
-                        }
+                    HStack(spacing: 16) {
+                        headline(header)
+                        notchDetailLine(header)
                     }
+                    .frame(maxWidth: NotchNightSky.clearWidth, alignment: .leading)
                 } else {
-                    headline(header, timeColor: SnoozyColors.moon, textColor: .white)
-                    if let detail = header.notchDetail {
-                        notchDetailText(header, text: detail)
-                            .padding(.top, 2)
-                    }
+                    headline(header)
+                    notchDetailLine(header)
                 }
                 if let attention = batteryAttention {
                     batteryAttentionLine(attention)
@@ -266,48 +260,48 @@ struct MenuBarContentView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             enabledSwitch
-                .padding(.top, 4)
         }
+        .frame(minHeight: 56)
     }
 
-    private func eyebrow(_ header: MenuHeaderPresentation, color: Color) -> some View {
-        HStack(spacing: 8) {
-            if !isNotch, case .awakeFor = header.headline {
-                Circle()
-                    .fill(SnoozyColors.moon)
-                    .frame(width: 8, height: 8)
-                    .background(Circle().fill(SnoozyColors.moon.opacity(0.35)).padding(-2))
-                    .accessibilityHidden(true)
+    private func eyebrow(_ header: MenuHeaderPresentation) -> some View {
+        HStack(spacing: 7) {
+            if !isNotch, header.isLive {
+                MoonDot(glows: true)
             }
             Text(header.eyebrow)
-                .font(.system(size: isNotch ? 11.5 : 11, weight: .semibold))
-                .tracking(isNotch ? 0.46 : 0.55)
-                .foregroundStyle(color)
+                .font(.system(size: 10.5, weight: .bold))
+                .tracking(1)
+                .foregroundStyle(mutedColor)
         }
+        .frame(height: 14)
         .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
-    private func headline(_ header: MenuHeaderPresentation, timeColor: Color, textColor: Color) -> some View {
+    private func headline(_ header: MenuHeaderPresentation) -> some View {
         switch header.headline {
         case .awakeFor(let since):
             AwakeDurationText(since: since)
-                .font(.system(size: 34, weight: .heavy))
-                .tracking(-0.68)
-                .foregroundStyle(timeColor)
+                .font(.system(size: isNotch ? 34 : 36, weight: .bold))
+                .tracking(-1.1)
+                .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.menuTime)
                 .lineLimit(1)
+                .fixedSize()
+                .frame(height: isNotch ? 40 : 42)
         case .text(let title):
             Text(title)
-                .font(.system(size: 24, weight: .heavy))
-                .foregroundStyle(textColor)
+                .font(.system(size: isNotch ? 21 : 23, weight: .bold))
+                .tracking(-0.6)
+                .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .padding(.top, 2)
+                .frame(height: isNotch ? 34 : 38)
         }
     }
 
-    private func detailLine(_ header: MenuHeaderPresentation, text: String, color: Color) -> some View {
-        HStack(spacing: 8) {
+    private func detailLine(_ header: MenuHeaderPresentation, text: String) -> some View {
+        HStack(spacing: 6) {
             if header.needsYou {
                 StatusDot(color: SnoozyColors.orange)
             } else if !header.agentToolIDs.isEmpty {
@@ -320,28 +314,39 @@ struct MenuBarContentView: View {
             if let percent = header.batteryPercent {
                 batteryLevel(percent)
                     .fixedSize()
+                    .padding(.leading, 4)
             }
         }
-        .font(.system(size: 12.5))
-        .foregroundStyle(color)
+        .font(.system(size: 12, weight: .medium))
+        .foregroundStyle(mutedColor)
+        .frame(minHeight: 20)
     }
 
-    private func notchDetailText(_ header: MenuHeaderPresentation, text: String) -> some View {
-        HStack(spacing: 6) {
-            if header.needsYou {
-                StatusDot(color: SnoozyColors.orange)
+    @ViewBuilder
+    private func notchDetailLine(_ header: MenuHeaderPresentation) -> some View {
+        if let detail = header.notchDetail {
+            HStack(spacing: 7) {
+                if header.needsYou {
+                    StatusDot(color: SnoozyColors.orange)
+                }
+                Text(header.batteryPercent == nil ? detail : "\(detail) ·")
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.85)
+                    .accessibilityLabel(detail)
+                if let percent = header.batteryPercent {
+                    batteryLevel(percent)
+                        .fixedSize()
+                }
             }
-            Text(text)
-                .lineLimit(1)
+            .font(.system(size: 12.5, weight: .medium))
+            .foregroundStyle(mutedColor)
+            .frame(minHeight: 18)
+            .help(batteryPresentation?.text ?? "")
         }
-        .font(.system(size: 12.5))
-        .foregroundStyle(SnoozyColors.notchMuted)
-        .help(batteryPresentation?.text ?? "")
     }
 
     private func batteryLevel(_ percent: Int) -> some View {
-        HStack(spacing: 4) {
-            Text("·")
+        HStack(spacing: 5) {
             Image(systemName: MenuBatteryIconPolicy.systemImageName(percent: percent))
                 .accessibilityHidden(true)
             Text("\(percent)%")
@@ -350,6 +355,10 @@ struct MenuBarContentView: View {
         .help(batteryPresentation?.text ?? "")
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Battery \(percent)%")
+    }
+
+    private var mutedColor: Color {
+        isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText
     }
 
     private var enabledSwitch: some View {
@@ -366,36 +375,30 @@ struct MenuBarContentView: View {
     }
 
     private func batteryAttentionLine(_ presentation: MenuBatteryPresentation) -> some View {
-        Label {
+        HStack(spacing: 6) {
+            WarningSymbol()
             Text(presentation.text)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .accessibilityHidden(true)
+                .font(.system(size: 12))
+                .frame(minHeight: 16)
         }
-        .font(.system(size: 12))
-        .foregroundStyle(SnoozyColors.orange)
+        .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
     }
 
     @ViewBuilder
     private var notices: some View {
         let rows = otherSupplementaryRows
         let attention = setupAttention
-        if !rows.isEmpty || attention != nil || model.showsAlertsTip {
+        if !rows.isEmpty || attention != nil {
             VStack(spacing: isNotch ? 8 : 0) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     supplementaryRow(row)
                 }
                 if let attention {
                     if isNotch {
-                        notchSetupCard(attention)
+                        notchSetupStrip(attention)
                     } else {
                         setupAttentionRow(attention)
                     }
-                }
-                if model.showsAlertsTip {
-                    alertsTip
-                        .padding(.horizontal, isNotch ? 0 : 6)
-                        .padding(.vertical, isNotch ? 0 : 6)
                 }
             }
         }
@@ -405,107 +408,104 @@ struct MenuBarContentView: View {
     private func supplementaryRow(_ row: MenuSupplementaryRow) -> some View {
         switch row {
         case .holdReleaseFailure(let message):
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(SnoozyColors.orange)
-                    .accessibilityHidden(true)
-
+            HStack(spacing: 8) {
+                WarningSymbol()
                 Text(message)
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+                    .font(.system(size: 12))
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
-
-                Spacer(minLength: 8)
-
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 Button("Retry") { model.setEnabled(false) }
                     .buttonStyle(SnoozyButtonStyle(surface: surface))
                     .help("Try to release every sleep hold again")
             }
-            .padding(10)
-            .noticeCard(surface)
+            .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+            .padding(.vertical, 6)
+            .modifier(NoticeRowChrome(surface: surface))
 
         case .battery(let presentation):
             batteryAttentionLine(presentation)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, isNotch ? 0 : 14)
+                .modifier(NoticeRowChrome(surface: surface))
 
         case .update(let version):
             Button {
                 model.presentAvailableUpdate(on: .menuBar)
             } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.down.circle.fill")
-                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
+                HStack(spacing: 8) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(width: 14, height: 14)
                         .accessibilityHidden(true)
-                    Text("Update \(version.description) available")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+                    noticeTitle("Update \(version.description) available")
                     Spacer(minLength: 8)
-                    Text("Install ›")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
+                    noticeAction("Install")
                 }
-                .padding(.horizontal, isNotch ? 12 : 14)
-                .frame(height: isNotch ? 40 : 38)
+                .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
+                .modifier(NoticeRowChrome(surface: surface))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .modifier(NoticeRowChrome(surface: surface))
         }
+    }
+
+    private func noticeTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: isNotch ? 13 : 12.5, weight: .semibold))
+            .lineLimit(1)
+    }
+
+    private func noticeAction(_ title: String) -> some View {
+        HStack(spacing: 3) {
+            Text(title)
+                .font(.system(size: 12.5, weight: .semibold))
+            Image(systemName: "chevron.right")
+                .font(.system(size: 10, weight: .bold))
+                .accessibilityHidden(true)
+        }
+        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.button)
     }
 
     private func setupAttentionRow(_ attention: MenuSetupAttentionPresentation) -> some View {
         Button {
             openSetup(attention)
         } label: {
-            HStack(spacing: 10) {
-                StatusDot(color: tone(attention.tone))
-                Text(attention.title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SnoozyColors.ink)
-                    .lineLimit(1)
+            HStack(spacing: 8) {
+                attentionMark(attention.tone)
+                noticeTitle(attention.title)
                 Spacer(minLength: 8)
-                Text("\(attention.actionTitle) ›")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SnoozyColors.accent)
+                noticeAction(attention.actionTitle)
             }
-            .padding(.horizontal, 14)
-            .frame(height: 38)
+            .foregroundStyle(SnoozyColors.ink)
+            .modifier(NoticeRowChrome(surface: .menu))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .modifier(NoticeRowChrome(surface: .menu))
         .help(attention.detail)
         .accessibilityLabel("\(attention.title), \(attention.detail)")
         .accessibilityHint(attention.actionTitle)
     }
 
-    private func notchSetupCard(_ attention: MenuSetupAttentionPresentation) -> some View {
-        let color = tone(attention.tone)
-        return HStack(spacing: 10) {
-            StatusDot(color: color)
-            (Text(attention.title).fontWeight(.bold).foregroundColor(.white)
-                + Text(" · \(attention.detail)").foregroundColor(SnoozyColors.notchDetail))
-                .font(.system(size: 13))
+    private func notchSetupStrip(_ attention: MenuSetupAttentionPresentation) -> some View {
+        HStack(spacing: 8) {
+            attentionMark(attention.tone)
+            (Text(attention.title).font(.system(size: 13, weight: .semibold)).foregroundColor(.white)
+                + Text(" · \(attention.detail)").font(.system(size: 12)).foregroundColor(SnoozyColors.notchDetail))
                 .lineLimit(1)
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             Button(attention.actionTitle) { openSetup(attention) }
                 .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: .notch))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color.opacity(0.12)))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(color.opacity(0.35))
-        )
+        .foregroundStyle(.white)
+        .modifier(NoticeRowChrome(surface: .notch, isSetup: true))
     }
 
-    private func tone(_ tone: MenuSetupAttentionPresentation.Tone) -> Color {
+    @ViewBuilder
+    private func attentionMark(_ tone: MenuSetupAttentionPresentation.Tone) -> some View {
         switch tone {
-        case .setup: SnoozyColors.setupYellow
-        case .attention: SnoozyColors.orange
+        case .setup: MoonDot()
+        case .attention: WarningSymbol()
         }
     }
 
@@ -516,35 +516,71 @@ struct MenuBarContentView: View {
         showSettings()
     }
 
-    private var alertsTip: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "bell.badge")
-                .font(.system(size: 15))
-                .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
-                .accessibilityHidden(true)
+    private var menuAlertsTip: some View {
+        VStack(alignment: .trailing, spacing: 7) {
+            alertsTipCopy
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                notNowButton
+                Button("Turn On") { model.setDesktopAlerts(true) }
+                    .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: .menu))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .background(alertsTipShape.fill(SnoozyColors.inset))
+        .overlay(alertsTipShape.strokeBorder(SnoozyColors.edge, lineWidth: 0.5))
+        .padding(EdgeInsets(top: 2, leading: 10, bottom: 10, trailing: 10))
+    }
 
-            VStack(alignment: .leading, spacing: 6) {
+    private var notchAlertsTip: some View {
+        HStack(spacing: 8) {
+            alertsTipCopy
+            Spacer(minLength: 0)
+            HStack(spacing: 3) {
+                notNowButton
+                Button("Turn On") { model.setDesktopAlerts(true) }
+                    .buttonStyle(SnoozyButtonStyle(
+                        kind: setupAttention == nil ? .primary : .ghost,
+                        surface: .notch
+                    ))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(minHeight: 54)
+        .background(alertsTipShape.fill(SnoozyColors.notchTip))
+    }
+
+    private var alertsTipCopy: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "bell")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(mutedColor)
+                .frame(width: 16, height: 17)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
                 Text(AlertsTipPolicy.title)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 17)
                 Text(AlertsTipPolicy.detail)
                     .font(.system(size: 12))
-                    .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 6) {
-                    Button("Turn On") { model.setDesktopAlerts(true) }
-                        .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: surface))
-                    Button("Not Now") { model.dismissAlertsTip() }
-                        .buttonStyle(SnoozyButtonStyle(surface: surface))
-                }
-                .padding(.top, 2)
+                    .foregroundStyle(mutedColor)
+                    .frame(minHeight: 16)
             }
-
-            Spacer(minLength: 0)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(10)
-        .noticeCard(surface)
+    }
+
+    private var alertsTipShape: RoundedRectangle {
+        RoundedRectangle(cornerRadius: 11, style: .continuous)
+    }
+
+    private var notNowButton: some View {
+        Button("Not Now") { model.dismissAlertsTip() }
+            .buttonStyle(QuietButtonStyle(surface: surface))
     }
 
     private var sessionBoard: some View {
@@ -588,6 +624,13 @@ struct MenuBarContentView: View {
                         }
                     }
                     .background { folderGroupBackground(at: index, in: items) }
+                    .overlay(alignment: .top) {
+                        if MenuBoardSurfacePolicy.showsDivider(before: index, in: items, on: surface) {
+                            hairline(SnoozyColors.divider)
+                                .padding(.leading, 52)
+                                .padding(.trailing, 10)
+                        }
+                    }
                     .onHover { hovering in
                         if hovering, let folder = expandedFolderID(of: item) {
                             hoveredFolderRows[item.id] = folder
@@ -599,7 +642,7 @@ struct MenuBarContentView: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
-            .padding(.horizontal, isNotch ? 0 : 6)
+            .padding(.horizontal, isNotch ? 0 : 8)
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(height: MenuBoardSurfacePolicy.height(for: items, on: surface))
@@ -669,7 +712,7 @@ struct MenuBarContentView: View {
     }
 
     private func toggle(_ repositoryID: String) {
-        withAnimation(.snappy) {
+        withAnimation(reduceMotion ? nil : .snappy) {
             expandedRepositoryID = MenuRepositoryExpansionPolicy.toggle(
                 current: expandedRepositoryID,
                 requested: repositoryID
@@ -683,32 +726,56 @@ struct MenuBarContentView: View {
 
     private var footer: some View {
         VStack(spacing: 0) {
-            menuCommand("Settings…", shortcut: "⌘,") { showSettings() }
+            menuCommand("Settings…", systemImage: "gearshape", shortcut: "⌘,") { showSettings() }
                 .keyboardShortcut(",")
-            menuCommand("Quit Snoozy", shortcut: "⌘Q") { model.cleanQuit() }
+            menuCommand("Quit Snoozy", systemImage: "power", shortcut: "⌘Q") { model.cleanQuit() }
                 .keyboardShortcut("q")
         }
+        .padding(.horizontal, 8)
+        .padding(.top, 5)
+        .padding(.bottom, 7)
+        .overlay(alignment: .top) { hairline(SnoozyColors.edge) }
     }
 
     private var notchFooter: some View {
         let status = closedLidStatus
-        return HStack(spacing: 12) {
-            HStack(spacing: 6) {
-                StatusDot(color: closedLidColor(status.tone))
+        return HStack(spacing: 18) {
+            HStack(spacing: 7) {
+                closedLidMark(status.tone)
                 Text(status.text)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SnoozyColors.notchMuted)
             }
             .accessibilityElement(children: .combine)
-            Spacer(minLength: 8)
-            HStack(spacing: 16) {
-                Button("Settings") { showSettings() }
-                    .keyboardShortcut(",")
-                Button("Quit") { model.cleanQuit() }
-                    .keyboardShortcut("q")
-            }
-            .buttonStyle(.plain)
+            Spacer(minLength: 0)
+            notchCommand("Settings", systemImage: "gearshape") { showSettings() }
+                .keyboardShortcut(",")
+            notchCommand("Quit", systemImage: "power") { model.cleanQuit() }
+                .keyboardShortcut("q")
         }
-        .font(.system(size: 12.5))
-        .foregroundStyle(SnoozyColors.notchMuted)
+        .padding(.top, 11)
+        .overlay(alignment: .top) { SnoozyColors.notchRule.frame(height: 1) }
+    }
+
+    private func notchCommand(
+        _ title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 13))
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .font(.system(size: 12.5))
+            }
+            .foregroundStyle(.white)
+            .frame(height: 26)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private var closedLidStatus: NotchClosedLidStatus {
@@ -719,32 +786,40 @@ struct MenuBarContentView: View {
         )
     }
 
-    private func closedLidColor(_ tone: NotchClosedLidStatus.Tone) -> Color {
+    @ViewBuilder
+    private func closedLidMark(_ tone: NotchClosedLidStatus.Tone) -> some View {
         switch tone {
-        case .ready: SnoozyColors.connected
-        case .setup: SnoozyColors.setupYellow
-        case .attention: SnoozyColors.orange
-        case .off: SnoozyColors.quietGrey
+        case .ready: StatusDot(color: SnoozyColors.connected)
+        case .setup: MoonDot()
+        case .attention: WarningSymbol().foregroundStyle(.white)
+        case .off: StatusDot(color: SnoozyColors.quietGrey)
         }
     }
 
     private func menuCommand(
         _ title: String,
+        systemImage: String,
         shortcut: String,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(SnoozyColors.tertiaryText)
+                    .frame(width: 15, height: 15)
+                    .accessibilityHidden(true)
                 Text(title)
+                    .font(.system(size: 13))
                     .foregroundStyle(SnoozyColors.ink)
                 Spacer(minLength: 12)
                 Text(shortcut)
-                    .foregroundStyle(SnoozyColors.secondaryText)
+                    .font(.system(size: 12))
+                    .foregroundStyle(SnoozyColors.tertiaryText)
             }
-            .font(.system(size: 13.5))
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 26)
+            .frame(height: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -816,30 +891,27 @@ struct MenuBarContentView: View {
 
 private struct NoticeRowChrome: ViewModifier {
     let surface: MenuSurface
+    var isSetup = false
 
     func body(content: Content) -> some View {
         if surface == .notch {
+            let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
             content
-                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow))
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(shape.fill(isSetup ? SnoozyColors.notchSetupFill : SnoozyColors.notchRow))
+                .overlay {
+                    if isSetup {
+                        shape.strokeBorder(SnoozyColors.notchSetupEdge, lineWidth: 0.5)
+                    }
+                }
         } else {
             content
+                .frame(minHeight: 36)
                 .overlay(alignment: .top) {
-                    Rectangle().fill(SnoozyColors.divider).frame(height: 1)
+                    SnoozyColors.edge.frame(height: 0.5)
                 }
-                .overlay(alignment: .bottom) {
-                    Rectangle().fill(SnoozyColors.divider).frame(height: 1)
-                }
-        }
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func noticeCard(_ surface: MenuSurface) -> some View {
-        if surface == .notch {
-            background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(SnoozyColors.notchRow))
-        } else {
-            menuCard()
+                .padding(.horizontal, 16)
         }
     }
 }
@@ -880,12 +952,12 @@ private struct RepositoryGroupRowView: View {
 
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(surface == .notch ? SnoozyColors.notchFaint : SnoozyColors.tertiaryText)
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .frame(width: 12)
                     .accessibilityHidden(true)
             }
-            .padding(.horizontal, surface == .notch ? 10 : 8)
+            .padding(.horizontal, surface == .notch ? 12 : 10)
             .frame(height: RowMetrics.repositoryHeaderHeight)
             .contentShape(Rectangle())
         }
@@ -950,7 +1022,7 @@ private struct SessionRowView: View {
                 .accessibilityHidden(true)
             }
         }
-        .padding(.horizontal, isNotch ? 10 : 8)
+        .padding(.horizontal, isNotch ? 12 : 10)
         .frame(height: isGrouped ? RowMetrics.groupedSessionHeight : RowMetrics.sessionHeight)
         .background { rowBackground }
         .onHover { isHovered = $0 }
@@ -971,38 +1043,37 @@ private struct SessionRowView: View {
     @ViewBuilder
     private var rowBackground: some View {
         let hoverLift = isHovered && onOpen != nil
+        let shape = RoundedRectangle(cornerRadius: isNotch ? 12 : 10, style: .continuous)
         if session.isWaiting {
-            let shape = RoundedRectangle(cornerRadius: isNotch ? 12 : 10, style: .continuous)
             shape
-                .fill(isNotch ? SnoozyColors.orange.opacity(hoverLift ? 0.2 : 0.14) : SnoozyColors.needsYouFill)
-                .overlay(shape.strokeBorder(
-                    isNotch ? SnoozyColors.orange.opacity(0.4) : SnoozyColors.needsYouStroke
-                ))
+                .fill(SnoozyColors.needsYouFill)
+                .overlay(shape.fill(Color.primary.opacity(hoverLift ? 0.05 : 0)))
+                .overlay(shape.strokeBorder(SnoozyColors.needsYouStroke, lineWidth: 0.5))
         } else if isNotch, !isGrouped {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(hoverLift ? 0.11 : 0.07))
+            shape.fill(hoverLift ? Color.white.opacity(0.11) : SnoozyColors.notchRow)
         } else if hoverLift {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(Color.primary.opacity(0.08))
+            shape.fill(Color.primary.opacity(0.08))
         }
     }
 
     private var summary: some View {
         HStack(spacing: 10) {
-            AgentLogoWell(toolID: session.toolID, side: isGrouped ? 26 : (isNotch ? 28 : 32))
-            VStack(alignment: .leading, spacing: 1) {
+            AgentLogoWell(toolID: session.toolID, side: isGrouped ? 26 : 32)
+            VStack(alignment: .leading, spacing: 0) {
                 Text(isGrouped ? session.toolName : session.project)
                     .font(.system(size: 13.5, weight: .semibold))
                     .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
                     .lineLimit(1)
-                HStack(spacing: 6) {
-                    StatusDot(color: dotColor)
+                    .frame(height: 18)
+                HStack(spacing: 5) {
+                    StatusDot(color: dotColor, size: 6)
                     Text(subtitle)
                         .font(.system(size: 12))
                         .foregroundStyle(subtitleColor)
                         .lineLimit(1)
                         .contentTransition(.opacity)
                 }
+                .frame(height: 17)
             }
             Spacer(minLength: 0)
         }
@@ -1051,20 +1122,22 @@ private struct HoldRowView: View {
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 10) {
-                AgentLogoWell(toolID: "", side: isNotch ? 28 : 32)
-                VStack(alignment: .leading, spacing: 1) {
+                AgentLogoWell(toolID: "", side: 32)
+                VStack(alignment: .leading, spacing: 0) {
                     Text(hold.title)
                         .font(.system(size: 13.5, weight: .semibold))
                         .foregroundStyle(isNotch ? Color.white : SnoozyColors.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    HStack(spacing: 6) {
-                        StatusDot(color: SnoozyColors.connected)
+                        .frame(height: 18)
+                    HStack(spacing: 5) {
+                        StatusDot(color: SnoozyColors.connected, size: 6)
                         Text(hold.subtitle)
                             .font(.system(size: 12))
                             .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
                             .lineLimit(1)
                     }
+                    .frame(height: 17)
                 }
                 Spacer(minLength: 0)
             }
@@ -1076,7 +1149,7 @@ private struct HoldRowView: View {
                 .lineLimit(1)
                 .help("Holding for \(hold.elapsedText)")
         }
-        .padding(.horizontal, isNotch ? 10 : 8)
+        .padding(.horizontal, isNotch ? 12 : 10)
         .frame(height: RowMetrics.sessionHeight)
         .background {
             if isNotch {

@@ -293,6 +293,7 @@ private func run(
     #expect(!AlertsTipPolicy.isShown(dismissed: true, desktopAlerts: false))
     #expect(!AlertsTipPolicy.isShown(dismissed: false, desktopAlerts: true))
     #expect(AlertsTipPolicy.title == "Get alerts when an agent needs you?")
+    #expect(AlertsTipPolicy.detail == "Show a desktop alert after 30 seconds of waiting.")
 }
 
 @Test func agentFinishedAlertsWhenWorkOfThreeMinutesGoesIdle() {

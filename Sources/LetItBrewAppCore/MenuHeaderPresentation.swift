@@ -50,6 +50,7 @@ public struct MenuHeaderPresentation: Equatable, Sendable {
     public let needsYou: Bool
     public let agentToolIDs: [String]
     public let batteryPercent: Int?
+    public let isLive: Bool
 }
 
 public enum MenuHeaderPresentationPolicy {
@@ -62,15 +63,15 @@ public enum MenuHeaderPresentationPolicy {
             let needsYou = input.rows.contains(where: \.isWaiting)
             let battery = input.batteryPercentOnBattery
             let summary = agentSummary(rows: input.rows, holdCount: input.holdCount)
-            let compact = compactSummary(rows: input.rows, holdCount: input.holdCount)
             return MenuHeaderPresentation(
                 eyebrow: input.awakeSince == nil ? "AWAKE" : "AWAKE FOR",
                 headline: input.awakeSince.map { .awakeFor(since: $0) } ?? .text("Keeping your Mac awake"),
                 detail: needsYou ? summary : input.manualSessionDetail ?? summary,
-                notchDetail: battery.map { "\(compact) · \($0)%" } ?? compact,
+                notchDetail: compactSummary(rows: input.rows, holdCount: input.holdCount),
                 needsYou: needsYou,
                 agentToolIDs: toolIDs(input.rows),
-                batteryPercent: battery
+                batteryPercent: battery,
+                isLive: true
             )
         case .paused:
             return text(eyebrow: "PAUSED", title: "Snoozy is paused", detail: "Your Mac sleeps as usual")
@@ -113,7 +114,8 @@ public enum MenuHeaderPresentationPolicy {
             notchDetail: detail,
             needsYou: needsYou,
             agentToolIDs: agentToolIDs,
-            batteryPercent: nil
+            batteryPercent: nil,
+            isLive: false
         )
     }
 

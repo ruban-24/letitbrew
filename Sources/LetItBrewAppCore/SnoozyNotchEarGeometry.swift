@@ -1,10 +1,10 @@
 import CoreGraphics
 
 public struct SnoozyNotchEarGeometry: Equatable, Sendable {
-    public static let minimumNotchOverlap: CGFloat = 12
     public static let earPadding: CGFloat = 8
 
     public let panelFrame: CGRect
+    public let islandRect: CGRect
     public let earRect: CGRect
     public let notchRect: CGRect
     public let shoulder: CGFloat
@@ -20,19 +20,24 @@ public struct SnoozyNotchEarGeometry: Equatable, Sendable {
         guard topInset > 0, let earMinX = auxiliaryTopRightMinX else { return nil }
         let shoulder = (topInset * 7 / 32).rounded()
         let cornerRadius = (topInset * 10 / 32).rounded()
-        let overlap = max(minimumNotchOverlap, (topInset / 2).rounded(.up))
-        let panelMinX = earMinX.rounded(.down) - overlap
-        let earOffset = earMinX - panelMinX
-        let earMaxX = (earOffset + topInset + earPadding).rounded(.up)
         let notchMinX = auxiliaryTopLeftMaxX ?? screenFrame.midX * 2 - earMinX
+        let earWidth = topInset + earPadding
+        let panelMinX = (notchMinX - shoulder).rounded(.down)
+        let panelMaxX = (earMinX + earWidth + shoulder).rounded(.up)
         return SnoozyNotchEarGeometry(
             panelFrame: CGRect(
                 x: panelMinX,
                 y: screenFrame.maxY - topInset,
-                width: earMaxX + shoulder,
+                width: panelMaxX - panelMinX,
                 height: topInset
             ),
-            earRect: CGRect(x: earOffset, y: 0, width: earMaxX - earOffset, height: topInset),
+            islandRect: CGRect(
+                x: notchMinX - shoulder - panelMinX,
+                y: 0,
+                width: earMinX - notchMinX + earWidth + 2 * shoulder,
+                height: topInset
+            ),
+            earRect: CGRect(x: earMinX - panelMinX, y: 0, width: earWidth, height: topInset),
             notchRect: CGRect(
                 x: notchMinX,
                 y: screenFrame.maxY - topInset,

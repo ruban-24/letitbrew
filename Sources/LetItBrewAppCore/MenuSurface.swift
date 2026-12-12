@@ -10,6 +10,7 @@ public enum MenuSection: Hashable, Sendable {
     case keepAwake
     case notices
     case board
+    case alertsTip
     case footer
 }
 
@@ -17,17 +18,18 @@ public enum MenuSectionOrderPolicy {
     public static func sections(surface: MenuSurface, hasWaiting: Bool) -> [MenuSection] {
         switch surface {
         case .notch:
-            [.header, .notices, .board, .keepAwake, .footer]
+            [.header, .notices, .board, .keepAwake, .alertsTip, .footer]
         case .menu where hasWaiting:
-            [.header, .board, .keepAwake, .notices, .footer]
+            [.header, .board, .keepAwake, .notices, .alertsTip, .footer]
         case .menu:
-            [.header, .keepAwake, .notices, .board, .footer]
+            [.header, .keepAwake, .notices, .board, .alertsTip, .footer]
         }
     }
 }
 
 public enum MenuBoardSurfacePolicy {
     public static let notchCardSpacing: CGFloat = 6
+    public static let menuWaitingCardSpacing: CGFloat = 4
 
     public static func items(
         _ items: [MenuRepositoryLayoutItem],
@@ -45,7 +47,32 @@ public enum MenuBoardSurfacePolicy {
         in items: [MenuRepositoryLayoutItem],
         on surface: MenuSurface
     ) -> CGFloat {
-        surface == .notch && index > 0 && !items[index].isGroupedSession ? notchCardSpacing : 0
+        guard index > 0 else { return 0 }
+        return switch surface {
+        case .notch: items[index].isGroupedSession ? 0 : notchCardSpacing
+        case .menu: isWaitingCard(items[index - 1]) && isWaitingCard(items[index]) ? menuWaitingCardSpacing : 0
+        }
+    }
+
+    public static func showsDivider(
+        before index: Int,
+        in items: [MenuRepositoryLayoutItem],
+        on surface: MenuSurface
+    ) -> Bool {
+        surface == .menu && index > 0 && isFlatRow(items[index - 1]) && isFlatRow(items[index])
+    }
+
+    private static func isWaitingCard(_ item: MenuRepositoryLayoutItem) -> Bool {
+        guard case .session(let row, _, _) = item else { return false }
+        return row.session.isWaiting
+    }
+
+    private static func isFlatRow(_ item: MenuRepositoryLayoutItem) -> Bool {
+        switch item {
+        case .session(let row, _, let isGrouped): !isGrouped && !row.session.isWaiting
+        case .hold: true
+        case .section, .header: false
+        }
     }
 
     public static func height(for items: [MenuRepositoryLayoutItem], on surface: MenuSurface) -> CGFloat {
