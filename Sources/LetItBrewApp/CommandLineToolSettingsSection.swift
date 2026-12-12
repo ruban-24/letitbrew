@@ -61,7 +61,7 @@ struct CommandLineToolSettingsSection: View {
 
     private func detail(_ presentation: CommandLineToolPresentation) -> Text {
         guard presentation.showsInstalledDot else { return Text(presentation.detail) }
-        return Text("\(Text("●").foregroundStyle(SettingsStyle.connected)) \(presentation.detail)")
+        return Text("\(Text("●").foregroundStyle(SnoozyColors.connected)) \(presentation.detail)")
             .accessibilityLabel(presentation.detail)
     }
 

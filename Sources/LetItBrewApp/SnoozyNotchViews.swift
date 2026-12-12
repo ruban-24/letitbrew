@@ -210,7 +210,7 @@ struct NotchPeekView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            SnoozyFace(look: look, mood: .needsYou, size: 34, style: .onBlack)
+            SnoozyFace(look: look, mood: .needsYou, size: 34, style: .onBlackAlert)
             VStack(alignment: .leading, spacing: 2) {
                 Text(peek.title)
                     .font(.system(size: 14, weight: .semibold))
@@ -228,7 +228,7 @@ struct NotchPeekView: View {
                     expand()
                 }
             }
-            .buttonStyle(NotchPillButtonStyle())
+            .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: .notch))
             .help(peek.agentPID == nil ? "Open Snoozy" : "Show this session's app")
         }
         .contentShape(Rectangle())
@@ -250,7 +250,7 @@ struct NotchSkyBackground: View {
     ]
 
     var body: some View {
-        Canvas { context, size in
+        SnoozyStaticArt(id: showsStars ? "notch-sky" : "notch-black") { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black))
             guard showsStars else { return }
             let glow = Gradient(colors: [SnoozyColors.notchSkyGlow, .clear])
@@ -276,6 +276,5 @@ struct NotchSkyBackground: View {
                 )
             }
         }
-        .accessibilityHidden(true)
     }
 }

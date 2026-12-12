@@ -13,7 +13,7 @@ struct AvatarTile: View {
         Button(action: action) {
             VStack(spacing: isWelcome ? 2 : 0) {
                 Spacer(minLength: 0)
-                SnoozyRenderImage(.avatar(look))
+                SnoozyRenderImage(.chooser(look))
                     .frame(width: isWelcome ? 92 : 72, height: isWelcome ? 92 : 72)
                 Text(look.displayName)
                     .font(.system(size: isWelcome ? 12.5 : 12, weight: .semibold))

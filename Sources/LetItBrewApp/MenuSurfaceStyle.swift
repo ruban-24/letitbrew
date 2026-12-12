@@ -3,13 +3,8 @@ import SwiftUI
 
 extension SnoozyColors {
     static let menuTime = dynamic(light: 0x1B2350, dark: 0xF6D36B)
-    static let menuLine = dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.09, darkAlpha: 0.1)
-    static let chipFill = dynamic(light: 0x1F2A66, dark: 0xFFFFFF, lightAlpha: 0.07, darkAlpha: 0.1)
-    static let rowTime = dynamic(light: 0x8A90AE, dark: 0x9095B5)
     static let needsYouFill = dynamic(light: 0xFFF1E6, dark: 0xF2711C, darkAlpha: 0.16)
     static let needsYouStroke = dynamic(light: 0xFAD2B2, dark: 0xF2711C, darkAlpha: 0.45)
-    static let needsYouText = dynamic(light: 0xC4570F, dark: 0xF59A5C)
-    static let workingGreen = dynamic(light: 0x2FB35A, dark: 0x3CC46A)
     static let setupYellow = dynamic(light: 0xE8B931, dark: 0xF6D36B)
     static let quietGrey = dynamic(light: 0x9AA0BC, dark: 0x9AA0BC)
     static let notchMuted = dynamic(light: 0xA9AECB, dark: 0xA9AECB)
@@ -51,39 +46,13 @@ struct StatusDot: View {
     }
 }
 
-struct SessionLogoTile: View {
-    let toolID: String
-    let side: CGFloat
-    let surface: MenuSurface
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        AgentLogo(toolID: toolID)
-            .frame(width: side * 0.76, height: side * 0.76)
-            .frame(width: side, height: side)
-            .background(
-                RoundedRectangle(cornerRadius: side * 0.26, style: .continuous)
-                    .fill(surface == .notch ? Color.white : SnoozyColors.logoChip)
-            )
-            .environment(\.colorScheme, surface == .notch ? .light : colorScheme)
-    }
-}
-
 struct AgentLogoStack: View {
     let toolIDs: [String]
 
     var body: some View {
-        HStack(spacing: -7) {
+        HStack(spacing: 2) {
             ForEach(toolIDs.prefix(3), id: \.self) { toolID in
-                AgentLogo(toolID: toolID)
-                    .frame(width: 14, height: 14)
-                    .frame(width: 20, height: 20)
-                    .background(RoundedRectangle(cornerRadius: 5.6, style: .continuous).fill(.white))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 5.6, style: .continuous)
-                            .strokeBorder(Color.white.opacity(0.9), lineWidth: 1.5)
-                    )
-                    .environment(\.colorScheme, .light)
+                AgentLogoWell(toolID: toolID, side: 20)
             }
         }
         .accessibilityHidden(true)
@@ -121,42 +90,7 @@ struct DurationChipStyle: ButtonStyle {
         case (.notch, true): SnoozyColors.moon
         case (.notch, false): Color.white.opacity(0.08)
         case (.menu, true): SnoozyColors.button
-        case (.menu, false): SnoozyColors.chipFill
-        }
-    }
-}
-
-struct NotchPillButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12.5, weight: .semibold))
-            .foregroundStyle(SnoozyColors.notchInk)
-            .padding(.horizontal, 14)
-            .frame(height: 28)
-            .background(SnoozyColors.moon, in: Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
-            .contentShape(Capsule())
-    }
-}
-
-struct NotchSwitchStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            Capsule()
-                .fill(configuration.isOn ? SnoozyColors.moon : Color.white.opacity(0.2))
-                .frame(width: 36, height: 21)
-                .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-                    Circle()
-                        .fill(configuration.isOn ? SnoozyColors.notchInk : Color.white)
-                        .padding(2)
-                }
-                .animation(.snappy(duration: 0.2), value: configuration.isOn)
-        }
-        .buttonStyle(.plain)
-        .accessibilityRepresentation {
-            Toggle(isOn: configuration.$isOn) { configuration.label }
+        case (.menu, false): SnoozyColors.neutralButton
         }
     }
 }

@@ -115,8 +115,7 @@ private struct SettingsPreviewLauncher: View {
         Color.clear
             .frame(width: 1, height: 1)
             .onAppear {
-                NSApplication.shared.setActivationPolicy(.regular)
-                NSApplication.shared.activate(ignoringOtherApps: true)
+                DesignPreviewFocus.take()
                 openSettings()
                 dismissWindow(id: Self.id)
             }

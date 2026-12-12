@@ -9,26 +9,28 @@ struct AgentsSettingsPane: View {
     @State private var settledHookMessage: String?
     @State private var connectionCheckIsSlow = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    private var shelf: [AgentShelfItem] {
+        model.agentHooks.compactMap { health in
+            guard let agent = AgentID(rawValue: health.id) else { return nil }
+            return .watching(
+                agent,
+                isWatched: model.isAgentWatched(health.id),
+                state: health.state,
+                disposition: health.disposition,
+                details: health.details
+            )
+        }
+    }
 
     var body: some View {
         SettingsPaneScroll {
-            LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(model.agentHooks) { health in
-                    if let agent = AgentID(rawValue: health.id) {
-                        WatchedAgentTile(
-                            agent: agent,
-                            health: health,
-                            isWatched: model.isAgentWatched(health.id),
-                            isWorking: model.uninstallInProgress
-                                || model.updateBlocksOtherActions,
-                            setWatched: { model.setAgent(health.id, watched: $0) }
-                        )
-                    }
-                }
+            AgentShelf(items: shelf, variant: .settings) {
+                model.setAgent($0.agent.rawValue, watched: !$0.isOutlined)
             }
+            .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
 
             footer
+                .padding(.top, 5)
         }
         .onAppear {
             settledHookMessage = displayedHookMessage
@@ -50,17 +52,19 @@ struct AgentsSettingsPane: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ForEach(agentDetails, id: \.name) { item in
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundStyle(SnoozyColors.orange)
-                        .accessibilityHidden(true)
-                    Text("\(item.name): \(item.detail)")
-                        .foregroundStyle(SnoozyColors.ink)
-                        .textSelection(.enabled)
-                        .fixedSize(horizontal: false, vertical: true)
+            ForEach(shelf.filter(\.needsAttention)) { item in
+                if let detail = item.recoveryDetail {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(SnoozyColors.orange)
+                            .accessibilityHidden(true)
+                        Text("\(item.agent.displayName): \(detail)")
+                            .foregroundStyle(SnoozyColors.ink)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.system(size: 12))
                 }
-                .font(.system(size: 12))
             }
 
             if let message = settledHookMessage {
@@ -72,8 +76,8 @@ struct AgentsSettingsPane: View {
                     .contentTransition(.opacity)
             }
 
-            HStack(alignment: .center, spacing: 12) {
-                SettingsNote(text: "Click a tile to connect or disconnect. Snoozy edits only its own hook entries and never reads prompts.")
+            HStack(alignment: .center, spacing: 16) {
+                SettingsNote(text: "Click an agent to connect or disconnect. Disconnected agents stay hidden and cannot keep your Mac awake. Snoozy changes only its own hooks and never reads prompts.")
                 Button {
                     model.refreshAgentConnections()
                 } label: {
@@ -96,15 +100,6 @@ struct AgentsSettingsPane: View {
         .animation(.easeInOut(duration: 0.15), value: settledHookMessage)
     }
 
-    private var agentDetails: [(name: String, detail: String)] {
-        model.agentHooks.compactMap { health in
-            guard health.needsRecovery(isWatched: model.isAgentWatched(health.id)),
-                  let detail = health.details.first
-            else { return nil }
-            return (health.name, detail)
-        }
-    }
-
     private var displayedHookMessage: String? {
         AgentConnectionMessagePolicy.displayedMessage(
             operationMessage: model.hookMessage,
@@ -116,140 +111,5 @@ struct AgentsSettingsPane: View {
                 )
             }
         )
-    }
-}
-
-private struct WatchedAgentTile: View {
-    let agent: AgentID
-    let health: AgentHookHealth
-    let isWatched: Bool
-    let isWorking: Bool
-    let setWatched: (Bool) -> Void
-
-    @State private var settledStatus: Status?
-    @State private var checkIsSlow = false
-
-    var body: some View {
-        AgentTile(
-            agent: agent,
-            isSelected: isWatched,
-            variant: .settings,
-            action: { setWatched(!isWatched) }
-        ) {
-            status
-        }
-        .disabled(isWorking)
-        .help(displayedStatus.text)
-        .accessibilityLabel("Watch \(health.name)")
-        .accessibilityAddTraits(.isToggle)
-        .accessibilityValue(displayedStatus.text)
-        .accessibilityHint(isWatched
-            ? "Stop watching \(health.name) sessions"
-            : "Watch \(health.name) sessions")
-        .onAppear {
-            if !isChecking { settledStatus = liveStatus }
-        }
-        .onChange(of: liveStatus) { _, status in
-            if !isChecking { settledStatus = status }
-        }
-        .task(id: isChecking) {
-            checkIsSlow = false
-            guard isChecking else { return }
-            try? await Task.sleep(for: slowConnectionCheckDelay)
-            if !Task.isCancelled { checkIsSlow = true }
-        }
-    }
-
-    private var status: some View {
-        HStack(spacing: 4) {
-            switch displayedStatus.tone {
-            case .progress:
-                ProgressView()
-                    .controlSize(.mini)
-                    .accessibilityHidden(true)
-            case .attention:
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(SnoozyColors.orange)
-                    .accessibilityHidden(true)
-            case .connected:
-                Circle()
-                    .fill(SettingsStyle.connected)
-                    .frame(width: 6, height: 6)
-                    .accessibilityHidden(true)
-            case .off:
-                EmptyView()
-            }
-            Text(displayedStatus.label)
-                .foregroundStyle(labelColor)
-                .lineLimit(1)
-                .contentTransition(.opacity)
-        }
-        .animation(.easeInOut(duration: 0.15), value: displayedStatus)
-    }
-
-    private var labelColor: Color {
-        switch displayedStatus.tone {
-        case .connected: SettingsStyle.connectedText
-        case .attention: SettingsStyle.attentionText
-        case .progress, .off: SnoozyColors.secondaryText
-        }
-    }
-
-    private enum Tone { case progress, attention, connected, off }
-
-    private struct Status: Equatable {
-        let tone: Tone
-        let label: String
-        let text: String
-    }
-
-    private var isChecking: Bool {
-        liveStatus.tone == .progress
-    }
-
-    private var displayedStatus: Status {
-        guard isChecking, !checkIsSlow, let settledStatus else { return liveStatus }
-        return settledStatus
-    }
-
-    private var liveStatus: Status {
-        Status(tone: tone, label: label, text: statusText)
-    }
-
-    private var tone: Tone {
-        if showsRecovery { return .attention }
-        guard isWatched else { return .off }
-        return switch health.state {
-        case .connecting: .progress
-        case .connected: .connected
-        case .actionNeeded, .couldNotConnect: .attention
-        }
-    }
-
-    private var label: String {
-        if showsRecovery { return isWatched ? health.state.rawValue : "Couldn’t disconnect" }
-        guard isWatched else { return "Connect" }
-        return switch health.state {
-        case .connecting: "Checking…"
-        case .connected: "Connected"
-        case .actionNeeded, .couldNotConnect: health.state.rawValue
-        }
-    }
-
-    private var statusText: String {
-        if showsRecovery, let detail = health.details.first {
-            return detail
-        }
-        return isWatched ? label : "Not watched"
-    }
-
-    private var showsRecovery: Bool {
-        health.needsRecovery(isWatched: isWatched)
-    }
-}
-
-private extension AgentHookHealth {
-    func needsRecovery(isWatched: Bool) -> Bool {
-        disposition == .disconnectFailed || (isWatched && requiresSetupAttention)
     }
 }

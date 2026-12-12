@@ -27,10 +27,10 @@ struct LetItBrewSettingsView: View {
                 .accessibilityIdentifier("settings-pane-\(selectedPane.id)")
         }
         .frame(width: SettingsStyle.width)
-        .background(SnoozyColors.settingsBackground.ignoresSafeArea())
+        .background(SnoozyColors.window.ignoresSafeArea())
         .background(SettingsWindowChrome(title: selectedPane.title))
         .modifier(HiddenWindowToolbarBackground())
-        .tint(SnoozyColors.navy)
+        .tint(SnoozyColors.accent)
         .onAppear(perform: showRequestedPane)
         .onChange(of: model.requestedSettingsPane) { showRequestedPane() }
         .sheet(isPresented: updateCompletionReportBinding) { updateCompletionReport }
@@ -393,7 +393,7 @@ enum SettingsPane: String, CaseIterable, Identifiable {
     var height: CGFloat {
         switch self {
         case .general: 612
-        case .agents: 384
+        case .agents: 437
         case .power: 384
         case .alerts: 480
         case .closedLid: 394

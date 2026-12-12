@@ -45,7 +45,7 @@ struct PowerSettingsPane: View {
                 Text("\(percent)%")
                     .font(.system(size: 13, weight: .bold))
                     .monospacedDigit()
-                    .foregroundStyle(SnoozyColors.navy)
+                    .foregroundStyle(SnoozyColors.accent)
             }
             .accessibilityHidden(true)
             Slider(value: $model.batteryFloor, in: 5...50, step: 5) {

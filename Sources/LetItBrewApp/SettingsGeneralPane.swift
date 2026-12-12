@@ -25,6 +25,7 @@ struct GeneralSettingsPane: View {
                     openLoginItems: { model.openLoginItemSettings() },
                     openLoginItemsHint: LoginItemsWording.current.openAtLoginHint
                 )
+                .toggleStyle(SnoozySwitchStyle())
                 .font(.system(size: 13))
                 .foregroundStyle(SnoozyColors.ink)
                 .settingsRowPadding()

@@ -26,7 +26,7 @@ struct AboutSettingsPane: View {
 
     private func link(_ title: String, _ url: URL, hint: String) -> some View {
         Button(title) { openURL(url) }
-            .buttonStyle(SettingsLinkChipStyle())
+            .buttonStyle(SnoozyButtonStyle())
             .accessibilityAddTraits(.isLink)
             .accessibilityHint(hint)
             .help(url.absoluteString)
@@ -37,7 +37,7 @@ struct AboutSettingsPane: View {
             Button("Uninstall Snoozy…") { model.beginUninstall() }
                 .buttonStyle(.plain)
                 .font(.system(size: 12.5, weight: .medium))
-                .foregroundStyle(SettingsStyle.destructiveText)
+                .foregroundStyle(SnoozyColors.destructiveText)
                 .disabled(model.uninstallInProgress || model.updateBlocksOtherActions)
             if case .blocked(let failure, let offersDiagnostic) = model.uninstallState {
                 let guidance = OperationRecoveryCatalog.uninstall(
@@ -139,7 +139,7 @@ private struct AboutSkyCard: View {
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5)
+                .strokeBorder(SnoozyColors.edge, lineWidth: 0.5)
         )
         .accessibilityElement(children: .combine)
     }
@@ -172,7 +172,7 @@ struct UninstallConfirmationSheet: View {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text("•")
                             .fontWeight(.bold)
-                            .foregroundStyle(SnoozyColors.navy)
+                            .foregroundStyle(SnoozyColors.accent)
                             .accessibilityHidden(true)
                         Text(point)
                             .foregroundStyle(SnoozyColors.secondaryText)

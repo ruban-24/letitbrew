@@ -71,7 +71,7 @@ struct ClosedLidSettingsPane: View {
                             .accessibilityHidden(true)
                     } else {
                         SettingsStatusDot(color: model.keepWorkingWithLidClosed && model.daemonRecoveryState == .ready
-                            ? SettingsStyle.connected
+                            ? SnoozyColors.connected
                             : SettingsStyle.muted)
                     }
                     Text(serviceStatus(helper))
@@ -96,7 +96,7 @@ struct ClosedLidSettingsPane: View {
         )
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5)
+                .strokeBorder(SnoozyColors.edge, lineWidth: 0.5)
         )
         .accessibilityElement(children: .combine)
     }
@@ -123,7 +123,7 @@ struct ClosedLidSettingsPane: View {
                     SettingsStatusDot(color: SnoozyColors.orange)
                     Text(guidance.summary)
                         .font(.system(size: 13))
-                        .foregroundStyle(SettingsStyle.attentionText)
+                        .foregroundStyle(SnoozyColors.needsYouText)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                         .help(helper.detail)
@@ -183,7 +183,7 @@ struct ClosedLidSettingsPane: View {
             if let message = model.lowPowerModeMessage {
                 Text(message)
                     .font(.system(size: 12))
-                    .foregroundStyle(SettingsStyle.attentionText)
+                    .foregroundStyle(SnoozyColors.needsYouText)
                     .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
                     .padding(.horizontal, 14)
@@ -204,7 +204,7 @@ struct ClosedLidSettingsPane: View {
         if let message = model.lidCloseDisplaySleepMessage {
             Text(message)
                 .font(.system(size: 12))
-                .foregroundStyle(SettingsStyle.destructiveText)
+                .foregroundStyle(SnoozyColors.destructiveText)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 14)

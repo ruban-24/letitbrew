@@ -157,7 +157,7 @@ struct MenuBarContentView: View {
         case .footer:
             VStack(spacing: isNotch ? 12 : 0) {
                 Rectangle()
-                    .fill(isNotch ? Color.white.opacity(0.1) : SnoozyColors.menuLine)
+                    .fill(isNotch ? Color.white.opacity(0.1) : SnoozyColors.divider)
                     .frame(height: 1)
                     .padding(.vertical, isNotch ? 0 : 4)
                 if isNotch {
@@ -179,7 +179,7 @@ struct MenuBarContentView: View {
                 .font(.callout)
                 .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
             Button("Show Cleanup Instructions") { showSettings() }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: surface))
         }
         .padding(isNotch ? 0 : 16)
         .frame(width: isNotch ? nil : 360, alignment: .leading)
@@ -224,7 +224,6 @@ struct MenuBarContentView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 enabledSwitch
-                    .tint(SnoozyColors.navy)
             }
         }
         .padding(.horizontal, 16)
@@ -237,7 +236,7 @@ struct MenuBarContentView: View {
             endPoint: .bottom
         ))
         .overlay(alignment: .bottom) {
-            Rectangle().fill(SnoozyColors.menuLine).frame(height: 0.5)
+            Rectangle().fill(SnoozyColors.divider).frame(height: 0.5)
         }
     }
 
@@ -353,19 +352,13 @@ struct MenuBarContentView: View {
         .accessibilityLabel("Battery \(percent)%")
     }
 
-    @ViewBuilder
     private var enabledSwitch: some View {
-        let toggle = Toggle("Snoozy enabled", isOn: Binding(
+        Toggle("Snoozy enabled", isOn: Binding(
             get: { model.isEnabled },
             set: { model.setEnabled($0) }
         ))
-        .labelsHidden()
+        .toggleStyle(SnoozySwitchStyle(surface: surface))
         .accessibilityHint("Controls whether working agents may keep this Mac awake")
-        if isNotch {
-            toggle.toggleStyle(NotchSwitchStyle())
-        } else {
-            toggle.toggleStyle(.switch).controlSize(.small)
-        }
     }
 
     private var batteryAttention: MenuBatteryPresentation? {
@@ -425,7 +418,7 @@ struct MenuBarContentView: View {
                 Spacer(minLength: 8)
 
                 Button("Retry") { model.setEnabled(false) }
-                    .buttonStyle(DurationChipStyle(surface: surface))
+                    .buttonStyle(SnoozyButtonStyle(surface: surface))
                     .help("Try to release every sleep hold again")
             }
             .padding(10)
@@ -442,7 +435,7 @@ struct MenuBarContentView: View {
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "arrow.down.circle.fill")
-                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.navy)
+                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
                         .accessibilityHidden(true)
                     Text("Update \(version.description) available")
                         .font(.system(size: 13, weight: .semibold))
@@ -450,7 +443,7 @@ struct MenuBarContentView: View {
                     Spacer(minLength: 8)
                     Text("Install ›")
                         .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.navy)
+                        .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
                 }
                 .padding(.horizontal, isNotch ? 12 : 14)
                 .frame(height: isNotch ? 40 : 38)
@@ -474,7 +467,7 @@ struct MenuBarContentView: View {
                 Spacer(minLength: 8)
                 Text("\(attention.actionTitle) ›")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(SnoozyColors.navy)
+                    .foregroundStyle(SnoozyColors.accent)
             }
             .padding(.horizontal, 14)
             .frame(height: 38)
@@ -498,7 +491,7 @@ struct MenuBarContentView: View {
                 .minimumScaleFactor(0.85)
             Spacer(minLength: 8)
             Button(attention.actionTitle) { openSetup(attention) }
-                .buttonStyle(NotchPillButtonStyle())
+                .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: .notch))
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
@@ -527,7 +520,7 @@ struct MenuBarContentView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "bell.badge")
                 .font(.system(size: 15))
-                .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.navy)
+                .foregroundStyle(isNotch ? SnoozyColors.moon : SnoozyColors.accent)
                 .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 6) {
@@ -541,9 +534,9 @@ struct MenuBarContentView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     Button("Turn On") { model.setDesktopAlerts(true) }
-                        .buttonStyle(DurationChipStyle(surface: surface, isSelected: true))
+                        .buttonStyle(SnoozyButtonStyle(kind: .primary, surface: surface))
                     Button("Not Now") { model.dismissAlertsTip() }
-                        .buttonStyle(DurationChipStyle(surface: surface))
+                        .buttonStyle(SnoozyButtonStyle(surface: surface))
                 }
                 .padding(.top, 2)
             }
@@ -728,7 +721,7 @@ struct MenuBarContentView: View {
 
     private func closedLidColor(_ tone: NotchClosedLidStatus.Tone) -> Color {
         switch tone {
-        case .ready: SnoozyColors.workingGreen
+        case .ready: SnoozyColors.connected
         case .setup: SnoozyColors.setupYellow
         case .attention: SnoozyColors.orange
         case .off: SnoozyColors.quietGrey
@@ -831,10 +824,10 @@ private struct NoticeRowChrome: ViewModifier {
         } else {
             content
                 .overlay(alignment: .top) {
-                    Rectangle().fill(SnoozyColors.menuLine).frame(height: 1)
+                    Rectangle().fill(SnoozyColors.divider).frame(height: 1)
                 }
                 .overlay(alignment: .bottom) {
-                    Rectangle().fill(SnoozyColors.menuLine).frame(height: 1)
+                    Rectangle().fill(SnoozyColors.divider).frame(height: 1)
                 }
         }
     }
@@ -876,8 +869,7 @@ private struct RepositoryGroupRowView: View {
                 if !isExpanded {
                     HStack(spacing: 3) {
                         ForEach(agentIDs, id: \.self) { toolID in
-                            AgentLogo(toolID: toolID)
-                                .frame(width: 14, height: 14)
+                            AgentLogoWell(toolID: toolID, side: 20)
                         }
                     }
                 }
@@ -997,11 +989,7 @@ private struct SessionRowView: View {
 
     private var summary: some View {
         HStack(spacing: 10) {
-            SessionLogoTile(
-                toolID: session.toolID,
-                side: isGrouped ? 26 : (isNotch ? 28 : 32),
-                surface: surface
-            )
+            AgentLogoWell(toolID: session.toolID, side: isGrouped ? 26 : (isNotch ? 28 : 32))
             VStack(alignment: .leading, spacing: 1) {
                 Text(isGrouped ? session.toolName : session.project)
                     .font(.system(size: 13.5, weight: .semibold))
@@ -1030,7 +1018,7 @@ private struct SessionRowView: View {
 
     private var dotColor: Color {
         if session.isWaiting { return SnoozyColors.orange }
-        return session.isWorking ? SnoozyColors.workingGreen : SnoozyColors.quietGrey
+        return session.isWorking ? SnoozyColors.connected : SnoozyColors.quietGrey
     }
 
     private var subtitleColor: Color {
@@ -1041,7 +1029,7 @@ private struct SessionRowView: View {
     private var activeTime: some View {
         Text(session.activeTimeText)
             .font(.system(size: 12).monospacedDigit())
-            .foregroundStyle(isNotch ? SnoozyColors.notchFaint : SnoozyColors.rowTime)
+            .foregroundStyle(isNotch ? SnoozyColors.notchFaint : SnoozyColors.tertiaryText)
             .lineLimit(1)
             .help("Active for \(session.activeTimeText)")
     }
@@ -1063,7 +1051,7 @@ private struct HoldRowView: View {
     var body: some View {
         HStack(spacing: 8) {
             HStack(spacing: 10) {
-                SessionLogoTile(toolID: "", side: isNotch ? 28 : 32, surface: surface)
+                AgentLogoWell(toolID: "", side: isNotch ? 28 : 32)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(hold.title)
                         .font(.system(size: 13.5, weight: .semibold))
@@ -1071,7 +1059,7 @@ private struct HoldRowView: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     HStack(spacing: 6) {
-                        StatusDot(color: SnoozyColors.workingGreen)
+                        StatusDot(color: SnoozyColors.connected)
                         Text(hold.subtitle)
                             .font(.system(size: 12))
                             .foregroundStyle(isNotch ? SnoozyColors.notchMuted : SnoozyColors.secondaryText)
@@ -1084,7 +1072,7 @@ private struct HoldRowView: View {
 
             Text(hold.elapsedText)
                 .font(.system(size: 12).monospacedDigit())
-                .foregroundStyle(isNotch ? SnoozyColors.notchFaint : SnoozyColors.rowTime)
+                .foregroundStyle(isNotch ? SnoozyColors.notchFaint : SnoozyColors.tertiaryText)
                 .lineLimit(1)
                 .help("Holding for \(hold.elapsedText)")
         }

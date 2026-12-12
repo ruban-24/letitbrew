@@ -11,7 +11,7 @@ struct TileCheckBadge: View {
     var body: some View {
         ZStack {
             if isOn {
-                Circle().fill(SnoozyColors.navy)
+                Circle().fill(SnoozyColors.accent)
                 Image(systemName: "checkmark")
                     .font(.system(size: 9, weight: .bold))
                     .foregroundStyle(.white)
@@ -34,7 +34,7 @@ private struct TileBackground: ViewModifier {
         content
             .background(shape.fill(fill))
             .overlay(shape.strokeBorder(
-                isSelected ? SnoozyColors.navy : SnoozyColors.tileBorder,
+                isSelected ? SnoozyColors.accent : SnoozyColors.edge,
                 lineWidth: isSelected ? 2 : 1
             ))
             .contentShape(shape)

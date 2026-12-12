@@ -7,6 +7,20 @@ import LetItBrewCore
 import LetItBrewDaemonCore
 import SwiftUI
 
+#if DEBUG
+@MainActor
+enum DesignPreviewFocus {
+    static let staysInBackground =
+        ProcessInfo.processInfo.environment["LETITBREW_DESIGN_PREVIEW_BACKGROUND"] == "1"
+
+    static func take() {
+        guard !staysInBackground else { return }
+        NSApplication.shared.setActivationPolicy(.regular)
+        NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+}
+#endif
+
 final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Sendable {
     private static let logger = Logger(subsystem: "com.ruban24.snoozy", category: "bootstrap")
     private var daemonConnection: DaemonConnection?
@@ -113,7 +127,7 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         case .designPreviewIcons:
             showDesignPreviewWindow(
                 rootView: IconGridDesignPreview(),
-                size: NSSize(width: 1000, height: 560),
+                size: NSSize(width: 1040, height: 607),
                 title: "Snoozy Icon Preview"
             )
         default:
@@ -154,9 +168,12 @@ final class LetItBrewBootstrap: NSObject, NSApplicationDelegate, @unchecked Send
         window.contentView = hostingView
         window.center()
         designPreviewWindow = window
-        NSApplication.shared.setActivationPolicy(.regular)
-        NSApplication.shared.activate(ignoringOtherApps: true)
-        window.makeKeyAndOrderFront(nil)
+        DesignPreviewFocus.take()
+        if DesignPreviewFocus.staysInBackground {
+            window.orderFrontRegardless()
+        } else {
+            window.makeKeyAndOrderFront(nil)
+        }
     }
 #endif
 

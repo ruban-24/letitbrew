@@ -31,7 +31,7 @@ struct PlacementTile: View {
                     if isWelcome, isSelected {
                         Image(systemName: "checkmark")
                             .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(SnoozyColors.navy)
+                            .foregroundStyle(SnoozyColors.accent)
                             .accessibilityHidden(true)
                     }
                 }

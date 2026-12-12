@@ -4,20 +4,8 @@ import SwiftUI
 enum SettingsStyle {
     static let width: CGFloat = 660
 
-    static let tabInk = SnoozyColors.dynamic(light: 0x6B708C, dark: 0xA9AECB)
     static let headerLine = SnoozyColors.dynamic(light: 0x000000, dark: 0x000000, lightAlpha: 0.12, darkAlpha: 0.5)
-    static let card = SnoozyColors.dynamic(light: 0xFFFFFF, dark: 0xFFFFFF, darkAlpha: 0.06)
-    static let cardLine = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.12, darkAlpha: 0.1)
-    static let rowLine = SnoozyColors.dynamic(light: 0x1B2350, dark: 0xFFFFFF, lightAlpha: 0.1, darkAlpha: 0.08)
-    static let ghostFill = SnoozyColors.dynamic(light: 0x1F2A66, dark: 0xFFFFFF, lightAlpha: 0.08, darkAlpha: 0.12)
-    static let ghostInk = SnoozyColors.dynamic(light: 0x1F2A66, dark: 0xE6E8FA)
-    static let chipFill = SnoozyColors.dynamic(light: 0x1F2A66, dark: 0xFFFFFF, lightAlpha: 0.07, darkAlpha: 0.1)
-    static let destructive = SnoozyColors.dynamic(light: 0xD93B30, dark: 0xE5534B)
-    static let destructiveText = SnoozyColors.dynamic(light: 0xC0392B, dark: 0xFF7A6E)
-    static let connected = SnoozyColors.dynamic(light: 0x2FB35A, dark: 0x4CC873)
-    static let connectedText = SnoozyColors.dynamic(light: 0x2A8A4A, dark: 0x6BD68C)
     static let waiting = SnoozyColors.dynamic(light: 0xE8B931, dark: 0xF6D36B)
-    static let attentionText = SnoozyColors.dynamic(light: 0xA84A0C, dark: 0xFFA463)
     static let muted = SnoozyColors.dynamic(light: 0x9AA0BC, dark: 0x8D92B0)
     static let field = SnoozyColors.dynamic(light: 0xF1F2F8, dark: 0xFFFFFF, darkAlpha: 0.08)
 }
@@ -70,12 +58,12 @@ struct SettingsTabBar: View {
             }
             .padding(.vertical, 5)
             .padding(.horizontal, 9)
-            .foregroundStyle(isSelected ? SnoozyColors.buttonInk : SettingsStyle.tabInk)
+            .foregroundStyle(isSelected ? SnoozyColors.buttonInk : SnoozyColors.tertiaryText)
             .background {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(SnoozyColors.button)
-                        .shadow(color: SnoozyColors.navy.opacity(0.25), radius: 3, y: 2)
+                        .shadow(color: SnoozyColors.accent.opacity(0.25), radius: 3, y: 2)
                 }
             }
             .contentShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
@@ -144,8 +132,8 @@ struct SettingsGroup<Content: View>: View {
 extension View {
     func settingsCard() -> some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return background(shape.fill(SettingsStyle.card))
-            .overlay(shape.strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5))
+        return background(shape.fill(SnoozyColors.card))
+            .overlay(shape.strokeBorder(SnoozyColors.edge, lineWidth: 0.5))
     }
 
     func settingsRowPadding() -> some View {
@@ -155,7 +143,7 @@ extension View {
 
 struct SettingsRowDivider: View {
     var body: some View {
-        SettingsStyle.rowLine.frame(height: 0.5)
+        SnoozyColors.divider.frame(height: 0.5)
     }
 }
 
@@ -202,7 +190,7 @@ struct SettingsToggleRow: View {
         SettingsRow(title: title, subtitle: subtitle) {
             Toggle(title, isOn: $isOn)
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(SnoozySwitchStyle())
                 .accessibilityHint(subtitle ?? "")
         }
     }
@@ -231,47 +219,6 @@ struct SettingsStatusDot: View {
     }
 }
 
-struct SnoozyButtonStyle: ButtonStyle {
-    enum Kind {
-        case primary
-        case ghost
-        case destructive
-    }
-
-    var kind = Kind.ghost
-    var fillsWidth = false
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12.5, weight: .semibold))
-            .lineLimit(1)
-            .padding(.horizontal, 14)
-            .frame(height: 28)
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
-            .foregroundStyle(ink)
-            .background(Capsule().fill(fill))
-            .contentShape(Capsule())
-            .opacity(isEnabled ? (configuration.isPressed ? 0.75 : 1) : 0.45)
-    }
-
-    private var fill: Color {
-        switch kind {
-        case .primary: SnoozyColors.button
-        case .ghost: SettingsStyle.ghostFill
-        case .destructive: SettingsStyle.destructive
-        }
-    }
-
-    private var ink: Color {
-        switch kind {
-        case .primary: SnoozyColors.buttonInk
-        case .ghost: SettingsStyle.ghostInk
-        case .destructive: .white
-        }
-    }
-}
-
 struct SettingsChipToggleStyle: ToggleStyle {
     @Environment(\.isEnabled) private var isEnabled
 
@@ -290,7 +237,7 @@ struct SettingsChipToggleStyle: ToggleStyle {
             .padding(.horizontal, 10)
             .frame(height: 28)
             .foregroundStyle(configuration.isOn ? SnoozyColors.buttonInk : SnoozyColors.ink)
-            .background(Capsule().fill(configuration.isOn ? SnoozyColors.button : SettingsStyle.chipFill))
+            .background(Capsule().fill(configuration.isOn ? SnoozyColors.button : SnoozyColors.neutralButton))
             .contentShape(Capsule())
             .opacity(isEnabled ? 1 : 0.45)
         }
@@ -298,19 +245,6 @@ struct SettingsChipToggleStyle: ToggleStyle {
         .accessibilityAddTraits(.isToggle)
         .accessibilityAddTraits(configuration.isOn ? .isSelected : [])
         .accessibilityValue(configuration.isOn ? "On" : "Off")
-    }
-}
-
-struct SettingsLinkChipStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 12, weight: .medium))
-            .padding(.horizontal, 12)
-            .frame(height: 28)
-            .foregroundStyle(SnoozyColors.ink)
-            .background(Capsule().fill(SettingsStyle.chipFill))
-            .contentShape(Capsule())
-            .opacity(configuration.isPressed ? 0.75 : 1)
     }
 }
 

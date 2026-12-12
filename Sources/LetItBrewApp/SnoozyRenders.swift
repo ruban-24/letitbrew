@@ -10,7 +10,9 @@ enum SnoozyRenderPose: Hashable {
 
 enum SnoozyRender: Hashable {
     case avatar(SnoozyLook, SnoozyRenderPose = .awake)
+    case chooser(SnoozyLook)
     case closedLidScene
+    case welcomeSky
 
     var resourceName: String {
         switch self {
@@ -19,15 +21,25 @@ enum SnoozyRender: Hashable {
         case .avatar(.nightcap, .needsYou): "hero-nightcap-needsyou"
         case .avatar(.tvHead, _): "avatar-tvhead-v2"
         case .avatar(.catBot, _): "avatar-catbot-v2"
+        case .avatar(.bearBot, .asleep): "avatar-bearbot-nap@2x"
         case .avatar(.bearBot, _): "avatar-bearbot-v2"
+        case .chooser(.nightcap): "hero-nightcap-awake"
+        case .chooser(.tvHead): "avatar-tvhead-v2"
+        case .chooser(.catBot): "avatar-catbot-stretch@2x"
+        case .chooser(.bearBot): "avatar-bearbot-nap@2x"
         case .closedLidScene: "closed-lid-scene"
+        case .welcomeSky: "welcome-sky"
         }
+    }
+
+    var fileExtension: String {
+        self == .welcomeSky ? "jpg" : "png"
     }
 }
 
 enum SnoozyRenders {
     static func load(_ render: SnoozyRender) -> NSImage? {
-        Bundle.main.url(forResource: render.resourceName, withExtension: "png")
+        Bundle.main.url(forResource: render.resourceName, withExtension: render.fileExtension)
             .flatMap(NSImage.init(contentsOf:))
     }
 }

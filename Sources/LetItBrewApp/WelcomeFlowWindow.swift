@@ -192,19 +192,12 @@ private struct WelcomePage<Hero: View, Extra: View>: View {
             Spacer(minLength: 0)
 
             VStack(spacing: 0) {
-                Button(action: primaryAction) {
-                    Text(primary)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(SnoozyColors.buttonInk)
-                        .frame(width: 260, height: 40)
-                        .background(Capsule().fill(SnoozyColors.button))
-                        .contentShape(Capsule())
-                        .opacity(primaryEnabled ? 1 : 0.55)
-                }
-                .buttonStyle(.plain)
-                .keyboardShortcut(.defaultAction)
-                .disabled(!primaryEnabled)
-                .help(primaryHelp)
+                Button(primary, action: primaryAction)
+                    .buttonStyle(SnoozyButtonStyle(kind: .welcome))
+                    .frame(width: 260)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(!primaryEnabled)
+                    .help(primaryHelp)
 
                 if let link, let linkAction {
                     Button(link, action: linkAction)
@@ -401,33 +394,9 @@ struct WelcomeFlowView: View {
                     go(to: step.next)
                 }
             ) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(grid.tiles, id: \.agent) { tile in
-                        agentTile(tile)
-                    }
-                }
-                .frame(width: 500)
-                .padding(.top, 50)
+                AgentShelf(items: grid.shelf) { agentGrid?.toggle($0.agent) }
+                    .padding(.top, 50)
             } extra: { EmptyView() }
-        }
-    }
-
-    private func agentTile(_ tile: WelcomeAgentGrid.Tile) -> some View {
-        let isCodex = tile.agent == .codex
-        return AgentTile(
-            agent: tile.agent,
-            isSelected: tile.isSelected,
-            info: isCodex && tile.isFound
-                ? "Codex asks you to trust Snoozy's hooks. Next time you open Codex, choose Trust."
-                : nil,
-            isFound: tile.isFound,
-            action: { agentGrid?.toggle(tile.agent) }
-        ) {
-            if tile.isConnected {
-                Text("Connected")
-            } else if isCodex {
-                Text("Trust once in Codex")
-            }
         }
     }
 
@@ -542,17 +511,15 @@ struct WelcomeFlowView: View {
                 .lineLimit(1)
                 .accessibilityLabel("Closed-lid service: \(status.label)")
             Spacer(minLength: 8)
-            Toggle(isOn: Binding(
+            Text("Open at login")
+                .font(.system(size: 12.5))
+                .foregroundStyle(SnoozyColors.secondaryText)
+                .accessibilityHidden(true)
+            Toggle("Open at login", isOn: Binding(
                 get: { model.launchAtLogin },
                 set: { model.setLaunchAtLogin($0) }
-            )) {
-                Text("Open at login")
-                    .font(.system(size: 12.5))
-                    .foregroundStyle(SnoozyColors.secondaryText)
-            }
-            .toggleStyle(.switch)
-            .controlSize(.mini)
-            .tint(SnoozyColors.navy)
+            ))
+            .toggleStyle(SnoozySwitchStyle())
             .disabled(model.loginItemUpdateInProgress)
         }
         .padding(.vertical, 10)
@@ -763,7 +730,7 @@ private struct DrawnSwitch: View {
 
     var body: some View {
         Capsule()
-            .fill(isOn ? SnoozyColors.navy : WelcomeStyle.drawingSwitchOff)
+            .fill(isOn ? SnoozyColors.accent : WelcomeStyle.drawingSwitchOff)
             .frame(width: 32, height: 19)
             .overlay(alignment: isOn ? .trailing : .leading) {
                 Circle()

@@ -48,7 +48,7 @@ struct PhoneAlertsSummaryRow: View {
                     }
                 ))
                 .labelsHidden()
-                .toggleStyle(.switch)
+                .toggleStyle(SnoozySwitchStyle())
             }
         }
         .padding(.horizontal, 14)
@@ -116,7 +116,7 @@ struct PhoneAlertsSettingsSection: View {
             Button(action: done) {
                 Label("Alerts", systemImage: "chevron.left")
                     .font(.system(size: 12.5, weight: .semibold))
-                    .foregroundStyle(SettingsStyle.ghostInk)
+                    .foregroundStyle(SnoozyColors.ink)
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Back to Alerts")
@@ -241,7 +241,7 @@ struct PhoneAlertsSettingsSection: View {
                         .fill(SettingsStyle.field)
                         .overlay(
                             RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5)
+                                .strokeBorder(SnoozyColors.edge, lineWidth: 0.5)
                         )
                 )
                 .accessibilityLabel("Topic \(configuration.topic)")
@@ -276,7 +276,7 @@ struct PhoneAlertsSettingsSection: View {
                 Text(phone.testFailureMessage(configuration))
             case .idle:
                 if phone.isWorking {
-                    SettingsStatusDot(color: SettingsStyle.connected)
+                    SettingsStatusDot(color: SnoozyColors.connected)
                     Text("Working · test sent at \(phone.testSentTime)")
                 } else {
                     SettingsStatusDot(color: SettingsStyle.waiting)
@@ -309,7 +309,7 @@ struct PhoneAlertsSettingsSection: View {
                     .background(.white, in: RoundedRectangle(cornerRadius: 8))
                     .overlay(
                         RoundedRectangle(cornerRadius: 8)
-                            .strokeBorder(SettingsStyle.cardLine, lineWidth: 0.5)
+                            .strokeBorder(SnoozyColors.edge, lineWidth: 0.5)
                     )
             } else {
                 RoundedRectangle(cornerRadius: 8).fill(.quaternary)
