@@ -51,12 +51,6 @@ enum SnoozyColors {
     static let shelfRing = dynamic(light: 0x536793, dark: 0xA5B2D2)
     static let hintShadow = dynamic(light: 0x070F38, dark: 0x070F38, lightAlpha: 0x2D / 255, darkAlpha: 0x2D / 255)
 
-    static let skyTop = dynamic(light: 0xE9ECFF, dark: 0x0F1535)
-    static let skyMiddle = dynamic(light: 0xF7F4FF, dark: 0x18204A)
-    static let skyBottom = dynamic(light: 0xFFFAF0, dark: 0x241F45)
-    static let glowTop = dynamic(light: 0xF4F5FA, dark: 0x161B3A)
-    static let glowBottom = dynamic(light: 0xECEEF6, dark: 0x0F1330)
-
     static let tile = dynamic(light: 0xFFFFFF, dark: 0x152346, lightAlpha: 0xD9 / 255, darkAlpha: 0xE8 / 255)
     static let tileSelected = dynamic(light: 0xFFFFFF, dark: 0x1F3157)
     static let settingsTileSelected = dynamic(light: 0xF0F5FF, dark: 0x283752)

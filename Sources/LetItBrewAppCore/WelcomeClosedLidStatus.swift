@@ -65,6 +65,24 @@ public struct WelcomeClosedLidStatus: Equatable, Sendable {
         }
     }
 
+    public var lead: String {
+        let promise = "Your agents can keep working when you close your MacBook."
+        return switch state {
+        case .notSetUp, .waitingForApproval: promise + "\nSnoozy will open Login Items so you can allow it."
+        case .checking, .allowed: promise + "\n" + detail
+        case .problem: promise
+        }
+    }
+
+    public var primaryTitle: String {
+        switch action {
+        case .turnOn: "Turn On Closed Lid"
+        case .openSystemSettings: "Open Login Items"
+        case .tryAgain: "Try Again"
+        case nil: state == .checking ? "Checking…" : "Continue"
+        }
+    }
+
     public func showsLoginItemsGuide(afterWaiting: Bool) -> Bool {
         state == .waitingForApproval || (afterWaiting && state == .allowed)
     }

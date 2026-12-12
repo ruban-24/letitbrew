@@ -81,4 +81,30 @@ import Testing
         #expect(!resolve(.retryableFailure(.handshakeTimedOut)).showsLoginItemsGuide(afterWaiting: true))
         #expect(!resolve(.deferredUntilEnabled, enabled: false).showsLoginItemsGuide(afterWaiting: true))
     }
+
+    @Test(arguments: [
+        (DaemonRecoveryState.deferredUntilEnabled, "Turn On Closed Lid"),
+        (.checking, "Checking…"),
+        (.approvalRequired(message: ""), "Open Login Items"),
+        (.ready, "Continue"),
+        (.retryableFailure(.handshakeTimedOut), "Try Again"),
+        (.ineligible(message: ""), "Continue"),
+    ])
+    func theButtonNamesTheNextAction(state: DaemonRecoveryState, title: String) {
+        #expect(resolve(state).primaryTitle == title)
+    }
+
+    @Test func theLeadSaysLoginItemsWillOpenUntilTheServiceIsSetUp() {
+        #expect(resolve(.deferredUntilEnabled).lead == "Your agents can keep working when you close your MacBook.\nSnoozy will open Login Items so you can allow it.")
+    }
+
+    @Test func theLeadGivesTheStatusWhileCheckingAndOnceAllowed() {
+        #expect(resolve(.checking).lead == "Your agents can keep working when you close your MacBook.\nSnoozy is checking the closed-lid service.")
+        #expect(resolve(.ready).lead == "Your agents can keep working when you close your MacBook.\nYou’re all set.")
+    }
+
+    @Test(arguments: [DaemonRecoveryState.retryableFailure(.handshakeTimedOut), .ineligible(message: "")])
+    func aProblemLeavesItsExplanationToTheRowBelow(state: DaemonRecoveryState) {
+        #expect(resolve(state).lead == "Your agents can keep working when you close your MacBook.")
+    }
 }
